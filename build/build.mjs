@@ -1722,6 +1722,8 @@ const tableauFormules = () => {
   const oui = '<span class="abo-oui" aria-label="Oui">✓</span>', non = '<span class="abo-non" aria-label="Non">–</span>';
   const v = (x) => (x ? oui : non);
   const lignes = [
+    // La photo est la raison n° 1 de s'abonner (Lamia, 28 nov. 2026) : en tête du tableau.
+    ['Les photos de tes matchs, s’ils ou elles acceptent', `${eurosAbo(UNITES.find((u) => u.id === 'photo_match').prix)} la photo, pour 1 heure`, 'Incluses', 'Incluses'],
     ['Prix par mois', 'Gratuit', eurosAbo(pa.mois), `${eurosAbo(pr.lancement.prix)} pour les ${pr.lancement.places} premiers abonnés, ${eurosAbo(pr.mois)} pour les inscriptions suivantes`],
     ['Prix à l’année', '–', eurosAbo(prixAnnuel(pa)), `${eurosAbo(prixAnnuel(pr, 0))} pour les ${pr.lancement.places} premiers abonnés, ${eurosAbo(prixAnnuel(pr))} pour les inscriptions suivantes`],
     ['Matchs', 'Illimités', 'Illimités', 'Illimités'],
@@ -1733,7 +1735,6 @@ const tableauFormules = () => {
     ['Discussion avec ton match', '7 jours', '14 jours', 'Sans limite'],
     ['Échange de numéros avec votre accord à tous les deux', 'Non inclus', 'Inclus', 'Inclus'],
     ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
-    ['La photo de ton match, s’il ou elle l’accepte', `${eurosAbo(UNITES.find((u) => u.id === 'photo_match').prix)} pour 1 heure`, 'Incluse', 'Incluse'],
     ['Profil prioritaire dans le matching', non, non, oui],
     ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', '7 jours chaque mois'],
     ['Cœurs avec message', '2 € l’un', '1 chaque mois', '3 chaque mois'],
