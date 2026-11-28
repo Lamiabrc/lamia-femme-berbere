@@ -239,3 +239,19 @@ test('soirées à distance : réservée seule (achat décompté), rendue si annu
   assert.equal(r.couple.soirees.length, 0);
   assert.deepEqual(rendus, ['achat-1']);
 });
+
+test('chacun avait créé son espace seul·e : quand les deux disent « en couple », les espaces se réunissent', async () => {
+  const { db, ctx } = monde();
+  const LINA = { id: 'u-lina', email: 'l@x.fr', user_metadata: { first_name: 'Lina' } }, YANIS = { id: 'u-yanis', email: 'y@x.fr', user_metadata: { first_name: 'Yanis' } };
+  const a = await lire(await actionCouple('couple_creer', {}, ctx(LINA)));
+  await lire(await actionCouple('couple_creer', {}, ctx(YANIS)));
+  await actionCouple('couple_activite_ajouter', { titre: 'Notre premier café', type: 'rendez_vous' }, ctx(YANIS));
+  // Seul·e dans son espace : pas encore « en couple » pour l'appli.
+  assert.equal((await lire(await actionCouple('couple_suis_je', {}, ctx(LINA)))).duo, false);
+  const id = await ouvrirCoupleDuo(ctx(LINA), [{ user_id: 'u-lina', prenom: 'Lina' }, { user_id: 'u-yanis', prenom: 'Yanis' }], 'd-9');
+  assert.equal(id, a.couple.id);
+  assert.equal(db.couple_membres.filter((m) => m.couple_id === id).length, 2);
+  assert.equal(db.couples.length, 2); // rien n'est supprimé
+  assert.deepEqual(db.couple_activites.map((x) => [x.titre, x.couple_id]), [['Notre premier café', id]]); // ce que Yanis avait mis suit
+  assert.equal((await lire(await actionCouple('couple_suis_je', {}, ctx(YANIS)))).duo, true);
+});
