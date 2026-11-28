@@ -1003,7 +1003,7 @@ renderSocials();
       .then((r) => (r.ok ? r.json() : null)).then((r) => {
         if (!r) return;
         montrer(r.en_couple);
-        try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.en_couple), lu: Date.now() })); } catch { /* */ }
+        try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.en_couple), duo: Boolean(r.duo), lu: Date.now() })); } catch { /* */ }
       }).catch(() => {});
   } catch { /* */ }
 })();

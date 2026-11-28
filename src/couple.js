@@ -329,7 +329,7 @@ async function charger() {
     const q = new URLSearchParams(location.search);
     if (!r.couple && q.get('code')) return faire({ action: 'couple_rejoindre', code: q.get('code') });
     if (!r.couple && q.has('inviter')) return faire({ action: 'couple_creer' });
-    try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.couple), lu: Date.now() })); } catch { /* */ }
+    try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.couple), duo: (r.couple?.membres || []).length >= 2, lu: Date.now() })); } catch { /* */ }
     if (r.couple) vue(r.couple); else accueil();
   } catch { zone.innerHTML = '<p class="aide">L’espace ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; }
 }

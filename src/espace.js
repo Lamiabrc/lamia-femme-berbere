@@ -19,7 +19,8 @@ function themeCelib(genre, garder = true) {
 }
 { let g = null; try { g = localStorage.getItem('lfb-mon-genre'); } catch { /* */ } themeCelib(g || 'femme', false);
   // En couple : l'en-tête célibataire n'a pas lieu d'être.
-  try { if (JSON.parse(localStorage.getItem('lfb-en-couple') || '{}').v) document.querySelector('.tayri-espace-tete')?.remove(); } catch { /* */ } }
+  // Seulement pour un vrai couple (les deux dans l'espace) : un espace créé seul·e ne cache plus Découvrir et Mes matchs (28 nov. 2026).
+  try { if (JSON.parse(localStorage.getItem('lfb-en-couple') || '{}').duo) document.querySelector('.tayri-espace-tete')?.remove(); } catch { /* */ } }
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -546,7 +547,8 @@ function choixOuverture() {
     if (!b && e.target !== d) return;
     try { localStorage.setItem('lfb-espace-choix', b?.dataset.choix || 'plus-tard'); } catch { /* */ }
     d.remove();
-    if (b?.dataset.choix === 'couple') location.href = '/notre-couple/?inviter=1';
+    // On montre l'espace couple ; il se crée seulement si la personne appuie sur « Créer notre espace » (28 nov. 2026).
+    if (b?.dataset.choix === 'couple') location.href = '/notre-couple/';
   });
 }
 
