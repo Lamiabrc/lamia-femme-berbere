@@ -589,6 +589,22 @@ test('au revoir en cours puis nouveau match de la même paire : le passage ne d�
   assert.equal(db.discussions.find((d) => d.id === 'd-nouvelle').close_raison, null, 'la nouvelle discussion reste ouverte');
 });
 
+test('discussion arrivée au bout de sa durée sans dématch : le match se termine et chacun retrouve sa place (29 nov. 2026)', async () => {
+  const A = { id: 'a-53', ref: 53, user_id: 'u-a', email: 'a@example.com', status: 'publiee', prenom: 'A', genre: 'homme', en_match: true, test: false };
+  const B = { id: 'a-54', ref: 54, user_id: 'u-b', email: 'b@example.com', status: 'publiee', prenom: 'B', genre: 'femme', en_match: true, test: false };
+  const { db, ctx } = base({
+    annonces: [A, B],
+    annonce_interets: [{ id: 'i-fini', demandeur_id: 'a-53', cible_ref: 54, statut: 'mis_en_relation', reciproque: true, created_at: '2026-10-20T00:00:00Z', updated_at: '2026-10-21T00:00:00Z' }],
+    discussions: [{ id: 'd-finie', interet_id: 'i-fini', a_user: 'u-a', b_user: 'u-b', a_ref: 53, b_ref: 54, ouverte_at: '2026-10-21T00:00:00Z', ferme_at: '2026-10-28T00:00:00Z', dematch_at: null, close_raison: null }],
+  });
+  const r = await handleAnnonces('annonce_matchs_cron', {}, { ...ctx(null), cron: true });
+  assert.equal(r.status, 200);
+  assert.equal((await lire(r)).expirees, 1);
+  assert.equal(db.discussions[0].close_raison, 'expiree');
+  assert.equal(db.annonce_interets[0].statut, 'dematche');
+  assert.deepEqual(db.annonces.map((a) => a.en_match), [false, false], 'les deux réapparaissent dans le swipe');
+});
+
 test('au revoir en cours : une demande restée « en relation » sans nouvelle discussion est bien terminée', async () => {
   const A = { id: 'a-101', ref: 101, user_id: 'u-a', email: 'a@example.com', status: 'publiee', prenom: 'A', genre: 'homme', en_match: true, test: false };
   const B = { id: 'a-98', ref: 98, user_id: 'u-b', email: 'b@example.com', status: 'publiee', prenom: 'B', genre: 'femme', en_match: true, test: false };
