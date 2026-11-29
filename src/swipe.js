@@ -426,7 +426,7 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     ${creditsCoeur > 0
       ? `<p class="po-actions"><button type="button" class="po-btn" data-mot-envoyer>Envoyer mon mot doux</button></p><p class="swipe-mot-credits">${creditsCoeur} mot${creditsCoeur > 1 ? 's' : ''} doux disponible${creditsCoeur > 1 ? 's' : ''}</p>`
       : algerie ? '<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie un cœur simple, ou viens au live.</p>'
-        : '<label class="lettre-cgv"><input type="checkbox" data-mot-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>Envoyer mon mot doux · 2 €</button></p><p class="swipe-mot-credits">Après le paiement, tu reviens ici : ton message t’attend.</p>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
+        : '<label class="lettre-cgv"><input type="checkbox" data-mot-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>3 mots doux · 5 €</button></p><p class="swipe-mot-credits">Après le paiement, tu reviens ici : ton message t’attend.</p>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
   const compte = d.querySelector('[data-mot-compte]');
   const champ = d.querySelector('[data-mot]');
   const compter = () => { compte.textContent = champ.value.length; compte.parentElement.classList.toggle('is-presque', champ.value.length >= 180); };

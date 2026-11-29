@@ -2,24 +2,29 @@
 // Prix en centimes, TTC. Partagé par le site (affichage) et le serveur (paiement) :
 // le prix payé est toujours relu ici côté serveur, jamais repris du navigateur.
 export const FORMULES = [
+  // Grille nettoyée (Lamia, 28 nov. 2026) : 14 jours de discussion pour tous, plus de promesse de speed dating chaque mois.
   { id: 'decouverte', nom: 'Découverte', mois: 0, accroche: 'Pour commencer, sans rien payer',
-    avantages: ['Ton profil vérifié et affiché anonymement', 'Swipe sans limite, et tu peux revenir sur le dernier profil', 'Matchs gratuits, 1 à la fois : dès qu’il se termine, un autre peut commencer', '7 jours de discussion avec ton match', 'Le nombre de personnes qui t’ont choisi·e'],
-    mises: 1, speedDatings: 0, swipesJour: null, matchs: 1, discussionJours: 7, retourSwipe: 1 },
+    avantages: ['Ton profil vérifié et affiché anonymement', 'Swipe sans limite, et tu peux revenir sur le dernier profil', 'Matchs gratuits, 1 à la fois : dès qu’il se termine, un autre peut commencer', '14 jours de discussion avec ton match', '1 cœur avec message offert chaque mois', 'Le nombre de personnes qui t’ont choisi·e'],
+    mises: 1, speedDatings: 0, swipesJour: null, matchs: 1, coeursMois: 1, discussionJours: 14, retourSwipe: 1 },
   { id: 'passion', nom: 'Passion', mois: 900, accroche: 'Le choix des cœurs sérieux', vedette: true,
-    avantages: ['Matchs illimités, 3 en cours en même temps', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 2 fois par profil', 'Revenir en arrière dans le swipe, jusqu’à 10 profils', 'Qui t’a choisi·e : les profils qui t’ont swipé·e, en tête de ta pile', 'La photo de ton match, s’il ou elle l’accepte', '1 speed dating par mois inclus', '14 jours de discussion avec ton match, au lieu de 7', 'Échange de numéros avec votre accord à tous les deux', '1 cœur avec message chaque mois', 'Tout ce que contient Découverte'],
-    mises: null, speedDatings: 1, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 2, matchs: 3, coeursMois: 1, discussionJours: 14, retourSwipe: 10 },
+    avantages: ['Les photos de tes matchs, s’ils ou elles acceptent', 'Qui t’a choisi·e : les profils qui t’ont swipé·e, en tête de ta pile', 'Matchs illimités, 3 en cours en même temps', '3 cœurs avec message chaque mois', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 2 fois par profil', 'Revenir en arrière dans le swipe, jusqu’à 10 profils', '1 speed dating par mois, quand une soirée est organisée', 'Échange de numéros avec votre accord à tous les deux', 'Tout ce que contient Découverte'],
+    mises: null, speedDatings: 1, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 2, matchs: 3, coeursMois: 3, discussionJours: 14, retourSwipe: 10 },
   { id: 'prestige', nom: 'Prestige', mois: 2900, lancement: { prix: 2200, places: 20 }, accroche: 'Le maximum de chances, en priorité',
-    avantages: ['Matchs illimités, 6 en cours en même temps', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 4 fois par profil', 'Revenir en arrière dans le swipe, sans limite', 'Ton profil passe en priorité dans le matching', 'Ton profil mis en avant 7 jours chaque mois', '3 cœurs avec message chaque mois', 'Des discussions sans limite de durée', '2 speed datings par mois inclus', '-20 % sur le love coaching avec Lamia', 'Tout ce que contient Passion'],
-    mises: null, speedDatings: 2, prioritaire: true, avantJours: 7, coeursMois: 3, remiseCoaching: 20, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 4, retourSwipe: null, matchs: 6, discussionJours: null },
+    avantages: ['Les photos de tes matchs, s’ils ou elles acceptent', 'Ton profil mis en avant 7 jours chaque mois, et en priorité dans le matching', 'Matchs illimités, 6 en cours en même temps', '10 cœurs avec message chaque mois', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 4 fois par profil', 'Revenir en arrière dans le swipe, sans limite', '2 speed datings par mois, quand une soirée est organisée', '-20 % sur le love coaching avec Lamia', 'Tout ce que contient Passion'],
+    mises: null, speedDatings: 2, prioritaire: true, avantJours: 7, coeursMois: 10, remiseCoaching: 20, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 4, retourSwipe: null, matchs: 6, discussionJours: 14 },
 ];
+// Les abonnés Prestige d'avant le 29 nov. 2026 gardent leurs discussions sans limite (Lamia, 28 nov. 2026).
+export const PRESTIGE_SANS_LIMITE_AVANT = '2026-11-29T00:00:00+01:00';
 // À l'année : 2 mois offerts (on paie 10 mois).
 // Prix de lancement : valable pour les premiers abonnés, qui le gardent tant qu'ils restent abonnés (prix fixé chez Stripe à l'inscription).
 export const prixMensuel = (f, pris = 0) => (f.lancement && pris < f.lancement.places ? f.lancement.prix : f.mois);
 export const prixAnnuel = (f, pris = Infinity) => prixMensuel(f, pris) * 10;
 export const UNITES = [
-  { id: 'mise_en_relation', nom: 'Une place de match en plus', prix: 500, jours: 30, texte: 'Un match en cours de plus, pendant 30 jours, sans changer de formule.' },
+  // Plus vendue depuis le 28 nov. 2026 (aucune vente, fait concurrence à Passion) ; gardée pour lire les anciens achats et les cadeaux.
+  { id: 'mise_en_relation', nom: 'Une place de match en plus', prix: 500, jours: 30, horsVente: true, texte: 'Un match en cours de plus, pendant 30 jours, sans changer de formule.' },
   { id: 'speed_dating', nom: 'Une soirée de speed dating', prix: 1200, texte: 'Une place pour une soirée de speed dating en ligne, à utiliser quand tu veux.' },
-  { id: 'coaching', nom: 'Une visio de coaching avec Lamia', prix: 1500, texte: '15 minutes en visio avec Lamia, sans enregistrement. Tu choisis ton créneau dans Mon espace après l’achat. -20 % avec Prestige.' },
+  // Plus vendue depuis le 28 nov. 2026 (aucune vente) ; gardée pour les visios déjà achetées.
+  { id: 'coaching', nom: 'Une visio de coaching avec Lamia', prix: 1500, horsVente: true, texte: '15 minutes en visio avec Lamia, sans enregistrement. Tu choisis ton créneau dans Mon espace après l’achat. -20 % avec Prestige.' },
   { id: 'coaching_30', nom: 'Coaching de 30 minutes et match manuel', prix: 3900, texte: '30 minutes en visio avec Lamia, sans enregistrement. Vous faites le point sur ta recherche, puis elle cherche avec toi, en direct, les profils qui te correspondent et lance la mise en relation tout de suite. Tu choisis ton créneau dans Mon espace après l’achat. -20 % avec Prestige.' },
   { id: 'sauver_couple', nom: 'Sauver mon couple', prix: 8900, texte: 'Une séance de love coaching : 1 heure en visio avec Lamia, à deux ou seul·e, sans enregistrement. Un accompagnement, sans garantie de résultat et sans remplacer une thérapie. Tu choisis ton créneau dans Mon espace après l’achat. -20 % avec Prestige.' },
   // Soirée à deux à distance (Lamia, 17 nov. 2026) : incluse dans les abonnements Couple, ou vendue seule.
@@ -27,10 +32,12 @@ export const UNITES = [
   // Plus vendu depuis le 15 nov. 2026 (Lamia ne vend rien en live) ; gardé pour lire d'anciens achats.
   { id: 'live_priorite', nom: 'Passage en priorité en live', prix: 500, horsVente: true, texte: 'Lamia présente ton annonce en priorité à son prochain live.' },
   // S'achètent seulement depuis Mon espace : ils concernent un compte, un match ou une discussion.
-  { id: 'prolonger_discussion', nom: 'Prolonger la discussion', prix: 300, jours: 7, depuisEspace: true, texte: '7 jours de plus avec ton match, pour vous deux. Depuis ta discussion, dans Mon espace.' },
+  // Plus vendu depuis le 28 nov. 2026 : on ne fait pas payer pour prolonger une conversation.
+  { id: 'prolonger_discussion', nom: 'Prolonger la discussion', prix: 300, jours: 7, horsVente: true, depuisEspace: true, texte: '7 jours de plus avec ton match, pour vous deux. Depuis ta discussion, dans Mon espace.' },
   { id: 'profil_avant', nom: 'Profil mis en avant', prix: 500, jours: 7, depuisEspace: true, texte: 'Ton profil passe en tête du swipe pendant 7 jours, auprès des personnes qui correspondent à ses critères.' },
   { id: 'qui_choisi', nom: 'Voir qui t’a choisi·e', prix: 200, heures: 24, depuisEspace: true, texte: 'Les numéros anonymes des profils qui t’ont choisi·e, en tête de ton swipe, pendant 24 heures.' },
-  { id: 'coeur_message', nom: 'Cœur avec message', prix: 200, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
+  // Vendus par 3 (Lamia, 28 nov. 2026) : 18 paiements ouverts pour 2 réussis à 2 € l'un.
+  { id: 'coeur_message', nom: '3 cœurs avec message', prix: 500, lot: 3, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
   // Inviter Lamia dans sa discussion de match, comme une wali (Lamia, 16 nov. 2026).
   { id: 'inviter_lamia', nom: 'Inviter Lamia dans votre discussion', prix: 2000, horsVente: true, depuisEspace: true, texte: 'Lamia rejoint votre discussion, comme une wali : elle vous lit et vous conseille, tous les deux. Depuis ta discussion, dans Mon espace.' },
   // Lamia met en relation à la main, ou un membre lui demande de le faire : 8 € payés par celui qui demande (Lamia, 26 nov. 2026).
