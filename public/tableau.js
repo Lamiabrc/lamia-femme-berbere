@@ -621,7 +621,7 @@ function ventesAppli() {
 function ligneALivrer(u) {
   if (u.type === 'match_lamia') {
     const ok = u.a && u.b;
-    return `<li><span><b>n° ${esc(u.a || '?')} veut n° ${esc(u.b || '?')}</b> <small>8 € payés · ${esc(u.client)} · ${esc(date(u.date))}</small></span><span class="tdb-relation-actions">${ok ? `<button class="btn btn-ink" type="button" data-relation-matcher="${esc(u.id)}" data-a="${esc(u.a)}" data-b="${esc(u.b)}">Matcher</button>` : ''}<button class="btn btn-line" type="button" data-app-fait="${esc(u.id)}">Fait</button></span></li>`;
+    return `<li><span><b>n° ${esc(u.a || '?')} veut n° ${esc(u.b || '?')}</b> <small>${u.montant ? `${esc(money(u.montant))} payés` : 'offerte avec sa formule'} · ${esc(u.client)} · ${esc(date(u.date))}</small></span><span class="tdb-relation-actions">${ok ? `<button class="btn btn-ink" type="button" data-relation-matcher="${esc(u.id)}" data-a="${esc(u.a)}" data-b="${esc(u.b)}">Matcher</button>` : ''}<button class="btn btn-line" type="button" data-app-fait="${esc(u.id)}">Fait</button></span></li>`;
   }
   return `<li><span><b>${esc(u.service)}</b>${u.reste > 1 ? ` × ${esc(u.reste)}` : ''} <small>${esc(u.client)} · ${esc(date(u.date))}</small></span><button class="btn btn-line" type="button" data-app-fait="${esc(u.id)}">Fait</button></li>`;
 }
