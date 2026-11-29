@@ -40,7 +40,7 @@ const ERR = {
   compte_impossible: 'La création du compte n’a pas fonctionné. Réessaie dans un instant.',
   telephone_invalide: 'Ce numéro de téléphone n’est pas valide. Mets-le en entier, avec l’indicatif si tu n’es pas en France (par ex. +213 5 12 34 56 78).',
   compte_autre_email: 'Tu es connecté(e) avec une autre adresse email : utilise celle de ton compte.',
-  mot_de_passe: 'Choisis un mot de passe d’au moins 8 caractères.',
+  mot_de_passe: 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.',
   compte_existant: 'Tu as déjà un compte avec cet email. Mets ton mot de passe, ou reçois un lien pour entrer sans mot de passe.',
   deja_profil: 'Tu as déjà un profil chez Lamia : modifie-le dans « Mon espace ».',
   deja_profil_lien: 'Un profil existe déjà avec ce lien de réseau social. Connecte-toi avec le compte qui l’a créé (« Mon espace »), ou écris à Lamia si ce n’est pas toi.',

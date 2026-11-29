@@ -310,6 +310,13 @@ test('création de compte : confirmation par email et cinq tentatives maximum pa
   const existe = { ...ctx, call: async () => Response.json({code:'email_exists'}, {status:422}) };
   r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: '12345678' }, existe);
   assert.equal((await r.json()).error, 'compte_existe');
+  // Réponses réelles de Supabase : le code HTTP est dans « code », la raison dans « error_code » (bug du 26-28 nov. 2026).
+  const faible = { ...ctx, call: async () => Response.json({ code: 422, error_code: 'weak_password', msg: 'Password is known to be weak and easy to guess' }, { status: 422 }) };
+  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: 'azertyuiop' }, faible);
+  assert.equal(r.status, 400); assert.equal((await r.json()).error, 'mot_de_passe');
+  const deja = { ...ctx, call: async () => Response.json({ code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }, { status: 422 }) };
+  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: '12345678' }, deja);
+  assert.equal((await r.json()).error, 'compte_existe');
 });
 
 test('photos obligatoires : sans 2 photos ni vidéo, ni swipe ni choix', async () => {
