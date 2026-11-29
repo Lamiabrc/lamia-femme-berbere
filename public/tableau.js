@@ -574,10 +574,18 @@ async function chargerDiscussions(id = null) {
     const d = await conf({ action: 'annonce_discussions_admin', id });
     box.innerHTML = d.discussions.map((x) => `<li><span>n° ${x.a_ref} ${esc(x.a_prenom || '')} ↔ n° ${x.b_ref} ${esc(x.b_prenom || '')}<br><span class="etat-pastel is-${esc(x.etat)}">${esc(ETATS_DISC[x.etat] || x.etat)}</span> <small>${x.messages} message(s) · depuis le ${esc(date(x.ouverte_at, { day: 'numeric', month: 'short' }))}</small></span>${x.lamia_invitee ? ' <span class="etat-pastel is-invitee">tu es invitée</span>' : ''}${x.etat === 'signalee' || x.lamia_invitee ? `<button type="button" class="btn btn-ink" data-lire-discussion="${esc(x.id)}">${x.lamia_invitee ? 'Lire et répondre' : 'Lire'}</button>` : ''}</li>`).join('') || '<li>Aucune discussion pour le moment.</li>';
     const lue = $('[data-discussion-lue]');
-    if (d.messages) { const x = d.discussions.find((y) => y.id === id); lue.hidden = false; lue.innerHTML = `<h3>${x?.lamia_invitee ? 'Discussion où tu es invitée' : 'Discussion signalée'}</h3>${d.messages.map((m) => `<p><small><b>${esc(m.qui)}</b> · ${esc(date(m.created_at))}</small><br>${esc(m.texte)}</p>`).join('') || '<p>Aucun message.</p>'}${x?.lamia_invitee ? `<form class="tdb-filtres-journal" data-lamia-ecrire="${esc(x.id)}"><textarea name="texte" rows="3" maxlength="2000" required placeholder="Ton message, comme une wali…" style="width:100%"></textarea><button type="submit" class="btn btn-ink">Envoyer</button></form>` : ''}`; void x; }
+    if (d.messages) { const x = d.discussions.find((y) => y.id === id); lue.hidden = false; lue.innerHTML = `<h3>${x?.lamia_invitee ? 'Discussion où tu es invitée' : 'Discussion signalée'}</h3>${d.messages.map((m) => `<p><small><b>${esc(m.qui)}</b> · ${esc(date(m.created_at))}</small><br>${esc(m.texte)}</p>`).join('') || '<p>Aucun message.</p>'}${x?.lamia_invitee ? `<p><button class="btn btn-line" type="button" data-lamia-quitter="${esc(x.id)}">Je vous laisse (quitter la discussion)</button></p>` : ''}${x?.lamia_invitee ? `<form class="tdb-filtres-journal" data-lamia-ecrire="${esc(x.id)}"><textarea name="texte" rows="3" maxlength="2000" required placeholder="Ton message, comme une wali…" style="width:100%"></textarea><button type="submit" class="btn btn-ink">Envoyer</button></form>` : ''}`; void x; }
   } catch { box.innerHTML = '<li>Les discussions ne s’affichent pas pour le moment.</li>'; }
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-lire-discussion]'); if (b) chargerDiscussions(b.dataset.lireDiscussion); });
+// Lamia quitte la discussion quand les deux sont à l'aise : elle ne la lit plus.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-lamia-quitter]');
+  if (!b || !confirm('Quitter leur discussion ? Ils restent tous les deux, et tu ne pourras plus la lire.')) return;
+  b.disabled = true;
+  try { await conf({ action: 'annonce_discussion_lamia_quitter', id: b.dataset.lamiaQuitter }); message('Tu les as laissés tous les deux.'); $('[data-discussion-lue]').hidden = true; chargerDiscussions(); }
+  catch { b.disabled = false; message('Ça n’a pas marché. Réessaie.', true); }
+});
 // Lamia répond dans une discussion où elle a été invitée (20 €) : les deux sont prévenus.
 document.addEventListener('submit', async (e) => {
   const f = e.target.closest('[data-lamia-ecrire]');
@@ -630,12 +638,15 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-relation-matcher]');
   if (!b) return;
   const { a, b: cible } = b.dataset;
-  if (!confirm(`Mettre en relation n° ${a} et n° ${cible} ?\n\nLes deux sont prévenus et une discussion de 7 jours s’ouvre. Cela passe avant la limite de leur formule.`)) return;
+  // Une vraie présentation (29 nov. 2026) : Lamia entre dans la discussion avec son mot, puis les laisse quand ils sont à l'aise.
+  const mot = prompt(`Ton mot de présentation pour n° ${a} et n° ${cible}.\nTu entres dans leur discussion ; quand ils sont à l’aise, tu les laisses (bouton « Je vous laisse » dans Discussions).`,
+    `Bonjour à tous les deux, c’est Lamia. Je vous présente l’un à l’autre : n° ${a}, voici n° ${cible}. J’ai pensé à vous deux parce que… Prenez le temps de faire connaissance ici. Je reste avec vous au début, puis je vous laisse.`);
+  if (mot === null) return;
   b.disabled = true;
   try {
-    await conf({ action: 'annonce_pilote', op: 'matcher', a, b: cible });
+    await conf({ action: 'annonce_pilote', op: 'matcher', a, b: cible, presentation: true, texte: mot });
     await conf({ action: 'annonce_unite_utiliser', id: b.dataset.relationMatcher });
-    message(`C’est fait : n° ${a} et n° ${cible} sont en relation.`);
+    message(`C’est fait : tu es dans la discussion de n° ${a} et n° ${cible}. Retrouve-la dans Discussions (« tu es invitée »).`);
     await charger();
   } catch (err) { message(err.texte || 'La mise en relation n’a pas fonctionné. Réessaie, ou utilise « Mettre en relation à la main » dans Activité.', true); b.disabled = false; }
 });

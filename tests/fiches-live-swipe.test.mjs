@@ -348,6 +348,25 @@ test('mise en relation à la main sans demande : la demande est créée et passe
   assert.equal(r.statut.matchs.length, 1);
 });
 
+test('présentation par Lamia : elle entre dans la discussion avec son mot, puis elle les laisse (29 nov. 2026)', async () => {
+  const { db, ctx } = base({ annonces: [annonceNina(), annonceKarim()] });
+  const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '11', b: '12', presentation: true, texte: 'Bonjour à tous les deux, c’est Lamia.' }));
+  assert.equal(r.status, 200);
+  const d = db.discussions[0];
+  assert.ok(d.lamia_invitee_at, 'Lamia est dans la discussion');
+  // Identifiant au vrai format (la fausse base de test donne « id-3 »).
+  const vrai = '00000000-0000-4000-8000-0000000000d1';
+  for (const m of db.discussion_messages) if (m.discussion_id === d.id) m.discussion_id = vrai;
+  d.id = vrai;
+  assert.deepEqual(db.discussion_messages.filter((m) => m.role === 'lamia').map((m) => m.texte), ['Bonjour à tous les deux, c’est Lamia.']);
+  const q = await lire(await handleAnnonces('annonce_discussion_lamia_quitter', { id: d.id }, { ...ctx({ id: 'adm', email: 'a@x.fr' }), admin: true }));
+  assert.equal(q.status, 200);
+  assert.equal(db.discussions[0].lamia_invitee_at, null, 'elle ne lit plus la discussion');
+  assert.equal(db.discussion_messages.filter((m) => m.role === 'lamia').length, 2);
+  // Un membre ne peut pas faire sortir Lamia.
+  assert.equal((await handleAnnonces('annonce_discussion_lamia_quitter', { id: d.id }, ctx(NINA))).status, 403);
+});
+
 test('mise en relation à la main : elle passe même quand la formule est déjà pleine', async () => {
   const { db, ctx } = base({
     annonces: [annonceNina(), annonceKarim(), { ...annonceKarim({ id: 'a-autre', ref: 13, user_id: 'u-autre', email: 'autre@example.com', prenom: 'Autre' }) }],
