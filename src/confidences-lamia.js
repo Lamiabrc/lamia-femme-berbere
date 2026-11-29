@@ -60,10 +60,14 @@ async function chargerListe() {
     rendreListe();
   } catch (err) { $('[data-liste]').innerHTML = `<li class="cl-vide">${esc(erreur(err.code))}</li>`; }
 }
+// « À lire » : les nouvelles conversations ET toute conversation avec un message pas encore lu,
+// même rangée dans « En cours » ou « Terminé » (29 nov. 2026 : le compteur disait 1, l'onglet était vide).
+const aLire = (t) => t.status === 'a_lire' || (t.unread_lamia || 0) > 0;
+const dansOnglet = (t, f) => (f === 'tous' ? true : f === 'a_lire' ? aLire(t) : t.status === f && !aLire(t));
 function rendreListe() {
-  for (const s of ['a_lire', 'en_cours', 'termine']) { const n = threads.filter((t) => t.status === s).length; $(`[data-n="${s}"]`).textContent = n || ''; }
+  for (const s of ['a_lire', 'en_cours', 'termine']) { const n = threads.filter((t) => dansOnglet(t, s)).length; $(`[data-n="${s}"]`).textContent = n || ''; }
   document.querySelectorAll('[data-filtre]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtre === filtre)));
-  const list = filtre === 'tous' ? threads : threads.filter((t) => t.status === filtre);
+  const list = threads.filter((t) => dansOnglet(t, filtre));
   $('[data-liste]').innerHTML = list.length ? list.map((t) => `<li><a class="cl-ligne${t.unread_lamia ? ' is-nonlu' : ''}" href="#${t.id}">
       <span class="cl-canal" aria-hidden="true">${CANAL[t.channel] || '✎'}</span>
       <span class="cl-ligne-texte"><strong>${esc(t.name)}${t.sans_photos ? ' <span class="cl-badge-photos" title="Il lui manque ses photos">📷 photos manquantes</span>' : ''}</strong><small>${t.apercu?.author === 'lamia' ? 'Toi : ' : ''}${esc(t.apercu?.extrait || (t.channel === 'vocal' ? 'Message vocal' : 'Pièce jointe'))}</small></span>
