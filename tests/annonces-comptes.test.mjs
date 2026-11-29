@@ -469,14 +469,14 @@ test('Prestige : chaque mois, 10 cœurs avec message et 7 jours de mise en avant
   await handleAnnonces('annonce_swipe_liste', {}, c);
   await handleAnnonces('annonce_swipe_liste', {}, c);
   const dons = db.achats_unite.filter((x) => /^offert-(prestige|lamia)-/.test(String(x.stripe_session_id)));
-  assert.deepEqual(dons.map((x) => [x.type, x.quantite]).sort(), [['coeur_message', 10], ['match_lamia', 3], ['profil_avant', 1]]);
+  assert.deepEqual(dons.map((x) => [x.type, x.quantite]).sort(), [['coeur_message', 10], ['profil_avant', 1]]);
   assert.equal(db.annonces.find((x) => x.id === 'p1').avant_jusqu_a, '2026-11-05T20:00:00.000Z');
   // Passion : 3 cœurs avec message par mois (28 nov. 2026), pas de mise en avant.
   const { ctx: ctx2, db: db2 } = monde();
   db2.annonces.push({ id: 'p2', ref: 42, user_id: 'u-pas', email: 'pas@example.com', status: 'publiee', prenom: 'Lina', genre: 'femme', en_match: false, pays: 'France', matching: {} });
   db2.achats_unite ||= [];
   await handleAnnonces('annonce_swipe_liste', {}, ctx2({ id: 'u-pas', email: 'pas@example.com' }, 'passion'));
-  assert.deepEqual((db2.achats_unite || []).map((x) => [x.type, x.quantite]), [['coeur_message', 3], ['match_lamia', 1]]);
+  assert.deepEqual((db2.achats_unite || []).map((x) => [x.type, x.quantite]), [['coeur_message', 3]]);
   // Découverte : 1 cœur avec message offert par mois.
   const { ctx: ctx3, db: db3 } = monde();
   db3.annonces.push({ id: 'p3', ref: 43, user_id: 'u-dec', email: 'dec@example.com', status: 'publiee', prenom: 'Nora', genre: 'femme', en_match: false, pays: 'France', matching: {} });

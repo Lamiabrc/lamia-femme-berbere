@@ -80,7 +80,7 @@ test('notification Stripe : abonnement enregistré une seule fois, puis mis à j
 test('état : crédits à l’unité restants', async () => {
   const fetcher = async (u) => ({ ok: true, json: async () => (u.includes('achats_unite') ? [{ type: 'mise_en_relation', quantite: 3, utilisees: 1 }, { type: 'speed_dating', quantite: 1, utilisees: 1 }] : []) });
   const e = await etatAbonnement('a@b.fr', { env, fetcher });
-  assert.deepEqual(e.unites, { match_lamia_offertes: 0, mise_en_relation: 2, speed_dating: 0, coaching: 0, coaching_30: 0, sauver_couple: 0, live_priorite: 0, coeur_message: 0 });
+  assert.deepEqual(e.unites, { mise_en_relation: 2, speed_dating: 0, coaching: 0, coaching_30: 0, sauver_couple: 0, live_priorite: 0, coeur_message: 0 });
   assert.equal(e.abonnement, null);
 });
 test('retour de paiement : la session est relue chez Stripe puis enregistrée', async () => {
@@ -280,36 +280,20 @@ test('demander à Lamia une mise en relation : 8 €, payé par celui qui demand
   assert.equal(s.appels[0].metadata.demandeur_ref, '5');
 });
 
-test('Lamia vous met en relation : offerte d’abord (Passion 1, Prestige 3 par mois), puis 6 € pour les abonnés, 8 € sinon (29 nov. 2026)', async () => {
-  const mois = new Date().toISOString().slice(0, 7);
+test('Lamia vous présente : 6 € pour les abonnés, 8 € sinon, jamais incluse dans la formule (29 nov. 2026)', async () => {
   const membre = { id: 'u-1', email: 'a@b.fr' };
-  const monde = ({ formule, credit }) => {
-    const ecrits = [];
-    const fetcher = async (u, o = {}) => {
-      if (u.includes('/auth/v1/user')) return { ok: true, json: async () => membre };
-      if (o.method === 'POST' || o.method === 'PATCH') { ecrits.push([u.split('/rest/v1/')[1], o.method, o.body ? JSON.parse(o.body) : null]); return { ok: true, json: async () => [{}] }; }
-      if (u.includes('abonnements?')) return { ok: true, json: async () => (formule ? [{ formule, statut: 'actif' }] : []) };
-      if (u.includes('achats_unite?')) return { ok: true, json: async () => (credit ? [{ id: 'c1', type: 'match_lamia', quantite: credit, utilisees: 0, cible: null, stripe_session_id: `offert-lamia-${mois}-u-1` }] : []) };
-      if (u.includes('annonces?user_id')) return { ok: true, json: async () => [{ ref: 360 }] };
-      if (u.includes('annonces?ref=eq.262')) return { ok: true, json: async () => [{ ref: 262 }] };
-      return { ok: true, json: async () => [] };
-    };
-    return { fetcher, ecrits };
+  const monde = (formule) => async (u) => {
+    if (u.includes('/auth/v1/user')) return { ok: true, json: async () => membre };
+    if (u.includes('abonnements?')) return { ok: true, json: async () => (formule ? [{ formule, statut: 'actif' }] : []) };
+    if (u.includes('annonces?user_id')) return { ok: true, json: async () => [{ ref: 360 }] };
+    if (u.includes('annonces?ref=eq.262')) return { ok: true, json: async () => [{ ref: 262 }] };
+    return { ok: true, json: async () => [] };
   };
   const demande = { action: 'abonnement_payer', unite: 'match_lamia', ref: 262, cgv_accepted: true };
   const requete = new Request('https://x/api/preorder', { method: 'POST', headers: { Authorization: 'Bearer t' } });
-  // Prestige avec un crédit du mois : pas de paiement, la demande arrive chez Lamia.
-  let m = monde({ formule: 'prestige', credit: 3 }), s = fauxStripe();
-  let r = await (await actionAbonnement(demande, requete, { env, fetcher: m.fetcher, stripe: s })).json();
-  assert.equal(r.offerte, true); assert.equal(s.appels.length, 0);
-  const cree = m.ecrits.find(([t, meth]) => t === 'achats_unite' && meth === 'POST')[2];
-  assert.equal(cree.cible, '262'); assert.equal(cree.demandeur_ref, '360'); assert.equal(cree.montant_centimes, 0);
-  // Passion sans crédit : 6 €.
-  m = monde({ formule: 'passion', credit: 0 }); s = fauxStripe();
-  r = await (await actionAbonnement(demande, requete, { env, fetcher: m.fetcher, stripe: s })).json();
-  assert.equal(s.appels[0].line_items[0].price_data.unit_amount, 600);
-  // Découverte : 8 €.
-  m = monde({ formule: null, credit: 0 }); s = fauxStripe();
-  r = await (await actionAbonnement(demande, requete, { env, fetcher: m.fetcher, stripe: s })).json();
-  assert.equal(s.appels[0].line_items[0].price_data.unit_amount, 800);
+  for (const [formule, prix] of [['prestige', 600], ['passion', 600], [null, 800]]) {
+    const s = fauxStripe();
+    await actionAbonnement(demande, requete, { env, fetcher: monde(formule), stripe: s });
+    assert.equal(s.appels[0].line_items[0].price_data.unit_amount, prix, String(formule));
+  }
 });
