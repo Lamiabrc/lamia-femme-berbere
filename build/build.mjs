@@ -46,7 +46,7 @@ function guideTroisBoutons() {
         <li><strong>Tu découvres des profils anonymes</strong><span>Un numéro, un âge, une région, et ce que la personne a écrit. Jamais de prénom ni de photo.</span></li>
         <li><strong>Cœur à droite, croix à gauche</strong><span>Sans limite. Tu ne vois que les personnes qui correspondent à vos critères (âge à 7 ans près, zone).</span></li>
         <li><strong>Vous vous choisissez tous les deux ?</strong><span>C’est un match : une discussion privée s’ouvre dans ton espace, et tu découvres son profil complet.</span></li>
-        <li><strong>Pour te faire remarquer</strong><span>Un mot doux (2 €) arrive avec ton cœur et te met en tête de sa pile.</span></li>
+        <li><strong>Pour te faire remarquer</strong><span>Un mot doux, inclus chaque mois dans ta formule, arrive avec ton cœur et te met en tête de sa pile.</span></li>
       </ol>
       <p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Aller au swipe</a></p></div></details>
     <details class="guide-bouton"><summary><span class="guide-ico" aria-hidden="true">✦</span> Les formules</summary><div class="guide-panneau">
@@ -1737,7 +1737,7 @@ const tableauFormules = () => {
     ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
     ['Profil prioritaire dans le matching', non, non, oui],
     ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', '7 jours chaque mois'],
-    ['Cœurs avec message', `${d.coeursMois} chaque mois, puis 3 pour 5 €`, `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
+    ['Cœurs avec message', `${d.coeursMois} chaque mois`, `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
     ['Love coaching avec Lamia', 'À l’unité', 'À l’unité', '-20 %'],
   ];
   return `<h2 class="annonces-titre">Les formules en un coup d’œil</h2>

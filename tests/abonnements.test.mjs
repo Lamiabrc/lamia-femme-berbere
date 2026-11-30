@@ -156,13 +156,13 @@ test('le coaching de 30 minutes s’achète à l’unité ; la visio de 15 minut
   assert.equal((await actionAbonnement({ ...base, unite: 'coaching' }, req, { env, fetcher: vide, stripe: fauxStripe() })).status, 400);
 });
 test('services liés au compte : jamais sans compte, et vérifiés avant de payer', async () => {
-  for (const x of ['profil_avant', 'qui_choisi', 'coeur_message']) assert.equal((await actionAbonnement({ ...base, unite: x }, req, { env, fetcher: vide, stripe: fauxStripe() })).status, 401);
+  for (const x of ['profil_avant', 'qui_choisi']) assert.equal((await actionAbonnement({ ...base, unite: x }, req, { env, fetcher: vide, stripe: fauxStripe() })).status, 401);
   // Prolonger une discussion ne se vend plus (28 nov. 2026).
   assert.equal((await actionAbonnement({ ...base, unite: 'prolonger_discussion' }, req, { env, fetcher: vide, stripe: fauxStripe() })).status, 400);
-  // Les cœurs avec message se vendent par 3, pour 5 €.
+  // Les cœurs avec message ne se vendent plus (30 nov. 2026, pas de paiement par message) : inclus dans les formules.
   const sc = fauxStripe();
-  assert.equal((await payerService('coeur_message', { annonces: [{ id: 'a', ref: 12 }] }, {}, sc)).status, 200);
-  assert.equal(sc.appels[0].line_items[0].price_data.unit_amount, 500); assert.equal(sc.appels[0].metadata.quantite, '3');
+  assert.equal((await payerService('coeur_message', { annonces: [{ id: 'a', ref: 12 }] }, {}, sc)).status, 400);
+  assert.equal(sc.appels.length, 0);
   assert.equal((await (await payerService('profil_avant', {})).json()).error, 'profil_requis');
   assert.equal((await payerService('profil_avant', { annonces: [{ id: 'a' }] })).status, 200);
   assert.equal((await (await payerService('qui_choisi', { abonnements: [{ formule: 'passion', statut: 'actif' }] })).json()).error, 'deja_inclus');

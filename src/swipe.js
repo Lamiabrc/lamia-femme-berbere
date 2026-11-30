@@ -392,7 +392,7 @@ function glisser(el) {
 
 document.querySelector('[data-swipe-non]').addEventListener('click', () => choisir('non'));
 document.querySelector('[data-swipe-oui]').addEventListener('click', () => choisir('oui'));
-// Cœur avec message (2 €) : une phrase qui part avec le cœur. Sans crédit, on l'achète ; le brouillon est gardé sur ce téléphone.
+// Cœur avec message : une phrase qui part avec le cœur. Inclus chaque mois dans les formules, jamais vendu à l'unité (30 nov. 2026) ; le brouillon est gardé sur ce téléphone.
 document.querySelector('[data-tayri-offrir]')?.addEventListener('click', () => document.querySelector('[data-swipe-mot]')?.click());
 document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
   if (occupe || !profils.length) return;
@@ -426,7 +426,7 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     ${creditsCoeur > 0
       ? `<p class="po-actions"><button type="button" class="po-btn" data-mot-envoyer>Envoyer mon mot doux</button></p><p class="swipe-mot-credits">${creditsCoeur} mot${creditsCoeur > 1 ? 's' : ''} doux disponible${creditsCoeur > 1 ? 's' : ''}</p>`
       : algerie ? '<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie un cœur simple, ou viens au live.</p>'
-        : '<label class="lettre-cgv"><input type="checkbox" data-mot-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>3 mots doux · 5 €</button></p><p class="swipe-mot-credits">Après le paiement, tu reviens ici : ton message t’attend.</p>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
+        : '<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ils sont inclus dans les formules : 1 par mois en Découverte, 3 en Passion, 10 en Prestige. Ton message reste gardé ici.</p><p class="po-actions"><a class="po-btn" href="/abonnement/">Voir les formules</a></p>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
   const compte = d.querySelector('[data-mot-compte]');
   const champ = d.querySelector('[data-mot]');
   const compter = () => { compte.textContent = champ.value.length; compte.parentElement.classList.toggle('is-presque', champ.value.length >= 180); };

@@ -37,7 +37,8 @@ export const UNITES = [
   { id: 'profil_avant', nom: 'Profil mis en avant', prix: 500, jours: 7, depuisEspace: true, texte: 'Ton profil passe en tête du swipe pendant 7 jours, auprès des personnes qui correspondent à ses critères.' },
   { id: 'qui_choisi', nom: 'Voir qui t’a choisi·e', prix: 200, heures: 24, depuisEspace: true, texte: 'Les numéros anonymes des profils qui t’ont choisi·e, en tête de ton swipe, pendant 24 heures.' },
   // Vendus par 3 (Lamia, 28 nov. 2026) : 18 paiements ouverts pour 2 réussis à 2 € l'un.
-  { id: 'coeur_message', nom: '3 cœurs avec message', prix: 500, lot: 3, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
+  // Plus vendu depuis le 30 nov. 2026 (exigence Stripe : pas de paiement par message) : uniquement inclus chaque mois dans les formules.
+  { id: 'coeur_message', nom: '3 cœurs avec message', prix: 500, lot: 3, horsVente: true, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
   // Inviter Lamia dans sa discussion de match, comme une wali (Lamia, 16 nov. 2026).
   { id: 'inviter_lamia', nom: 'Inviter Lamia dans votre discussion', prix: 2000, horsVente: true, depuisEspace: true, texte: 'Lamia rejoint votre discussion, comme une wali : elle vous lit et vous conseille, tous les deux. Depuis ta discussion, dans Mon espace.' },
   // Lamia met en relation à la main, ou un membre lui demande de le faire : 8 € payés par celui qui demande (Lamia, 26 nov. 2026).
