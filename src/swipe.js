@@ -78,9 +78,9 @@ function carte(a) {
       ${a.profil ? `<h3>Qui je suis</h3><p data-membre>${esc(a.profil)}</p>` : ''}
       ${a.recherche || cherche(a).length ? `<h3>Qui je cherche${ages}</h3>${cherche(a).length ? `<p class="annonce-tags">${cherche(a).map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}${a.recherche ? `<p data-membre>${esc(a.recherche)}</p>` : ''}` : ''}
       ${foiEtVie(a).replace(/<h4>/g, '<h3>').replace(/<\/h4>/g, '</h3>')}
-      <div class="swipe-lamia"><p><b>Tu veux que Lamia vous mette en relation ?</b> 8 €.</p><ul class="swipe-lamia-etapes"><li>Lamia regarde vos deux profils.</li><li>Elle vous met en relation, sans attendre son cœur.</li><li>Vous êtes prévenus tous les deux et une discussion privée s’ouvre.</li></ul>
+      <div class="swipe-lamia"><p><b>Tu veux que Lamia vous mette en relation ?</b> ${lamiaPrix()}.</p><ul class="swipe-lamia-etapes"><li>Lamia contacte cette personne et vérifie ses informations.</li><li>Elle vous présente l’un à l’autre, dans une discussion à trois.</li><li>Quand vous êtes à l’aise, elle vous laisse tous les deux.</li></ul>
         <label class="lettre-cgv"><input type="checkbox" data-lamia-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label>
-        <p class="po-actions"><button type="button" class="po-btn" data-lamia-match="${a.ref}">Demander à Lamia · 8 €</button></p></div>
+        <p class="po-actions"><button type="button" class="po-btn" data-lamia-match="${a.ref}">Demander à Lamia · ${lamiaPrix()}</button></p></div>
       <p class="profil-moderer"><button type="button" class="link-button" data-moderer="${a.ref}"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flag"/></svg> Bloquer et signaler</button></p>
     </div>
   </article>`;
@@ -443,7 +443,12 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     try {
       const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'coeur_message', cgv_accepted: true }) });
       const j = await r.json().catch(() => ({}));
-      if (j.url) { location.href = j.url; return; }
+      if (j.offerte) {
+      lamiaMatch.offertes = Math.max(0, lamiaMatch.offertes - 1);
+      boite.innerHTML = '<p><b>C’est envoyé à Lamia.</b> Elle contacte cette personne, puis vous présente dans une discussion à trois. Tu seras prévenu·e.</p>';
+      return;
+    }
+    if (j.url) { location.href = j.url; return; }
       toast(j.error === 'profil_requis' ? 'Il faut un profil publié pour envoyer un cœur avec message.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
     } catch { toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }
     e.target.disabled = false;
@@ -466,6 +471,7 @@ addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre'
     chargeFait = true;
     if (!sincerite) setTimeout(demanderSincerite, 600); // obligatoire : demandée dès l'ouverture du swipe
     creditsCoeur = liste.coeurs_message || 0;
+    lamiaMatch = liste.lamia_match || lamiaMatch;
     theme(liste.genre === 'femme' ? 'homme' : liste.genre === 'homme' ? 'femme' : null);
     retourMax = liste.retour === null ? 0 : (liste.retour || 1); // 0 = sans limite
     if (retourMax && historique.length > retourMax) { historique = historique.slice(-retourMax); garderDernier(); majAnnuler(); }
@@ -511,7 +517,9 @@ async function recharger() {
   enRecharge = false;
 }
 
-// Demander à Lamia de nous mettre en relation : 8 €, payés par celui qui demande (Lamia, 26 nov. 2026).
+// Demander à Lamia de nous mettre en relation : 8 €, ou avec Passion 1 et Prestige 3 offertes par mois puis 6 € (29 nov. 2026).
+let lamiaMatch = { offertes: 0, prix: 800 };
+const lamiaPrix = () => (lamiaMatch.offertes > 0 ? `offerte avec ta formule (${lamiaMatch.offertes} ce mois-ci)` : `${String(lamiaMatch.prix / 100).replace('.', ',')} €`);
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-lamia-match]');
   if (!b) return;
@@ -521,6 +529,11 @@ document.addEventListener('click', async (e) => {
   try {
     const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'match_lamia', ref: b.dataset.lamiaMatch, cgv_accepted: true }) });
     const j = await r.json().catch(() => ({}));
+    if (j.offerte) {
+      lamiaMatch.offertes = Math.max(0, lamiaMatch.offertes - 1);
+      boite.innerHTML = '<p><b>C’est envoyé à Lamia.</b> Elle contacte cette personne, puis vous présente dans une discussion à trois. Tu seras prévenu·e.</p>';
+      return;
+    }
     if (j.url) { location.href = j.url; return; }
     toast(j.error === 'profil_requis' ? 'Il faut ton profil en ligne pour demander une mise en relation.' : j.error === 'profil_indisponible' ? 'Ce profil n’est plus disponible.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
   } catch { toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }

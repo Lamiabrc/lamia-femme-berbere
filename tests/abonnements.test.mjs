@@ -279,3 +279,21 @@ test('demander à Lamia une mise en relation : 8 €, payé par celui qui demand
   assert.equal(s.appels[0].metadata.cible, '12');
   assert.equal(s.appels[0].metadata.demandeur_ref, '5');
 });
+
+test('Lamia vous présente : 6 € pour les abonnés, 8 € sinon, jamais incluse dans la formule (29 nov. 2026)', async () => {
+  const membre = { id: 'u-1', email: 'a@b.fr' };
+  const monde = (formule) => async (u) => {
+    if (u.includes('/auth/v1/user')) return { ok: true, json: async () => membre };
+    if (u.includes('abonnements?')) return { ok: true, json: async () => (formule ? [{ formule, statut: 'actif' }] : []) };
+    if (u.includes('annonces?user_id')) return { ok: true, json: async () => [{ ref: 360 }] };
+    if (u.includes('annonces?ref=eq.262')) return { ok: true, json: async () => [{ ref: 262 }] };
+    return { ok: true, json: async () => [] };
+  };
+  const demande = { action: 'abonnement_payer', unite: 'match_lamia', ref: 262, cgv_accepted: true };
+  const requete = new Request('https://x/api/preorder', { method: 'POST', headers: { Authorization: 'Bearer t' } });
+  for (const [formule, prix] of [['prestige', 600], ['passion', 600], [null, 800]]) {
+    const s = fauxStripe();
+    await actionAbonnement(demande, requete, { env, fetcher: monde(formule), stripe: s });
+    assert.equal(s.appels[0].line_items[0].price_data.unit_amount, prix, String(formule));
+  }
+});
