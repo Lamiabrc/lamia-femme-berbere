@@ -201,6 +201,7 @@ Signature (si envoi papier) : …</p>
   },
   {
     path: '/conditions-utilisation/',
+    finale: true,
     title: 'Conditions générales d’utilisation',
     body: `
 <p>Ces conditions s’appliquent à tout le site lamia-femme-berbere.com (« la Maison »), édité par Lamia Bréchet Ighil. En naviguant sur le site, en créant ton espace, en passant commande ou en t’inscrivant à une soirée, tu les acceptes.</p>
