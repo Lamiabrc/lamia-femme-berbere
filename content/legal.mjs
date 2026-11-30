@@ -200,6 +200,42 @@ Signature (si envoi papier) : …</p>
 <p>Le détail se trouve dans la <a href="/confidentialite/">politique de confidentialité</a>.</p>`,
   },
   {
+    path: '/autorites/',
+    finale: true,
+    title: 'Demandes des autorités',
+    body: `
+<p>Cette page s’adresse aux forces de l’ordre et aux autorités judiciaires ou administratives. Elle explique comment demander des informations sur un compte du site lamia-femme-berbere.com ou de l’appli TAYRI, édités par Lamia Bréchet Ighil (entreprise individuelle, France).</p>
+
+<h2>Comment faire une demande</h2>
+<ul>
+<li>Écrivez à <a href="mailto:lamia.brechet@outlook.fr">lamia.brechet@outlook.fr</a>, avec pour objet « Demande des autorités ».</li>
+<li>Joignez la réquisition judiciaire ou la demande légale, signée, ainsi que vos nom, service et coordonnées professionnelles.</li>
+<li>Précisez le compte concerné (adresse email, prénom affiché, lien du profil) et les informations demandées.</li>
+</ul>
+<p>Chaque demande est vérifiée avant toute réponse.</p>
+
+<h2>Ce qui peut être transmis</h2>
+<p>Les données ne sont communiquées que sur réquisition judiciaire ou demande légalement fondée, dans les limites du droit français, et seulement pour les informations demandées. La Maison ne communique rien sur simple demande informelle.</p>
+<p>Les données de paiement (carte bancaire) ne sont pas conservées par la Maison : elles sont traitées par Stripe.</p>
+
+<h2>Durées de conservation</h2>
+<ul>
+<li>commandes et factures : 10 ans ;</li>
+<li>données d’abonnement : 3 ans après sa fin ;</li>
+<li>alertes de sécurité : 3 ans ;</li>
+<li>signalements de profils : 1 an ;</li>
+<li>inscriptions aux soirées : 1 an après la soirée.</li>
+</ul>
+<p>Un compte supprimé par son titulaire est effacé : son profil, ses photos et ses messages ne peuvent plus être fournis. Le détail figure dans la <a href="/confidentialite/">politique de confidentialité</a>.</p>
+
+<h2>Urgences</h2>
+<p>Les demandes qui concernent un danger immédiat pour une personne ou un mineur sont traitées en priorité. Indiquez « URGENT » dans l’objet du message.</p>
+
+<h2>Information de l’utilisateur</h2>
+<p>La personne concernée peut être informée de la demande, sauf si la loi ou l’autorité demande expressément de ne pas le faire.</p>
+<p class="fine">Version du 30 novembre 2026.</p>`,
+  },
+  {
     path: '/conditions-utilisation/',
     finale: true,
     title: 'Conditions générales d’utilisation',
