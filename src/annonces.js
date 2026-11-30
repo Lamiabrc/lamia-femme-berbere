@@ -523,6 +523,8 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     const manques = calculerManques();
     if (manques.length) { etapes?.allerA(manques[0].el); afficherManques(manques, etapes ? etapes.courante() : st); fenetreManques(manques, form, { allerA: (el) => etapes?.allerA(el) }); return; }
     let session = await sessionActive();
+    // Engagement avant la création du compte (Lamia, 30 nov. 2026) : majorité et bonne foi.
+    if (!session && !(await fenetreEngagement())) return;
     const btn = $('.annonce-envoyer', form); btn.disabled = true;
     const fichiers = [...medias.map((x) => ({ blob: x, role: 'media' })), ...identite.map((x) => ({ blob: x, role: 'identite' }))];
     // Si un premier essai a échoué pendant l'envoi des photos, on reprend le même profil (pas de doublon).
@@ -603,6 +605,30 @@ function lireMatching(form) {
   return m;
 }
 
+// Fenêtre d'engagement à la création du compte : l'inscription ne part que si les deux cases sont cochées.
+function fenetreEngagement() {
+  return new Promise((ok) => {
+    document.querySelector('.annonce-fenetre-engagement')?.remove();
+    const d = document.createElement('div');
+    d.className = 'swipe-fenetre annonce-fenetre-engagement'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'engagement-titre');
+    d.innerHTML = `<div class="swipe-fenetre-boite engagement-boite"><h2 id="engagement-titre">Avant de créer ton compte</h2>
+      <p>TAYRI est réservée aux rencontres sérieuses entre adultes. Confirme ton engagement :</p>
+      <label class="engagement-case"><input type="checkbox" data-eng="majeur"> <span>Je certifie avoir <strong>18 ans ou plus</strong>.</span></label>
+      <label class="engagement-case"><input type="checkbox" data-eng="foi"> <span>Je m’inscris <strong>de bonne foi</strong> : mes informations et mes photos sont vraies, je cherche une rencontre sincère et je respecte les <a href="/conditions-utilisation/" target="_blank" rel="noopener">conditions d’utilisation</a>.</span></label>
+      <p class="engagement-note">Un faux profil, une fausse déclaration d’âge ou un comportement interdit entraîne la suppression du compte.</p>
+      <p class="po-actions"><button type="button" class="po-btn" data-eng-ok disabled>Je m’engage et je crée mon compte</button><button type="button" class="btn btn-line" data-eng-non>Annuler</button></p></div>`;
+    document.body.appendChild(d);
+    const cases = [...d.querySelectorAll('[data-eng]')], valider = d.querySelector('[data-eng-ok]');
+    const fermer = (r) => { d.remove(); document.removeEventListener('keydown', echap); ok(r); };
+    const echap = (e) => { if (e.key === 'Escape') fermer(false); };
+    document.addEventListener('keydown', echap);
+    cases.forEach((c) => c.addEventListener('change', () => { valider.disabled = !cases.every((x) => x.checked); }));
+    valider.addEventListener('click', () => { window.lfbEvent?.('inscription_engagement'); fermer(true); });
+    d.querySelector('[data-eng-non]').addEventListener('click', () => fermer(false));
+    d.addEventListener('click', (e) => { if (e.target === d) fermer(false); });
+    setTimeout(() => cases[0].focus(), 50);
+  });
+}
 // Ce qui manque, dans une fenêtre claire (Lamia, 15 nov. 2026) : chaque champ à compléter, avec un bouton qui y mène
 // et le surligne. Utilisé à la création et à la modification du profil.
 function fenetreManques(manques, form, { titre = 'Il manque une information', allerA = null } = {}) {
