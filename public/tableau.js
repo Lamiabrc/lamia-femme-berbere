@@ -1176,7 +1176,7 @@ function rendreDetail(d) {
   box.innerHTML = `${c.bloque ? '<p class="fiche-bloque"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ban"/></svg> Ce compte est bloqué.</p>' : ''}${pourquoi}
     <div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui || '<li>Compte sans profil.</li>'}</ul>
       <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
-    ${cartePause(d)}${carteValider(d)}${cartesCompleter(d)}${blocComplet}
+    ${cartePause(d)}${carteValider(d)}${carteCreerProfil(d)}${cartesCompleter(d)}${blocComplet}
     <div class="tdb-carte"><h3 style="margin-top:0">Son activité</h3><div class="fiche-chiffres">
       ${[['Swipes oui', a.swipes_oui], ['Swipes non', a.swipes_non], ['Demandes', a.demandes], ['Choisi·e par', a.recus], ['Matchs en cours', a.en_cours.length], ['Dématchs', a.dematchs], ['Messages', a.messages], ['Photos', a.photos]].map(([n, v]) => `<div><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join('')}</div>
       ${a.en_cours.length ? `<p>En match avec : ${a.en_cours.map(refBouton).join(', ')}</p>` : ''}</div>
@@ -1198,6 +1198,29 @@ function rendreDetail(d) {
       <p><button class="btn btn-line fiche-danger" type="button" data-bloquer-compte="${c.bloque ? 'non' : 'oui'}">${c.bloque ? 'Débloquer ce compte' : 'Bloquer ce compte'}</button></p>
       <p><button class="btn btn-line fiche-danger" type="button" data-supprimer-compte>Supprimer ce compte</button></p></div>`}`;
 }
+// Compte sans profil : Lamia crée son profil à sa place, puis le complète avec le formulaire complet (30 nov. 2026).
+function carteCreerProfil(d) {
+  if (!compteOuvert || (d.annonces || []).length || (d.fiches || []).length) return '';
+  return `<div class="tdb-carte cp-valider"><h3 style="margin-top:0">Créer son profil complet</h3><p class="aide">Ce compte n’a pas encore de profil. Crée-le à sa place : le formulaire complet (identité, situation, religion, recherche…) s’ouvrira ensuite pour le remplir. Il faut d’abord son prénom, son genre et sa date de naissance dans « Corriger ses informations ».</p><button class="btn btn-ink" type="button" data-creer-profil-compte>Créer son profil</button> <span class="aide" role="status" data-creer-profil-statut></span></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-creer-profil-compte]'); if (!b || b.disabled || !compteOuvert) return;
+  const st = b.parentElement.querySelector('[data-creer-profil-statut]'), id = compteOuvert;
+  b.disabled = true; st.textContent = 'Création du profil…';
+  try {
+    const r = await conf({ action: 'annonce_admin_creer_pour_compte', user_id: id });
+    st.textContent = `Profil n° ${r.ref} créé ✓. Complète-le ci-dessous puis valide-le.`;
+    await chargerDetail({ user_id: id });
+    chargerComptes().catch(() => {});
+  } catch (err) {
+    const manques = err.manques || err.donnees?.manques;
+    if (err.code === 'infos_compte') {
+      st.textContent = `Remplis d’abord ${manques?.length ? manques.join(', ') : 'son prénom, son genre et sa date de naissance'} dans « Corriger ses informations », enregistre, puis recommence.`;
+      const m = $('[data-compte-modifier]'); if (m) { m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    } else st.textContent = err.code === 'invalid_birth_date' ? 'La date de naissance doit donner 18 ans minimum.' : 'Le profil n’a pas été créé. Réessaie dans un instant.';
+    b.disabled = false;
+  }
+});
 let detailCourant = null, chargementDetail = 0;
 async function chargerDetail(cible) {
   const box = $('[data-compte-detail]');
