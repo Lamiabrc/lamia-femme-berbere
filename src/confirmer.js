@@ -122,27 +122,66 @@ async function monterSimple() {
     z.querySelector('[data-tout]').addEventListener('click', (e) => { e.target.disabled = true; const msg = z.querySelector('[data-simple-msg]'); finir(session, (x) => { msg.textContent = x; e.target.disabled = false; }); });
     return;
   }
-  z.innerHTML = `<form class="confirmer-modif" data-simple-form>
-    <p><strong>Tu es d’accord pour apparaître dans les profils ?</strong> Choisis ton accès :</p>
-    <label>Ton prénom<input name="prenom" autocomplete="given-name" required></label>
-    <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
-    <label>Un mot de passe (8 caractères minimum)<input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label>
-    <button type="submit" class="po-btn" data-tout><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Confirmer</button>
-    <p class="confirmer-note">Après la confirmation de ton email, tu ajoutes ta photo (elle reste privée).</p>
-    <p class="confirmer-note" data-simple-msg role="status"></p></form>`;
-  const f = z.querySelector('form'), msg = f.querySelector('[data-simple-msg]'), bouton = f.querySelector('[data-tout]');
-  f.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const dire = (x) => { msg.innerHTML = x; bouton.disabled = false; };
-    bouton.disabled = true; msg.textContent = 'Un instant…';
-    const email = f.email.value.trim(), mdp = f.mdp.value;
-    try { await creerCompte({ email, password: mdp, prenom: f.prenom.value.trim(), source: 'fiche-live' }); }
-    catch (err) { if (err.code === 'confirmation_requise') { f.innerHTML = `<p class="confirmer-etat" role="status"><strong>Vérifie ton mail pour confirmation.</strong></p><p class="confirmer-note">Ouvre l’email que nous venons de t’envoyer (regarde aussi les courriers indésirables), puis reviens ajouter ta photo.</p>`; return; } if (err.code !== 'compte_existe') return dire(err.code === 'trop_de_demandes' ? 'Plusieurs comptes viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : 'Le compte n’a pas pu être créé. Réessaie dans un instant.'); }
-    // Si l'email a déjà un compte, le mot de passe saisi suffit à s'y connecter.
-    const co = await supabase.auth.signInWithPassword({ email, password: mdp });
-    if (co.error) return dire('Cet email a déjà un compte, avec un autre mot de passe. Saisis le bon, ou <a href="/mon-espace/">choisis-en un nouveau</a>, puis reviens sur ce lien.');
-    await finir(co.data.session, dire);
-  });
+  parcours(z, finir);
+}
+
+// Parcours guidé en 4 étapes, une seule chose à faire à la fois (Lamia, 1er déc. 2026) :
+// 1. je confirme · 2. mon email · 3. mes photos · 4. un mot de passe pour tout protéger.
+// Les photos sont gardées sur le téléphone jusqu'à l'étape 4, puis envoyées dès que le compte existe.
+function parcours(z, finir) {
+  const etat = { prenom: '', email: '', photos: [] };
+  const entete = (i, titre) => `<p class="confirmer-note" style="margin:0 0 4px;letter-spacing:.04em">ÉTAPE ${i} SUR 4</p><div style="display:flex;gap:6px;margin:0 0 14px" aria-hidden="true">${[1, 2, 3, 4].map((k) => `<span style="flex:1;height:5px;border-radius:3px;background:${k <= i ? '#7a1e3a' : '#e8d9cc'}"></span>`).join('')}</div><h2 style="margin:0 0 8px">${titre}</h2>`;
+  const retour = (i) => `<p class="confirmer-note"><button type="button" class="confirmer-lien" data-etape="${i}">‹ Revenir</button></p>`;
+  const etapes = {
+    1: () => { z.innerHTML = `${entete(1, 'C’est bien toi ?')}<p>Si cette fiche te correspond, confirme-la. Elle reste anonyme : ni prénom, ni TikTok, ni numéro, ni photo.</p><p class="confirmer-actions"><button type="button" class="po-btn" data-suivant="2"><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Oui, je confirme ma fiche</button></p>`; },
+    2: () => {
+      z.innerHTML = `${entete(2, 'Ton prénom et ton email')}<form class="confirmer-modif" data-e2><p>Pour te prévenir quand quelqu’un te choisit. Ton email n’est jamais montré.</p><label>Ton prénom<input name="prenom" autocomplete="given-name" required value="${esc(etat.prenom)}"></label><label>Ton email<input name="email" type="email" autocomplete="email" required value="${esc(etat.email)}"></label><button type="submit" class="po-btn">Continuer</button></form>${retour(1)}`;
+      const f = z.querySelector('form'); f.prenom.focus();
+      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; etat.prenom = f.prenom.value.trim(); etat.email = f.email.value.trim(); aller(3); });
+    },
+    3: async () => {
+      z.innerHTML = `${entete(3, 'Ajoute tes 2 photos')}<p>Elles restent <strong>privées</strong> : jamais publiées dans les profils. Elles prouvent que tu es une vraie personne.</p><label class="annonce-depot">＋ Choisir mes 2 photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p><p class="confirmer-actions"><button type="button" class="po-btn" data-e3-ok disabled>Continuer</button></p><p class="confirmer-note"><button type="button" class="confirmer-lien" data-suivant="4">Je les ajouterai plus tard</button></p>${retour(2)}`;
+      const outils = await import('/assets/annonces.js').catch(() => null);
+      const msg = z.querySelector('[data-e3-msg]'), ok = z.querySelector('[data-e3-ok]'), ul = z.querySelector('[data-e3-liste]');
+      const maj = () => { if (outils) outils.apercuPhotos(ul, etat.photos, (i) => { etat.photos.splice(i, 1); maj(); }); ok.disabled = etat.photos.length < 2; ok.textContent = etat.photos.length < 2 ? `Continuer (${etat.photos.length}/2 photos)` : 'Continuer'; };
+      maj();
+      if (!outils) { msg.textContent = 'Les photos ne se chargent pas sur ce téléphone. Continue, tu les ajouteras dans ton espace.'; return; }
+      z.querySelector('[data-e3-fichiers]').addEventListener('change', async (e) => {
+        const l = [...e.target.files]; e.target.value = ''; if (!l.length) return;
+        msg.textContent = 'Préparation…';
+        try { const { bonnes, refus } = await outils.preparerPhotos(l); etat.photos = [...etat.photos, ...bonnes].slice(-2); msg.textContent = refus[0] || ''; }
+        catch { msg.textContent = 'Cette photo ne peut pas être lue. Choisis-en une autre, ou refais la photo.'; }
+        maj();
+      });
+      ok.addEventListener('click', () => aller(4));
+    },
+    4: () => {
+      z.innerHTML = `${entete(4, 'Protège tout ça avec un mot de passe')}<form class="confirmer-modif" data-e4><p>Avec <strong>${esc(etat.email)}</strong> et ce mot de passe, tu retrouves ton espace et tes matchs.</p><label>Ton mot de passe (8 caractères minimum)<input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label><button type="submit" class="po-btn" data-e4-ok><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Terminer</button><p class="confirmer-note" role="status" data-e4-msg></p></form>${retour(3)}`;
+      const f = z.querySelector('form'), msg = f.querySelector('[data-e4-msg]'), bouton = f.querySelector('[data-e4-ok]'); f.mdp.focus();
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); if (!f.reportValidity()) return;
+        const dire = (x) => { msg.innerHTML = x; bouton.disabled = false; };
+        bouton.disabled = true; msg.textContent = 'Création de ton espace…';
+        const mdp = f.mdp.value;
+        try { await creerCompte({ email: etat.email, password: mdp, prenom: etat.prenom, source: 'fiche-live' }); }
+        catch (err) {
+          if (err.code === 'confirmation_requise') { z.innerHTML = '<p class="confirmer-etat" role="status"><strong>Vérifie ton mail pour confirmation.</strong></p><p class="confirmer-note">Ouvre l’email que nous venons de t’envoyer (regarde aussi les courriers indésirables), puis reviens sur ce lien.</p>'; return; }
+          if (err.code !== 'compte_existe') return dire(err.code === 'trop_de_demandes' ? 'Plusieurs comptes viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : err.code === 'email_invalide' ? 'Cet email ne semble pas valide. <button type="button" class="confirmer-lien" data-etape="2">Le corriger</button>' : 'Ton espace n’a pas pu être créé. Réessaie dans un instant.');
+        }
+        const co = await supabase.auth.signInWithPassword({ email: etat.email, password: mdp });
+        if (co.error) return dire('Cet email a déjà un compte, avec un autre mot de passe. Saisis le bon, ou <a href="/mon-espace/">choisis-en un nouveau</a>, puis reviens sur ce lien.');
+        if (etat.photos.length >= 2) {
+          msg.textContent = 'Envoi de tes photos…';
+          try { const outils = await import('/assets/annonces.js'); await api({ action: 'annonce_lier_fiche_outil', n, t }, co.data.session.access_token).catch(() => {}); await outils.envoyerPhotosCompte(etat.photos, co.data.session.access_token); }
+          catch { msg.textContent = 'Ton espace est créé, mais les photos ne sont pas passées : tu pourras les ajouter juste après.'; }
+        }
+        await finir(co.data.session, dire);
+      });
+    },
+  };
+  const aller = (i) => { etapes[i](); z.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  z.addEventListener('click', (e) => { const b = e.target.closest('[data-suivant],[data-etape]'); if (!b) return; aller(Number(b.dataset.suivant || b.dataset.etape)); });
+  etapes[1]();
 }
 
 // Accès direct : la personne crée son compte (ou se connecte) et sa fiche y est reliée.

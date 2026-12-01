@@ -1074,3 +1074,18 @@ export async function monterAjoutMedias(box, { token, deja = 0, remplacement = f
     }
   });
 }
+
+// Parcours guidé du lien de fiche (confirmer → email → photos → mot de passe, Lamia 1er déc. 2026) :
+// les photos sont choisies avant la création du compte, puis envoyées dès que le compte existe.
+export async function preparerPhotos(liste) {
+  const nouveaux = await copier([...liste], 1600);
+  return { bonnes: nouveaux.filter((f) => !problemePhoto(f)), refus: nouveaux.map((f) => problemePhoto(f)).filter(Boolean) };
+}
+export const apercuPhotos = (ul, fichiers, retirer) => apercu(ul, fichiers, retirer);
+export async function envoyerPhotosCompte(choix, token) {
+  const r = await api({ action: 'annonce_ajouter_medias', medias: choix.map((f) => ({ role: 'media', type: typeDe(f), size: f.size })) }, token);
+  for (const [i, up] of (r.uploads || []).entries()) await envoyerFichierPhoto(up, choix[i]);
+  const v = await api({ action: 'annonce_medias_verifier' }, token);
+  if (!v.medias_ok) throw Object.assign(new Error('upload_incomplet'), { code: 'upload_incomplet' });
+  return true;
+}
