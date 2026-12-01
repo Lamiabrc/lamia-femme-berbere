@@ -426,7 +426,7 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     ${creditsCoeur > 0
       ? `<p class="po-actions"><button type="button" class="po-btn" data-mot-envoyer>Envoyer mon mot doux</button></p><p class="swipe-mot-credits">${creditsCoeur} mot${creditsCoeur > 1 ? 's' : ''} doux disponible${creditsCoeur > 1 ? 's' : ''}</p>`
       : algerie ? '<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie un cœur simple, ou viens au live.</p>'
-        : '<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ils sont inclus dans les formules : 1 par mois en Découverte, 3 en Passion, 10 en Prestige. Ton message reste gardé ici.</p><p class="po-actions"><a class="po-btn" href="/abonnement/">Voir les formules</a></p>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
+        : '<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ton message reste gardé ici.</p><div class="swipe-mini"><p class="swipe-mini-titre"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="22" height="22"> <strong>Tu as un coup de cœur ? Teste la Mini</strong></p><p>Ton cœur TAYRI avec ce mot doux, et « Qui m’a choisi·e » pendant 7 jours. <strong>2,99 €</strong>, un seul paiement, sans abonnement.</p><label class="swipe-mini-cgv"><input type="checkbox" data-mot-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>Teste la Mini · 2,99 €</button></p><p class="aide">Ou bien : 3 mots doux par mois avec <a href="/abonnement/">Passion</a>, 10 avec Prestige.</p></div>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
   const compte = d.querySelector('[data-mot-compte]');
   const champ = d.querySelector('[data-mot]');
   const compter = () => { compte.textContent = champ.value.length; compte.parentElement.classList.toggle('is-presque', champ.value.length >= 180); };
@@ -441,10 +441,10 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     if (!d.querySelector('[data-mot-cgv]').checked) return toast('Coche les conditions de vente pour continuer.');
     e.target.disabled = true;
     try {
-      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'coeur_message', cgv_accepted: true }) });
+      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'mini', cgv_accepted: true }) });
       const j = await r.json().catch(() => ({}));
       if (j.url) { location.href = j.url; return; }
-      toast(j.error === 'profil_requis' ? 'Il faut un profil publié pour envoyer un cœur avec message.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
+      toast(j.error === 'deja_inclus' ? 'Tes mots doux sont inclus dans ta formule : ils reviennent le mois prochain.' : j.error === 'profil_requis' ? 'Il faut un profil publié pour envoyer un cœur avec message.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
     } catch { toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }
     e.target.disabled = false;
   });

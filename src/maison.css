@@ -5007,3 +5007,8 @@ body:has(.espace) .site-header .maison-menu-panneau a, body:has(.espace) .site-h
 /* Statuts VIP (formule payée) et Ami (formule offerte), 1er déc. 2026 */
 .profil-badge.is-vip { background: linear-gradient(135deg,#f6e7b8,#e2c46a); color: #5a4300; border: 1px solid #c9a24a; font-weight: 700; }
 .profil-badge.is-ami { background: #eaf3fb; color: #1f4f7a; border: 1px solid #9cc2e3; }
+
+/* La Mini dans la fenêtre du mot doux (2 déc. 2026) */
+.swipe-mini { margin-top: 12px; padding: 14px; border: 1px solid #e2c46a; border-radius: 14px; background: #fffaf0; text-align: left; }
+.swipe-mini-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.swipe-mini-cgv { display: flex; gap: 8px; align-items: flex-start; font-size: .92em; margin: 8px 0; }

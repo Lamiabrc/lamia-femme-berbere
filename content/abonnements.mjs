@@ -41,8 +41,8 @@ export const UNITES = [
   { id: 'coeur_message', nom: '3 cœurs avec message', prix: 500, lot: 3, horsVente: true, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
   // La Mini (Lamia, 2 déc. 2026) : petite formule d'essai de 7 jours, un seul paiement. Pas un paiement par message (règle Stripe) :
   // un accès limité dans le temps qui contient 1 cœur avec ton petit mot et « Qui m'a choisi·e » pendant 7 jours.
-  // Hors vente tant que Stripe n'a pas donné son accord : passer horsVente à false pour l'ouvrir.
-  { id: 'mini', nom: 'La Mini', prix: 299, jours: 7, horsVente: true, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Tu as un coup de cœur ? Teste la Mini : envoie-lui ton cœur TAYRI avec un mot doux, et découvre qui t’a choisi·e en retour, pendant 7 jours. Un seul paiement, sans abonnement.' },
+  // Ouverte le 2 déc. 2026 à la demande de Lamia (message envoyé à Stripe en parallèle).
+  { id: 'mini', nom: 'La Mini', prix: 299, jours: 7, horsVente: false, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Tu as un coup de cœur ? Teste la Mini : envoie-lui ton cœur TAYRI avec un mot doux, et découvre qui t’a choisi·e en retour, pendant 7 jours. Un seul paiement, sans abonnement.' },
   // Inviter Lamia dans sa discussion de match, comme une wali (Lamia, 16 nov. 2026).
   { id: 'inviter_lamia', nom: 'Inviter Lamia dans votre discussion', prix: 2000, horsVente: true, depuisEspace: true, texte: 'Lamia rejoint votre discussion, comme une wali : elle vous lit et vous conseille, tous les deux. Depuis ta discussion, dans Mon espace.' },
   // Lamia met en relation à la main, ou un membre lui demande de le faire : 8 € payés par celui qui demande (Lamia, 26 nov. 2026).
