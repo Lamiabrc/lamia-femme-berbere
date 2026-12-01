@@ -170,11 +170,37 @@ async function aFaire() {
     const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'annonce_a_faire' }) });
     const { a_faire: f } = await r.json();
     dernierAFaire = f;
+    peindreAFaireCarres(f);
     peindreCarte(f);
     peindreSignalements(f.signalements || [], f.securite || []);
     chargerPhotosAValider();
   } catch { box.innerHTML = '<p class="aide">La carte ne s’affiche pas pour le moment.</p>'; }
 }
+// Carrés « À faire maintenant » : un carré par chose qui attend, cliquable ; à 0 il disparaît (1er déc. 2026).
+function peindreAFaireCarres(f) {
+  const box = $('[data-a-faire-liste]'); if (!box) return;
+  const s = (n) => (n > 1 ? 's' : '');
+  const sig = (f.signalements || []).length + (f.securite || []).length;
+  const verif = (f.a_verifier || []).length;
+  const carres = [
+    [sig, `signalement${s(sig)} à traiter`, 'urgent', 'data-carte-signalements-ouvrir'],
+    [f.confidences || 0, `confidence${s(f.confidences)} à répondre`, 'urgent', 'data-afaire-lien="/confidences-lamia/"'],
+    [verif, `profil${s(verif)} à valider`, 'action', 'data-rencontres-aller="annonces"'],
+    [f.demandes || 0, `demande${s(f.demandes)} de match à traiter`, 'action', 'data-rencontres-aller="demandes"'],
+    [f.propositions_oui || 0, `proposition${s(f.propositions_oui)} acceptée${s(f.propositions_oui)}`, 'action', 'data-go="activite"'],
+    [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
+    [(f.fiches_a_modifier || 0) + (f.fiches_a_effacer || 0), 'fiche(s) à modifier ou effacer', 'action', 'data-go="fiches"'],
+    [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
+    [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
+  ].filter(([n]) => n > 0);
+  box.innerHTML = carres.length
+    ? carres.map(([n, t, ton, attr]) => `<button type="button" class="afaire-carre afaire-${ton}" ${attr}><b>${n}</b><span>${esc(t)}</span></button>`).join('')
+    : '<p class="aide">Rien en attente. Tout est à jour ✓</p>';
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-afaire-lien]'); if (a) location.href = a.dataset.afaireLien; });
+// Une action faite disparaît : la liste se met à jour au retour sur l'onglet et toutes les minutes.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) aFaire().catch(() => {}); });
+setInterval(() => { if (!document.hidden && token) aFaire().catch(() => {}); }, 60000);
 // La liste des signalements à traiter, sous la carte, ouverte par « Traiter ».
 const SECU_GRAVITE = { red: 'Urgent', orange: 'À regarder', yellow: 'Léger' };
 // Un signalement envoyé depuis la page « sécurité » : Lamia le lit ici, sans quitter le tableau de bord.
@@ -1556,6 +1582,16 @@ demarrer();
 // ---------------------------------------------------------------- activité des matchs (pilote automatique)
 const escA = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
 const jourA = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-chiffre-aller]'); if (!b) return;
+  const c = b.dataset.chiffreAller;
+  if (c === 'comptes') { ouvrir('comptes'); return; }
+  if (c === 'annonces' || c === 'demandes') { const x = document.createElement('button'); x.dataset.rencontresAller = c; x.hidden = true; document.body.append(x); x.click(); x.remove(); return; }
+  const liste = c === 'rel' ? $('[data-pilote-relations]') : $('[data-pilote-propositions]');
+  if (!liste) return;
+  if (c.startsWith('prop:')) { const f = c.slice(5); liste.querySelectorAll('li').forEach((li) => { li.hidden = Boolean(f) && !li.textContent.includes(f); }); }
+  liste.closest('.tdb-carte')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 function peindreActivite(d) {
   const c = d.chiffres || {};
   const tuiles = [
@@ -1563,7 +1599,9 @@ function peindreActivite(d) {
     ['Les deux ont dit oui', c.propositions_oui], ['Refusées', c.propositions_non], ['Demandes (swipe) en attente', c.demandes_attente], ['Personnes joignables', c.comptes_joignables],
     ['Profils validés', c.profils_valides], ['À vérifier', c.profils_a_verifier], ['Profils pas finis', c.profils_inacheves],
   ];
-  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<div class="tdb-chiffre"><b>${v ?? 0}</b><span>${escA(t)}</span></div>`).join('');
+  // Chaque carré est cliquable : il ouvre la liste qui va avec (1er déc. 2026).
+  const cibles = { 'Mises en relation en cours': 'rel', 'Propositions envoyées': 'prop:', '…en attente de réponse': 'prop:attente', 'Les deux ont dit oui': 'prop:les deux ont dit oui', 'Refusées': 'prop:refusé', 'Demandes (swipe) en attente': 'demandes', 'Personnes joignables': 'comptes', 'Profils validés': 'comptes', 'À vérifier': 'annonces', 'Profils pas finis': 'comptes' };
+  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span></button>`).join('');
   const r = d.reglages || {};
   const f = $('[data-pilote-reglages]');
   f.actif.checked = r.actif !== false; f.parPersonne.value = r.parPersonne ?? 3; f.scoreMin.value = r.scoreMin ?? 55;

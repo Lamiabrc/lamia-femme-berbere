@@ -674,3 +674,14 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .fiche-admin-liste li.fiche-etat-en_attente, .membre-carte.fiche-etat-en_attente { border-left: 6px solid #d9822b !important; background: #fff6ea !important; }
 .fiche-admin-liste li.fiche-etat-retiree, .membre-carte.fiche-etat-retiree { border-left: 6px solid #9a9a9a !important; background: #f3f3f3 !important; opacity: .8; }
 .fiche-admin-liste li.fiche-avec-compte strong::after { content: " · compte"; font-weight: 600; color: #2e5aa8; font-size: .85em; }
+
+/* À faire maintenant : carrés cliquables (1er déc. 2026). */
+.afaire-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.afaire-carre { display: grid; gap: 4px; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--qvt-sable, #e6dccb); background: #fff; cursor: pointer; font: inherit; }
+.afaire-carre b { font-size: 1.8rem; line-height: 1; }
+.afaire-carre:hover, .afaire-carre:focus-visible { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.afaire-urgent { border-left: 6px solid #b3261e; } .afaire-urgent b { color: #b3261e; }
+.afaire-action { border-left: 6px solid #d9822b; } .afaire-action b { color: #b5651d; }
+.afaire-info { border-left: 6px solid #2e5aa8; } .afaire-info b { color: #2e5aa8; }
+.tdb-chiffre-clic { cursor: pointer; font: inherit; text-align: left; border: 1px solid var(--qvt-sable, #e6dccb); }
+.tdb-chiffre-clic:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
