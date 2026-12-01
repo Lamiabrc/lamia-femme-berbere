@@ -1089,7 +1089,22 @@ function listeComptes() {
     incomplet,
     sansprofil: (c) => c.sans_profil,
   }[filtreComptes];
-  const l = comptes.comptes.filter(garde).filter((c) => !q || [nomDe(c), c.email, c.profil?.city, c.profil?.display_name, ...c.annonces.map((a) => a.ref), ...c.annonces.map((a) => a.prenom), ...c.fiches.map((f) => f.ref), ...c.fiches.map((f) => f.pseudo)].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
+  // Recherche par critères (1er déc. 2026) : sexe, âge, secteur, statut.
+  const sans = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const cs = $('[data-crit-sexe]')?.value || '', amin = Number($('[data-crit-agemin]')?.value) || 0, amax = Number($('[data-crit-agemax]')?.value) || 0, sect = sans($('[data-crit-secteur]')?.value.trim()), cst = $('[data-crit-statut]')?.value || '';
+  const critere = (c) => {
+    const sexe = c.profil?.gender || c.annonces[0]?.genre || c.fiches[0]?.genre || '';
+    if (cs && sexe !== cs) return false;
+    const age = ageDe(c.profil?.birth_date) ?? c.age_fiche ?? null;
+    if ((amin || amax) && age == null) return false;
+    if (amin && age < amin) return false; if (amax && age > amax) return false;
+    if (sect && !sans([c.profil?.city, c.profil?.country, ...c.annonces.map((a) => `${a.ville || ''} ${a.pays || ''}`), ...c.fiches.map((f) => `${f.ville || ''} ${f.pays || ''} ${f.village || ''}`)].join(' ')).includes(sect)) return false;
+    if (cst === 'ami' && !c.formule_offerte) return false;
+    if (cst === 'vip' && (c.formule_offerte || !c.formule || c.formule === 'decouverte')) return false;
+    if (cst === 'prestige' && (c.formule_offerte || c.formule !== 'prestige')) return false;
+    return true;
+  };
+  const l = comptes.comptes.filter(garde).filter(critere).filter((c) => !q || [nomDe(c), c.email, c.profil?.city, c.profil?.display_name, ...c.annonces.map((a) => a.ref), ...c.annonces.map((a) => a.prenom), ...c.fiches.map((f) => f.ref), ...c.fiches.map((f) => f.pseudo)].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
   ordreComptes = l.map((c) => c.id);
   // Des cartes, pas une liste sans fin : 24 à la fois, puis « Afficher plus ».
   const ETAT = { publiee: ['Profil validé', 'is-ok'], a_verifier: ['À vérifier', 'is-alerte'], brouillon: ['Profil pas terminé', 'is-alerte'] };
@@ -1213,7 +1228,7 @@ function rendreDetail(d) {
   const liste = (l, f, vide) => (l.length ? `<ul class="fiche-liste">${l.map(f).join('')}</ul>` : `<p class="aide">${vide}</p>`);
   box.innerHTML = `${c.bloque ? '<p class="fiche-bloque"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ban"/></svg> Ce compte est bloqué.</p>' : ''}${pourquoi}
     <div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui || '<li>Compte sans profil.</li>'}</ul>
-      <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Statut : <b>${d.formule_offerte ? 'Ami' : d.formule && d.formule !== 'decouverte' ? 'VIP' : 'membre'}</b> · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
+      <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Statut : <b>${d.formule_offerte ? 'Ami' : d.formule === 'prestige' ? 'VIP ★' : d.formule && d.formule !== 'decouverte' ? 'VIP' : 'membre'}</b> · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
     ${cartePause(d)}${carteValider(d)}${carteCreerProfil(d)}${cartesCompleter(d)}${blocComplet}
     <div class="tdb-carte"><h3 style="margin-top:0">Son activité</h3><div class="fiche-chiffres">
       ${[['Swipes oui', a.swipes_oui], ['Swipes non', a.swipes_non], ['Demandes', a.demandes], ['Choisi·e par', a.recus], ['Matchs en cours', a.en_cours.length], ['Dématchs', a.dematchs], ['Messages', a.messages], ['Photos', a.photos]].map(([n, v]) => `<div><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join('')}</div>
@@ -1516,6 +1531,8 @@ $('[data-comptes-filtres]').addEventListener('click', (e) => {
   listeComptes();
 });
 $('[data-comptes-maj]').addEventListener('click', chargerComptes);
+for (const sel of ['[data-crit-sexe]', '[data-crit-agemin]', '[data-crit-agemax]', '[data-crit-secteur]', '[data-crit-statut]']) $(sel)?.addEventListener('input', () => { limiteComptes = 24; listeComptes(); });
+$('[data-crit-effacer]')?.addEventListener('click', () => { for (const sel of ['[data-crit-sexe]', '[data-crit-agemin]', '[data-crit-agemax]', '[data-crit-secteur]', '[data-crit-statut]']) { const x = $(sel); if (x) x.value = ''; } limiteComptes = 24; listeComptes(); });
 $('[data-compte-fermer]').addEventListener('click', fermerCompte);
 monterModerationPhotos({ appel: conf, apres: (ref) => { retirerPhotosAValider(ref); return chargerDetail({ ref }); }, cle: 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc' });
 document.addEventListener('click', (e) => {

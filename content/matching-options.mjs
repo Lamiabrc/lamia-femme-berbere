@@ -340,7 +340,8 @@ export const ageEtLieuOk = (moi, lui) => dansMesCriteres(moi, lui) && dansMesCri
 // Les badges d'un profil, sur les cartes du swipe et de la liste.
 export function badgesProfil(a) {
   const b = [];
-  if (a.statut === 'vip') b.push('<span class="profil-badge is-vip">VIP</span>');
+  if (a.statut === 'prestige') b.push('<span class="profil-badge is-vip is-prestige" title="Formule Prestige">VIP ★</span>');
+  else if (a.statut === 'vip') b.push('<span class="profil-badge is-vip">VIP</span>');
   else if (a.statut === 'ami') b.push(`<span class="profil-badge is-ami">${a.genre === 'femme' ? 'Amie' : 'Ami'} de Lamia</span>`);
   if (a.recommande) b.push('<span class="profil-badge is-lamia">Recommandé par Lamia</span>');
   if (a.piece_identite) b.push('<span class="profil-badge is-identite">Validé avec pièce d’identité</span>');
