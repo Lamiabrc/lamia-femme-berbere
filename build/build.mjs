@@ -200,7 +200,9 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="twitter:image:alt" content="${esc(socialImageAlt)}">
 <meta name="theme-color" content="#2F2B3D">
 <meta name="color-scheme" content="only light">
-<link rel="icon" href="/images/marque/tayri-icone-192.png" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/images/marque/tayri-icone-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/images/marque/tayri-icone-192.png" type="image/png" sizes="192x192">
 <link rel="manifest" href="/maison.webmanifest">
 <script src="/assets/lien-mot-de-passe.js"></script>
 <script src="/assets/version-play.js"></script>
