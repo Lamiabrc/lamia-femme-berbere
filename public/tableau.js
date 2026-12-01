@@ -181,22 +181,31 @@ function peindreAFaireCarres(f) {
   const box = $('[data-a-faire-liste]'); if (!box) return;
   const s = (n) => (n > 1 ? 's' : '');
   const sig = (f.signalements || []).length + (f.securite || []).length;
-  const verif = (f.a_verifier || []).length;
+  const aValider = f.a_valider || [], verif = aValider.length;
   const carres = [
     [sig, `signalement${s(sig)} à traiter`, 'urgent', 'data-carte-signalements-ouvrir'],
     [f.confidences || 0, `confidence${s(f.confidences)} à répondre`, 'urgent', 'data-afaire-lien="/confidences-lamia/"'],
-    [verif, `profil${s(verif)} à valider`, 'action', 'data-rencontres-aller="annonces"'],
+    [verif, `profil${s(verif)} à valider (photos reçues)`, 'action', verif === 1 ? `data-voir-ref="${esc(aValider[0].ref)}"` : 'data-afaire-valider'],
     [f.demandes || 0, `demande${s(f.demandes)} de match à traiter`, 'action', 'data-rencontres-aller="demandes"'],
     [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
     [(f.fiches_a_modifier || 0) + (f.fiches_a_effacer || 0), 'fiche(s) à modifier ou effacer', 'action', 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
     [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
   ].filter(([n]) => n > 0);
+  box.dataset.valider = JSON.stringify(aValider);
   box.innerHTML = carres.length
     ? carres.map(([n, t, ton, attr]) => `<button type="button" class="afaire-carre afaire-${ton}" ${attr}><b>${n >= 1000 ? '1000+' : n}</b><span>${esc(t)}</span></button>`).join('')
     : '<p class="aide">Rien en attente. Tout est à jour ✓</p>';
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-afaire-lien]'); if (a) location.href = a.dataset.afaireLien; });
+// Plusieurs profils à valider : le carré déplie la liste, chaque nom ouvre la fiche (bouton « Valider ce profil »).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-afaire-valider]'); if (!b) return;
+  const box = $('[data-a-faire-liste]'), deja = box.querySelector('[data-afaire-valider-liste]');
+  if (deja) { deja.remove(); return; }
+  const l = JSON.parse(box.dataset.valider || '[]');
+  box.insertAdjacentHTML('beforeend', `<div data-afaire-valider-liste style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px">${l.map((p) => `<button type="button" class="btn btn-line" data-voir-ref="${esc(p.ref)}">n° ${esc(p.ref)}${p.prenom ? ` · ${esc(p.prenom)}` : ''}</button>`).join('')}</div>`);
+});
 // Une action faite disparaît : la liste se met à jour au retour sur l'onglet et toutes les minutes.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token) aFaire().catch(() => {}); });
 setInterval(() => { if (!document.hidden && token) aFaire().catch(() => {}); }, 60000);
