@@ -586,7 +586,9 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .cp .cp-tuile strong{font-size:14px;line-height:1.2}.cp .cp-tuile small{font-size:12px;opacity:.8}
 .cp .cp-tuile-on{background:var(--cp-c);color:#fff}.cp .cp-tuile-manque small{font-weight:700}
 .cp .cp-carte{border-left:6px solid var(--cp-c);padding:4px 0 4px 12px;margin:8px 0}
-@media(min-width:720px){.cp .cp-menu{grid-template-columns:repeat(4,1fr)}}
+/* Le menu suit la largeur de son bloc (colonne de droite étroite), plus celle de l'écran (1er déc. 2026). */
+.cp .cp-menu{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.cp .cp-menu > *{min-width:0}
 
 /* « Créer un profil » en cartes (26 nov. 2026) : un thème par écran, Précédent / Suivant. */
 .fe-tete { display: grid; gap: 10px; scroll-margin-top: 90px; }
@@ -659,3 +661,10 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
   .tdb-relation-actions { width: 100%; }
   .tdb-relation-actions .btn { flex: 1; }
 }
+
+/* Fiche : la zone « écrire / ouvrir son TikTok » s'empile proprement dans la colonne étroite (1er déc. 2026). */
+.compte-liste li.tdb-ecrire { display: grid; grid-template-columns: 1fr; align-items: stretch; gap: 10px; }
+.compte-liste li.tdb-ecrire > * { min-width: 0; width: 100%; }
+.compte-liste li.tdb-ecrire .btn { width: 100%; border-radius: 999px; }
+.compte-liste li.tdb-ecrire textarea { width: 100%; min-height: 140px; }
+.fiche-reseau [data-reseau-changer] { color: var(--qvt-taupe, #6b5a4e) !important; opacity: 1; }
