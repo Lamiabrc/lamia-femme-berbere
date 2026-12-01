@@ -668,3 +668,9 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .compte-liste li.tdb-ecrire .btn { width: 100%; border-radius: 999px; }
 .compte-liste li.tdb-ecrire textarea { width: 100%; min-height: 140px; }
 .fiche-reseau [data-reseau-changer] { color: var(--qvt-taupe, #6b5a4e) !important; opacity: 1; }
+
+/* Jeu de couleurs des fiches (1er déc. 2026) : vert = validée, orange = pas encore validée, gris = retirée. */
+.fiche-admin-liste li.fiche-etat-confirmee, .membre-carte.fiche-etat-confirmee { border-left: 6px solid #2e7d4f !important; background: #eef8f1 !important; }
+.fiche-admin-liste li.fiche-etat-en_attente, .membre-carte.fiche-etat-en_attente { border-left: 6px solid #d9822b !important; background: #fff6ea !important; }
+.fiche-admin-liste li.fiche-etat-retiree, .membre-carte.fiche-etat-retiree { border-left: 6px solid #9a9a9a !important; background: #f3f3f3 !important; opacity: .8; }
+.fiche-admin-liste li.fiche-avec-compte strong::after { content: " · compte"; font-weight: 600; color: #2e5aa8; font-size: .85em; }

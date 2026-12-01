@@ -310,8 +310,8 @@ async function chargerFichesSansCompte() {
     const l = (r.fiches || []).filter((f) => f.confirmation !== 'retiree' && !f.compte);
     if (!l.length) { zone.hidden = true; return; }
     zone.hidden = false;
-    zone.innerHTML = `<h2 style="margin-top:0">Dernières fiches sans compte</h2><p class="aide">${l.length} fiche${l.length>1?'s':''} affichée${l.length>1?'s':''}. Les fiches des lives sont incluses.</p><p><button type="button" class="btn btn-line" data-go="fiches">Voir toutes les fiches</button></p>
-      <div class="membres-grille">${l.map((f) => `<button type="button" class="membre-carte" data-voir-ref="${esc(f.ref)}"><strong>${esc(f.pseudo || `Fiche ${f.ref}`)}</strong> <span>n° ${esc(f.ref)}</span><br><small>${esc(f.genre === 'femme' ? 'Femme' : 'Homme')} · ${esc(f.age ?? '?')} ans · ${esc([f.ville, f.pays].filter(Boolean).join(', '))}</small><br><small>${esc(ETAT_FICHE[f.confirmation] || '')}</small></button>`).join('')}</div>`;
+    zone.innerHTML = `<details><summary style="cursor:pointer"><h2 style="display:inline;margin:0">Dernières fiches sans compte</h2> <span class="aide">${l.length} fiche${l.length>1?'s':''} · toucher pour ouvrir, puis toucher une fiche pour la voir</span></summary><p><button type="button" class="btn btn-line" data-go="fiches">Voir toutes les fiches</button></p>
+      <div class="membres-grille">${l.map((f) => `<button type="button" class="membre-carte fiche-etat-${esc(f.confirmation)}" data-voir-ref="${esc(f.ref)}"><strong>${esc(f.pseudo || `Fiche ${f.ref}`)}</strong> <span>n° ${esc(f.ref)}</span><br><small>${esc(f.genre === 'femme' ? 'Femme' : 'Homme')} · ${esc(f.age ?? '?')} ans · ${esc([f.ville, f.pays].filter(Boolean).join(', '))}</small><br><small>${esc(ETAT_FICHE[f.confirmation] || '')}</small></button>`).join('')}</div></details>`;
   } catch { zone.hidden=false;zone.innerHTML='<h2>Fiches sans compte</h2><p class="aide">La liste n’a pas pu être chargée.</p><button type="button" class="btn btn-line" data-go="fiches">Retrouver les fiches</button>'; }
 }
 async function pastilleJournal() {
