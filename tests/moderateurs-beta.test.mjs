@@ -74,7 +74,7 @@ test('formule offerte : vaut Passion, un vrai abonnement reste prioritaire', asy
   assert.equal(e2.abonnement.formule, 'prestige');
 });
 
-test('badge modérateur', () => { assert.match(badgesProfil({ moderateur: true }), /Modérateur/); assert.match(badgesProfil({ moderateur: true, genre: 'femme' }), /Modératrice/); assert.doesNotMatch(badgesProfil({}), /Modérateur/); });
+test('statuts VIP et Ami à la place du badge modérateur (1er déc. 2026)', () => { assert.doesNotMatch(badgesProfil({ moderateur: true }), /Modérat/); assert.match(badgesProfil({ statut: 'vip' }), /VIP/); assert.match(badgesProfil({ statut: 'ami', genre: 'femme' }), /Amie de Lamia/); assert.match(badgesProfil({ statut: 'ami' }), /Ami de Lamia/); assert.doesNotMatch(badgesProfil({}), /VIP|Ami/); });
 
 test('invitation : la personne confirme, sa fiche est reliée, la formule arrive, le lien ne sert qu’une fois', async () => {
   const { db, c } = ctx({ admin: true });

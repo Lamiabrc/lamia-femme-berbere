@@ -5003,3 +5003,7 @@ body:has(.espace) .site-header .maison-menu-panneau a, body:has(.espace) .site-h
 .engagement-case input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: #2F2B3D; }
 .engagement-note { font-size: .9rem; opacity: .85; }
 .engagement-boite .po-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* Statuts VIP (formule payée) et Ami (formule offerte), 1er déc. 2026 */
+.profil-badge.is-vip { background: linear-gradient(135deg,#f6e7b8,#e2c46a); color: #5a4300; border: 1px solid #c9a24a; font-weight: 700; }
+.profil-badge.is-ami { background: #eaf3fb; color: #1f4f7a; border: 1px solid #9cc2e3; }

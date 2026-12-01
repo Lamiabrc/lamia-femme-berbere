@@ -488,10 +488,10 @@ function dessinerModFiche(p) {
       <li>${esc([p.genre, p.age ? `${p.age} ans` : '', [p.ville, p.pays].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</li>
       <li>Profil : <b>${esc(p.etat)}</b>${p.pause ? ' · en pause' : ''}</li>
       <li>Compte sur le site : <b>${p.compte ? 'oui' : 'non (la formule ne pourra pas être offerte)'}</b></li>
-      <li>Modérateur : <b>${p.moderateur ? 'oui' : 'non'}</b></li>
+      <li>Ami de Lamia : <b>${p.moderateur ? 'oui' : 'non'}</b></li>
       <li>Formule : <b>${p.abonnement ? `${esc(NOMS_F[p.abonnement] || p.abonnement)} (payée)` : p.formule_offerte ? `${esc(NOMS_F[p.formule_offerte] || p.formule_offerte)} (offerte)` : 'Découverte (gratuite)'}</b></li>
     </ul>
-    <p><strong>Est-ce un modérateur ?</strong> ${radio('moderateur', 'oui', 'Oui', p.moderateur)} ${radio('moderateur', 'non', 'Non', !p.moderateur)}</p>
+    <p><strong>Est-ce un ami de Lamia (formule offerte) ?</strong> ${radio('moderateur', 'oui', 'Oui', p.moderateur)} ${radio('moderateur', 'non', 'Non', !p.moderateur)}</p>
     <p><strong>Formule offerte :</strong> ${radio('formule', '', 'Aucune', !p.formule_offerte)} ${radio('formule', 'passion', 'Passion', p.formule_offerte === 'passion')} ${radio('formule', 'prestige', 'Prestige', p.formule_offerte === 'prestige')}</p>
     ${p.abonnement ? '<p class="aide">Elle a un abonnement payé : il reste prioritaire, rien n’est touché.</p>' : ''}
     <p><button type="submit" class="btn btn-ink">Enregistrer</button></p></form>`;
@@ -510,7 +510,7 @@ document.addEventListener('submit', async (e) => {
     try {
       const { profil } = await conf({ action: 'annonce_moderateur_definir', ref: Number(f.dataset.modDefinir), moderateur: f.moderateur.value === 'oui', formule: f.formule.value });
       dessinerModFiche(profil); chargerModerateurs();
-      if (st) st.textContent = `Enregistré : n° ${profil.num} ${profil.moderateur ? 'est modérateur' : 'n’est pas modérateur'}${profil.formule_offerte ? `, formule ${NOMS_F[profil.formule_offerte]} offerte` : ', sans formule offerte'}.`;
+      if (st) st.textContent = `Enregistré : n° ${profil.num} ${profil.moderateur ? 'est ami·e de Lamia' : 'n’est pas ami·e de Lamia'}${profil.formule_offerte ? `, formule ${NOMS_F[profil.formule_offerte]} offerte` : ', sans formule offerte'}.`;
     } catch (err) { btn.disabled = false; if (st) st.textContent = err.texte || 'Ça n’a pas fonctionné. Réessaie.'; }
   }
 });
@@ -1172,7 +1172,7 @@ function profilComplet(a) {
   const m = a.matching && typeof a.matching === 'object' ? a.matching : {};
   const videos = (a.medias || []).filter((x) => x.kind === 'video').map((x) => `<video controls preload="none" src="${esc(x.url)}"></video>`).join('');
   const reponses = Object.entries(m).filter(([k]) => !CACHES.has(k)).map(([k, v]) => [LIBELLES[k] || k, v]);
-  const badges = [a.identite_verifiee_at ? 'pièce d’identité validée' : '', a.recommande_at ? 'recommandé' : '', a.moderateur_at ? 'modérateur' : '', a.visible_anonyme === false ? 'masqué dans les profils' : '', a.outil_id || a.exportee_at ? 'importé dans l’outil' : 'pas encore importé dans l’outil'].filter(Boolean).join(' · ');
+  const badges = [a.identite_verifiee_at ? 'pièce d’identité validée' : '', a.recommande_at ? 'recommandé' : '',  a.visible_anonyme === false ? 'masqué dans les profils' : '', a.outil_id || a.exportee_at ? 'importé dans l’outil' : 'pas encore importé dans l’outil'].filter(Boolean).join(' · ');
   return `<article class="profil-complet"><h4>Profil n° ${esc(a.ref)}${a.pause_at ? ' · rencontres en pause' : ''}</h4><p class="aide">${esc(badges)}</p>
     ${rendreModerationPhotos(a)}
     ${videos ? `<div class="profil-medias">${videos}</div>` : ''}
@@ -1213,7 +1213,7 @@ function rendreDetail(d) {
   const liste = (l, f, vide) => (l.length ? `<ul class="fiche-liste">${l.map(f).join('')}</ul>` : `<p class="aide">${vide}</p>`);
   box.innerHTML = `${c.bloque ? '<p class="fiche-bloque"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ban"/></svg> Ce compte est bloqué.</p>' : ''}${pourquoi}
     <div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui || '<li>Compte sans profil.</li>'}</ul>
-      <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
+      <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Statut : <b>${d.formule_offerte ? 'Ami' : d.formule && d.formule !== 'decouverte' ? 'VIP' : 'membre'}</b> · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
     ${cartePause(d)}${carteValider(d)}${carteCreerProfil(d)}${cartesCompleter(d)}${blocComplet}
     <div class="tdb-carte"><h3 style="margin-top:0">Son activité</h3><div class="fiche-chiffres">
       ${[['Swipes oui', a.swipes_oui], ['Swipes non', a.swipes_non], ['Demandes', a.demandes], ['Choisi·e par', a.recus], ['Matchs en cours', a.en_cours.length], ['Dématchs', a.dematchs], ['Messages', a.messages], ['Photos', a.photos]].map(([n, v]) => `<div><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join('')}</div>
