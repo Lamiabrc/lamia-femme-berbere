@@ -187,14 +187,13 @@ function peindreAFaireCarres(f) {
     [f.confidences || 0, `confidence${s(f.confidences)} à répondre`, 'urgent', 'data-afaire-lien="/confidences-lamia/"'],
     [verif, `profil${s(verif)} à valider`, 'action', 'data-rencontres-aller="annonces"'],
     [f.demandes || 0, `demande${s(f.demandes)} de match à traiter`, 'action', 'data-rencontres-aller="demandes"'],
-    [f.propositions_oui || 0, `proposition${s(f.propositions_oui)} acceptée${s(f.propositions_oui)}`, 'action', 'data-go="activite"'],
     [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
     [(f.fiches_a_modifier || 0) + (f.fiches_a_effacer || 0), 'fiche(s) à modifier ou effacer', 'action', 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
     [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
   ].filter(([n]) => n > 0);
   box.innerHTML = carres.length
-    ? carres.map(([n, t, ton, attr]) => `<button type="button" class="afaire-carre afaire-${ton}" ${attr}><b>${n}</b><span>${esc(t)}</span></button>`).join('')
+    ? carres.map(([n, t, ton, attr]) => `<button type="button" class="afaire-carre afaire-${ton}" ${attr}><b>${n >= 1000 ? '1000+' : n}</b><span>${esc(t)}</span></button>`).join('')
     : '<p class="aide">Rien en attente. Tout est à jour ✓</p>';
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-afaire-lien]'); if (a) location.href = a.dataset.afaireLien; });
