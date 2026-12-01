@@ -374,7 +374,7 @@ async function appelProfilDirect(body, session) {
   // 20 secondes au plus : si le site est saturé, on affiche « Réessaie » au lieu de rester sur « Un instant… ».
   const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw Object.assign(new Error(d.error || 'erreur'), { code: d.error });
+  if (!r.ok || d.error) throw Object.assign(new Error(d.error || 'erreur'), { code: d.error, data: d });
   return d;
 }
 // Mon salon de soirée : attente, place gratuite à valider, place à régler, place confirmée.
@@ -1296,10 +1296,11 @@ async function discussions(session) {
     resume();
     if (!liste.length) return;
     const brouillons = Object.fromEntries([...box.querySelectorAll('[data-disc]')].map((a) => [a.dataset.disc, a.querySelector('textarea')?.value || '']));
-    box.innerHTML = (photosRequises ? '<p class="disc-photos-requises"><strong>Ajoute tes 2 photos pour continuer.</strong> Sans photo validée, tu ne peux plus écrire dans tes discussions. <a class="text-link" href="#mon-profil">Modifier mon profil</a></p>' : '') + liste.filter((d) => d.ouverte || !d.vide || peutNumero(d) || d.echange || d.mon_numero).map(vue).join('');
+    box.innerHTML = (aCompleter.length ? `<p class="disc-photos-requises"><strong>Bravo, c’est réciproque ! Complète ton profil pour ouvrir la discussion.</strong> Il te manque : ${esc(aCompleter.join(', '))}. <a class="po-btn" href="/mon-espace/#mon-profil">Compléter mon profil</a></p>` : '') + (photosRequises ? '<p class="disc-photos-requises"><strong>Ajoute tes 2 photos pour continuer.</strong> Sans photo validée, tu ne peux plus écrire dans tes discussions. <a class="text-link" href="#mon-profil">Modifier mon profil</a></p>' : '') + liste.filter((d) => d.ouverte || !d.vide || peutNumero(d) || d.echange || d.mon_numero).map(vue).join('');
     box.querySelectorAll('[data-disc]').forEach((a) => { const t = a.querySelector('textarea'); if (t && brouillons[a.dataset.disc]) t.value = brouillons[a.dataset.disc]; const f = a.querySelector('[data-disc-fil]'); f.scrollTop = f.scrollHeight; });
   };
-  const charger = async () => { try { const r = await appelProfil({ action: 'annonce_discussions' }, session); liste = r.discussions || []; photosRequises = Boolean(r.photos_requises); numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null; if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const h1 = $('[data-espace-nom]')?.closest('h1'); if (salut && h1) h1.textContent = salut; } afficher(); } catch { /* */ } };
+  let aCompleter = [];
+  const charger = async () => { try { const r = await appelProfil({ action: 'annonce_discussions' }, session); liste = r.discussions || []; photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null; if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const h1 = $('[data-espace-nom]')?.closest('h1'); if (salut && h1) h1.textContent = salut; } afficher(); } catch { /* */ } };
   { const h = location.hash.match(/^#dematcher-(.+)$/); if (h) dematchOuvert = decodeURIComponent(h[1]); }
   await charger();
   if (dematchOuvert && liste.length) box.querySelector(`[data-disc="${CSS.escape(dematchOuvert)}"] [data-disc-dematch-form]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1335,7 +1336,7 @@ async function discussions(session) {
       }
       await charger();
     } catch (err) {
-      alert(err.code === 'telephone_invalide' ? 'Ce numéro ne semble pas valide. Exemple : 06 12 34 56 78 ou +213 5 12 34 56 78.' : err.code === 'au_revoir_fini' ? 'Tu as écrit tes deux messages d’au revoir.' : err.code === 'raison_requise' ? 'Choisis une raison.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : err.code === 'photos_requises' ? 'Ajoute tes 2 photos (dans « Modifier mon profil ») pour continuer la discussion.' : err.code === 'numero_indisponible' ? 'L’échange de numéros est momentanément indisponible. Réessaie dans quelques instants.' : err.code === 'numero_formule' ? 'L’échange de numéros est inclus dans Passion et Prestige.' : err.code === 'rate_limited' ? 'Doucement Réessaie dans quelques minutes.' : e.target.matches('[data-disc-numero]') ? 'Ton numéro n’a pas pu être enregistré. Réessaie.' : 'Le message n’est pas parti. Réessaie.');
+      alert(err.code === 'telephone_invalide' ? 'Ce numéro ne semble pas valide. Exemple : 06 12 34 56 78 ou +213 5 12 34 56 78.' : err.code === 'au_revoir_fini' ? 'Tu as écrit tes deux messages d’au revoir.' : err.code === 'raison_requise' ? 'Choisis une raison.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : err.code === 'profil_a_completer' ? `Bravo, c’est réciproque ! Complète d’abord ton profil pour ouvrir la discussion (il te manque : ${(err.data?.manques || []).join(', ')}). Va dans « Mon profil ».` : err.code === 'photos_requises' ? 'Ajoute tes 2 photos (dans « Modifier mon profil ») pour continuer la discussion.' : err.code === 'numero_indisponible' ? 'L’échange de numéros est momentanément indisponible. Réessaie dans quelques instants.' : err.code === 'numero_formule' ? 'L’échange de numéros est inclus dans Passion et Prestige.' : err.code === 'rate_limited' ? 'Doucement Réessaie dans quelques minutes.' : e.target.matches('[data-disc-numero]') ? 'Ton numéro n’a pas pu être enregistré. Réessaie.' : 'Le message n’est pas parti. Réessaie.');
     }
     bouton.disabled = false;
   });

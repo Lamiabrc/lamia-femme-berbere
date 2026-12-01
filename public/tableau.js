@@ -1156,6 +1156,8 @@ function rendreDetail(d) {
   const box = $('[data-compte-detail]'), c = d.compte;
   const correction = $('[data-compte-fiche-correction]');
   $('[data-fiche-aller="bloquer"]').hidden = Boolean(d.sans_compte);
+  // « Copier le lien de l'annonce » : le lien personnel de la fiche (parcours en 4 étapes), à envoyer sur TikTok (1er déc. 2026).
+  { const fl = (d.fiches || [])[0], bt = $('[data-copier-lien-fiche]'); if (bt) { bt.hidden = !fl || Boolean(fl.retiree); bt.dataset.ref = fl ? fl.ref : ''; bt.textContent = 'Copier le lien de l’annonce'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
   correction.querySelectorAll('details').forEach(x => { x.open = true; });
@@ -1220,6 +1222,17 @@ document.addEventListener('click', async (e) => {
     } else st.textContent = err.code === 'invalid_birth_date' ? 'La date de naissance doit donner 18 ans minimum.' : 'Le profil n’a pas été créé. Réessaie dans un instant.';
     b.disabled = false;
   }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copier-lien-fiche]'); if (!b || b.disabled || !b.dataset.ref) return;
+  b.disabled = true; b.textContent = 'Un instant…';
+  try {
+    const r = await conf({ action: 'annonce_lien_fiche_admin', ref: Number(b.dataset.ref) });
+    if (!r.fiche?.lien) throw new Error('sans_lien');
+    try { await navigator.clipboard.writeText(r.fiche.lien); b.textContent = '✓ Lien copié'; }
+    catch { prompt('Copie ce lien :', r.fiche.lien); b.textContent = 'Copier le lien de l’annonce'; }
+  } catch { b.textContent = 'Lien indisponible, réessaie'; }
+  b.disabled = false; setTimeout(() => { if (b.textContent === '✓ Lien copié') b.textContent = 'Copier le lien de l’annonce'; }, 3000);
 });
 let detailCourant = null, chargementDetail = 0;
 async function chargerDetail(cible) {
