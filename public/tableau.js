@@ -1166,7 +1166,7 @@ function rendreDetail(d) {
   nomsRefs = d.noms || {};
   const carte = (titre, html, ouvert = false) => `<details class="tdb-repli" ${ouvert ? 'open' : ''}><summary>${titre}</summary><div>${html}</div></details>`;
   const pourquoi = d.journal?.length ? `<div class="tdb-carte fiche-pourquoi"><h3 style="margin-top:0">Pourquoi tu as reçu une alerte</h3><ul class="fiche-liste">${d.journal.slice(0, 4).map((j) => `<li><strong>${avecRefs(j.titre)}</strong><small>${esc(quand(j.created_at))}</small>${(j.lignes || []).map((l) => `<div>${avecRefs(l)}</div>`).join('')}</li>`).join('')}</ul></div>` : '';
-  const qui = [...(d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small></li>`), ...(d.fiches || []).map((f) => `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${f.retiree ? 'retirée' : f.confirmee ? 'confirmée' : 'en attente de confirmation'}</small></li>`)].join('');
+  const qui = [...(d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small>${lienReseauHtml(a.ref, a.matching?.contactReseau || a.matching?.tiktokLive)}</li>`), ...(d.fiches || []).map((f) => `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${f.retiree ? 'retirée' : f.confirmee ? 'confirmée' : 'en attente de confirmation'}</small>${lienReseauHtml(f.ref, f.lien_reseau)}</li>`)].join('');
   const complet = [...(d.annonces || []).map(profilComplet), ...(d.fiches || []).map((f) => ficheComplete(f, (d.annonces || []).reduce((n, a) => n + (a.medias || []).filter((m) => m.kind === 'photo').length, 0)))].join('');
   // Replié par défaut : la fiche se lit sans long défilement ; on ouvre le profil complet seulement si besoin (1er déc. 2026).
   const nums = [...(d.annonces || []).map((a) => `profil n° ${a.ref}`), ...(d.fiches || []).map((f) => `fiche n° ${f.ref}`)].join(' · ');
@@ -1235,6 +1235,36 @@ document.addEventListener('click', async (e) => {
     catch { prompt('Copie ce lien :', r.fiche.lien); b.textContent = 'Copier le lien de l’annonce'; }
   } catch { b.textContent = 'Lien indisponible, réessaie'; }
   b.disabled = false; setTimeout(() => { if (b.textContent === '✓ Lien copié') b.textContent = 'Copier le lien de l’annonce'; }, 3000);
+});
+// Réseau social de chaque profil et fiche : bouton pour l'ouvrir, ou « Lien manquant » avec de quoi l'ajouter (1er déc. 2026).
+function urlReseau(v) {
+  const t = String(v || '').trim(); if (!t) return '';
+  if (/^https?:\/\//i.test(t)) return t;
+  if (/^@?[A-Za-z0-9._]{2,30}$/.test(t)) return `https://www.tiktok.com/@${t.replace(/^@/, '')}`;
+  if (/^(www\.)?(tiktok|instagram|facebook)\.com\//i.test(t)) return `https://${t}`;
+  return '';
+}
+function lienReseauHtml(ref, valeur) {
+  const url = urlReseau(valeur);
+  const nom = /instagram/i.test(url) ? 'Instagram' : /facebook/i.test(url) ? 'Facebook' : 'TikTok';
+  if (url) return `<p class="fiche-reseau" style="margin:6px 0"><a class="btn btn-line" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir son ${nom}</a> <button type="button" class="confirmer-lien" style="background:none;border:0;text-decoration:underline;cursor:pointer" data-reseau-changer="${esc(ref)}">changer</button></p><form class="fiche-reseau-form" data-reseau-form="${esc(ref)}" hidden style="display:flex;gap:6px;flex-wrap:wrap"><input name="lien" placeholder="Lien TikTok, Instagram ou Facebook, ou @pseudo" value="${esc(valeur)}" style="flex:1;min-width:200px"><button class="btn btn-ink" type="submit">Enregistrer</button><span class="aide" role="status" data-reseau-statut></span></form>`;
+  return `<p class="fiche-reseau" style="margin:6px 0;color:#9b1c2e"><strong>Lien manquant</strong></p><form class="fiche-reseau-form" data-reseau-form="${esc(ref)}" style="display:flex;gap:6px;flex-wrap:wrap"><input name="lien" placeholder="Lien TikTok, Instagram ou Facebook, ou @pseudo" style="flex:1;min-width:200px" required><button class="btn btn-ink" type="submit">Ajouter le lien</button><span class="aide" role="status" data-reseau-statut></span></form>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-reseau-changer]'); if (!b) return;
+  const f = document.querySelector(`[data-reseau-form="${CSS.escape(b.dataset.reseauChanger)}"]`); if (f) { f.hidden = false; f.querySelector('input').focus(); }
+});
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-reseau-form]'); if (!f) return;
+  e.preventDefault();
+  const ref = Number(f.dataset.reseauForm), lien = f.lien.value.trim(), st = f.querySelector('[data-reseau-statut]'), bt = f.querySelector('button');
+  if (lien && !urlReseau(lien)) { st.textContent = 'Colle un lien TikTok, Instagram ou Facebook, ou un @pseudo TikTok.'; return; }
+  bt.disabled = true; st.textContent = 'Enregistrement…';
+  try {
+    await conf({ action: 'annonce_admin_completer', ref, lien_reseau: urlReseau(lien) || lien, matching: {} });
+    st.textContent = '✓ Lien enregistré';
+    const id = compteOuvert; await chargerDetail(id ? { user_id: id } : { ref }).catch(() => {});
+  } catch { st.textContent = 'Le lien n’a pas été enregistré. Réessaie.'; bt.disabled = false; }
 });
 let detailCourant = null, chargementDetail = 0;
 async function chargerDetail(cible) {
