@@ -57,7 +57,7 @@ export function monterFichesAdmin({ appel }) {
     catch{st.textContent=enregistre?'Lien enregistré. Actualise la fiche pour l’afficher.':'Le lien n’a pas été enregistré. Réessaie.';}
     finally{btn.disabled=false;}
   });
-  const ligne = (f) => `<li><div><strong>n° ${esc(f.ref)} · ${f.genre === 'femme' ? 'Femme' : 'Homme'}${f.age?' · '+esc(f.age)+' ans':''}</strong><span>${esc([f.ville, f.pays && lib(f.pays)].filter(Boolean).join(' · '))}</span><small>${f.source_creation==='live'?'Fiche du live':'Fiche du site'} · ${esc(ETATS[f.confirmation])}${f.en_pause?' · en pause':''}${f.visible ? ' · annonce visible' : ' · annonce masquée'}${f.compte ? ' · compte créé' : ' · sans compte'}</small>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:''}</div><button type="button" class="btn btn-line" data-fiche-retrouver="${esc(f.ref)}" aria-label="${f.lien?'Retrouver le lien':'Voir l’état'} de la fiche n° ${esc(f.ref)}">${f.lien ? 'Voir le lien' : 'Voir l’état'}</button></li>`;
+  const ligne = (f) => `<li><div><strong>n° ${esc(f.ref)} · ${f.genre === 'femme' ? 'Femme' : 'Homme'}${f.age?' · '+esc(f.age)+' ans':''}</strong><span>${esc([f.ville, f.pays && lib(f.pays)].filter(Boolean).join(' · '))}</span><small>${f.source_creation==='live'?'Fiche du live':'Fiche du site'} · ${esc(ETATS[f.confirmation])}${f.en_pause?' · en pause':''}${f.visible ? ' · annonce visible' : ' · annonce masquée'}${f.compte ? ' · compte créé' : ' · sans compte'}</small>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:''}</div><button type="button" class="btn btn-line" data-fiche-retrouver="${esc(f.ref)}" aria-label="${f.lien?'Retrouver le lien':'Voir l’état'} de la fiche n° ${esc(f.ref)}">${f.lien ? 'Voir le lien' : 'Voir l’état'}</button><span class="fiche-nettoyage" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${f.visible?`<button type="button" class="btn btn-line" data-fiche-masquer="${esc(f.ref)}" aria-label="Supprimer l’annonce de la fiche n° ${esc(f.ref)}">Supprimer l’annonce</button>`:''}<button type="button" class="btn btn-line" style="color:#9b1c2e;border-color:#9b1c2e" data-fiche-supprimer="${esc(f.ref)}" aria-label="Supprimer le profil n° ${esc(f.ref)}">Supprimer le profil</button></span></li>`;
   async function charger(plus = false) {
     if (chargement) return; chargement = true; $('[data-fiches-actualiser]').disabled = true; $('[data-fiches-suite]').disabled = true;
     $('[data-fiches-source]').disabled=true;$('[data-fiches-sans-compte-filtre]').disabled=true;
@@ -93,6 +93,19 @@ export function monterFichesAdmin({ appel }) {
   $('[data-fiche-lien-chercher]').addEventListener('submit',(e)=>{e.preventDefault();const recherche=e.target.elements.recherche.value.trim();listePanel.querySelector('[data-fiche-resultat]').hidden=true;if(/^\d+$/.test(recherche)){rechercheTikTok='';$('[data-fiches-admin]').innerHTML='';$('[data-fiches-suite]').hidden=true;return retrouver(recherche);}if(!pseudoDepuisTikTok(recherche)){$('[data-fiches-statut]').textContent='Indique un numéro de fiche, un lien de profil TikTok ou un @pseudo.';return;}rechercheTikTok=recherche;charger();});
   $('[data-fiches-reinitialiser]').addEventListener('click',()=>{rechercheTikTok='';$('[data-fiche-lien-chercher]').elements.recherche.value='';listePanel.querySelector('[data-fiche-resultat]').hidden=true;charger();});
   $('[data-fiches-admin]').addEventListener('click',(e)=>{const b=e.target.closest('[data-fiche-retrouver]');if(b)retrouver(b.dataset.ficheRetrouver);});
+  // Nettoyage des profils injoignables, directement depuis la liste (1er déc. 2026).
+  $('[data-fiches-admin]').addEventListener('click',async(e)=>{
+    const m=e.target.closest('[data-fiche-masquer]'),d=e.target.closest('[data-fiche-supprimer]');const b=m||d;if(!b||b.disabled)return;
+    const ref=Number(m?m.dataset.ficheMasquer:d.dataset.ficheSupprimer),li=b.closest('li'),statut=$('[data-fiches-statut]');
+    if(m&&!confirm(`Supprimer l’annonce n° ${ref} ? Elle disparaît du site. La fiche reste dans ta base.`))return;
+    if(d&&!confirm(`Supprimer définitivement le profil n° ${ref} ? Sa fiche, ses contacts et les demandes reçues seront effacés. C’est irréversible.`))return;
+    b.disabled=true;statut.textContent=m?`Suppression de l’annonce n° ${ref}…`:`Suppression du profil n° ${ref}…`;
+    try{
+      const r=await appel(m?{action:'annonce_fiche_admin_masquer',ref}:{action:'annonce_fiche_admin_supprimer',ref,confirmation:'SUPPRIMER'});
+      if(d){li.remove();statut.textContent=r.supprimee?`Profil n° ${ref} supprimé.`:`Profil n° ${ref} retiré et marqué effacé (il est encore relié à un ancien match).`;}
+      else{statut.textContent=`Annonce n° ${ref} supprimée du site.`;b.remove();const s=li.querySelector('small');if(s)s.textContent=s.textContent.replace('annonce visible','annonce masquée');}
+    }catch(err){b.disabled=false;statut.textContent='La suppression n’a pas marché. Réessaie dans un instant.';}
+  });
   $('[data-fiches-actualiser]').addEventListener('click',()=>charger()); $('[data-fiches-suite]').addEventListener('click',()=>charger(true));
   for(const selecteur of ['[data-fiches-source]','[data-fiches-sans-compte-filtre]'])$(selecteur).addEventListener('change',()=>charger());
   return {ouvrir:()=>{if(!charge)charger();}};
