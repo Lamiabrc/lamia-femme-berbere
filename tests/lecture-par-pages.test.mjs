@@ -145,3 +145,17 @@ test('retirer une proposition : les deux moitiés partent, même après un « ou
   await handleAnnonces('annonce_rappels_cron', {}, { ...ctx, admin: false, user: null, cron: true });
   assert.deepEqual(envois.filter((p) => [p.pour_ref, p.cible_ref].sort().join('-') === '1-2'), []);
 });
+
+test('demandes en attente : celles qui peuvent avoir une réponse, à part des cœurs pour des fiches du live sans compte (2 déc. 2026)', async () => {
+  const A = { id: 'a-1', ref: 1, prenom: 'Amel', status: 'publiee', test: false, user_id: 'u-1', en_match: false, pause_at: null };
+  const B = { id: 'b-2', ref: 2, prenom: 'Bilal', status: 'publiee', test: false, user_id: 'u-2', en_match: false, pause_at: null };
+  const dem = (id, cible) => ({ id, demandeur_id: 'a-1', cible_ref: cible, statut: 'a_traiter', updated_at: '2026-12-01T10:00:00Z', annonces: { ref: 1, prenom: 'Amel', status: 'publiee' } });
+  const db = { annonces: [A, B], propositions: [], discussions: [], platform_settings: [],
+    profils_outil: [{ ref: 6001, user_id: null, retire_at: null }, { ref: 6002, user_id: null, retire_at: null }, { ref: 6003, user_id: 'u-9', retire_at: null }],
+    annonce_interets: [dem('i-site', 2), dem('i-f1', 6001), dem('i-f1b', 6001), dem('i-f2', 6002), dem('i-f3', 6003), dem('i-morte', 7777)] };
+  const { read } = baseCoupee(db);
+  const call = async () => ({ ok: true, status: 200, json: async () => [] });
+  const r = await handleAnnonces('annonce_pilote', {}, { env: {}, call, read, insert: async () => ({}), patch: async () => ({ ok: true }), admin: true, user: { id: 'lamia', email: 'l@x.fr' }, now: () => new Date('2026-12-02T20:00:00Z'), formuleDe: async () => 'passion' });
+  const { chiffres } = await r.json();
+  assert.deepEqual([chiffres.demandes_attente, chiffres.demandes_fiches, chiffres.demandes_fiches_personnes, chiffres.demandes_sans_suite], [2, 3, 2, 1]);
+});

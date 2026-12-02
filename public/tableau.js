@@ -1625,6 +1625,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-chiffre-aller]'); if (!b) return;
   const c = b.dataset.chiffreAller;
   if (c === 'comptes') { ouvrir('comptes'); return; }
+  if (c === 'relancer') { ouvrir('comptes'); const d = $('[data-relancer]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (c === 'annonces' || c === 'demandes') { const x = document.createElement('button'); x.dataset.rencontresAller = c; x.hidden = true; document.body.append(x); x.click(); x.remove(); return; }
   const liste = c === 'rel' ? $('[data-pilote-relations]') : $('[data-pilote-propositions]');
   if (!liste) return;
@@ -1635,13 +1636,14 @@ function peindreActivite(d) {
   const c = d.chiffres || {};
   const tuiles = [
     ['Mises en relation en cours', c.en_relation], ['Numéros échangés', c.numeros], ['Propositions envoyées', c.propositions], ['…en attente de réponse', c.propositions_attente],
-    ['Les deux ont dit oui', c.propositions_oui], ['Refusées', c.propositions_non], ['Demandes (swipe) en attente', c.demandes_attente], ['Personnes joignables', c.comptes_joignables],
+    ['Les deux ont dit oui', c.propositions_oui], ['Refusées', c.propositions_non], ['Demandes (swipe) en attente', c.demandes_attente], ['Cœurs pour des fiches du live sans compte', c.demandes_fiches], ['Personnes joignables', c.comptes_joignables],
     ['Profils validés', c.profils_valides], ['À vérifier', c.profils_a_verifier], ['Profils pas finis', c.profils_inacheves],
   ];
   // Chaque carré est cliquable : il ouvre la liste qui va avec (1er déc. 2026).
-  const cibles = { 'Mises en relation en cours': 'rel', 'Propositions envoyées': 'prop:', '…en attente de réponse': 'prop:attente', 'Les deux ont dit oui': 'prop:les deux ont dit oui', 'Refusées': 'prop:refusé', 'Demandes (swipe) en attente': 'demandes', 'Personnes joignables': 'comptes', 'Profils validés': 'comptes', 'À vérifier': 'annonces', 'Profils pas finis': 'comptes' };
+  const cibles = { 'Mises en relation en cours': 'rel', 'Propositions envoyées': 'prop:', '…en attente de réponse': 'prop:attente', 'Les deux ont dit oui': 'prop:les deux ont dit oui', 'Refusées': 'prop:refusé', 'Demandes (swipe) en attente': 'demandes', 'Cœurs pour des fiches du live sans compte': 'relancer', 'Personnes joignables': 'comptes', 'Profils validés': 'comptes', 'À vérifier': 'annonces', 'Profils pas finis': 'comptes' };
   // Une précision sous certains chiffres (2 déc. 2026) : ce que le nombre compte vraiment.
-  const notes = { 'Numéros échangés': 'depuis le début', 'Personnes joignables': 'comptes, sans doublon', 'Demandes (swipe) en attente': c.demandes_sans_suite ? `les deux profils en ligne · ${c.demandes_sans_suite} sans suite possible` : 'les deux profils en ligne' };
+  const notes = { 'Numéros échangés': 'depuis le début', 'Personnes joignables': 'comptes, sans doublon', 'Demandes (swipe) en attente': 'la personne peut répondre dans l’appli',
+    'Cœurs pour des fiches du live sans compte': c.demandes_fiches_personnes ? `${c.demandes_fiches_personnes} personnes à inviter : elles ne voient rien sans compte` : 'elles ne voient rien sans compte' };
   $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span>${notes[t] ? `<small>${escA(notes[t])}</small>` : ''}</button>`).join('');
   const r = d.reglages || {};
   const f = $('[data-pilote-reglages]');
@@ -1828,10 +1830,10 @@ async function chargerRelances() {
   try {
     const r = await conf({ action: 'annonce_fiches_a_relancer', page: pageRelance });
     pagesRelance = Math.max(1, r.pages);
-    $('[data-relancer-compte]').textContent = `· ${r.a_faire} à faire sur ${r.total}`;
+    $('[data-relancer-compte]').textContent = `· ${r.a_faire} à faire sur ${r.total}${r.coeurs ? ` · ${r.coeurs} cœurs les attendent` : ''}`;
     $('[data-relancer-pages]').textContent = `Page ${pageRelance + 1} sur ${pagesRelance}`;
     ul.innerHTML = r.fiches.map((f) => `<li class="tdb-ecrire" data-tdb-ecrire-boite><div><strong><a class="fiche-ref" href="#profil-${esc(f.ref)}">n° ${esc(f.ref)}</a> · ${f.genre === 'femme' ? 'Femme' : f.genre === 'homme' ? 'Homme' : ''}${f.age ? `, ${esc(f.age)} ans` : ''}</strong>
-      <span class="aide"> ${esc([f.ville, f.pays].filter(Boolean).join(', '))} · @${esc(f.pseudo)} ${f.dernier_at ? `· contactée le ${esc(new Date(f.dernier_at).toLocaleDateString('fr-FR'))}` : '· jamais contactée'}</span></div>
+      <span class="aide"> ${esc([f.ville, f.pays].filter(Boolean).join(', '))} · @${esc(f.pseudo)} ${f.dernier_at ? `· contactée le ${esc(new Date(f.dernier_at).toLocaleDateString('fr-FR'))}` : '· jamais contactée'}${f.coeurs ? ` · <b class="tdb-coeurs-attente">${esc(f.coeurs)} cœur${f.coeurs > 1 ? 's' : ''} en attente</b>` : ''}</span></div>
       <div class="tdb-filtres-journal">${f.lien ? `<a class="btn ${f.dernier_at ? 'btn-line' : 'btn-ink'}" href="${esc(f.lien)}" target="_blank" rel="noopener" data-tdb-direct="${esc(f.ref)}" data-message="${esc(f.message)}">Ouvrir son ${esc(f.reseau || 'TikTok')}</a>` : ''}<button class="btn btn-line" type="button" data-tdb-ecrire="${esc(f.ref)}">Voir le message</button></div></li>`).join('') || '<li>Aucune fiche à relancer.</li>';
     st.textContent = '';
     $$('[data-relancer-page]').forEach((b) => { b.disabled = pageRelance + Number(b.dataset.relancerPage) < 0 || pageRelance + Number(b.dataset.relancerPage) >= pagesRelance; });
