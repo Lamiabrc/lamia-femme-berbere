@@ -47,3 +47,15 @@ test('un texte de membre reste protégé dans le navigateur', () => {
   const swipe = readFileSync(new URL('../src/swipe.js', import.meta.url), 'utf8');
   assert.match(swipe, /<p data-membre>\$\{esc\(a\.profil\)\}/);
 });
+
+test('Découvrir (2 déc. 2026) : cœur envoyé, seconde chance et mots doux traduits', () => {
+  for (const [fr, en] of [
+    ['Cœur envoyé au n° 5241', 'Heart sent to no. 5241'],
+    ['Cœur envoyé au n° 5241 · 5 coups de cœur ! Tu es lancé·e', 'Heart sent to no. 5241 · 5 hearts! You’re on a roll'],
+    ['Tu l’avais passé : seconde chance pour le profil n° 7952 ?', 'You passed on this one: second chance for profile no. 7952?'],
+    ['Si le n° 5241 te choisit aussi, c’est un match : vous êtes mis en relation.', 'If no. 5241 chooses you too, it’s a match: you are introduced.'],
+    ['2 mots doux', '2 love notes'],
+    ['Seconde chance ?', 'Second chance?'],
+    ['Envoyer juste mon cœur', 'Just send my heart'],
+  ]) assert.equal(traduire(fr), en);
+});

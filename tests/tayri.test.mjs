@@ -49,3 +49,10 @@ test('l’habillage des outils conserve le formulaire et ses scripts, et ignore 
   assert.ok(html.includes(script));
   assert.equal(habillerPageStatique('google-site-verification: verification.html'), 'google-site-verification: verification.html');
 });
+
+test('Découvrir n’ajoute pas un troisième menu : ses onglets et la barre du bas suffisent (2 déc. 2026)', () => {
+  for (const path of ['/rencontres/swipe/', '/en/rencontres/swipe/', '/kab/rencontres/swipe/']) assert.equal(entreeTayri(path, { slug: 'patio' }), '');
+  const rencontres = entreeTayri('/rencontres/', { slug: 'patio' });
+  assert.match(rencontres, /href="\/rencontres\/swipe\/"/);
+  assert.match(rencontres, /href="\/speed-dating\/"/);
+});

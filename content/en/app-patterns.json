@@ -743,6 +743,37 @@
 [
 "^(.+ €.*) l’unité\\.$",
 "$1 each."
+],
+[
+"^Tu l’avais passé : seconde chance pour le profil n° (\\d+) \\?$",
+"You passed on this one: second chance for profile no. $1?"
+],
+[
+"^Avancer avec le profil n° (\\d+)$",
+"Move forward with profile no. $1"
+],
+[
+"^Si le n° (\\d+) te choisit aussi, c’est un match : vous êtes mis en relation\\.$",
+"If no. $1 chooses you too, it’s a match: you are introduced."
+],
+[
+"^Cœur envoyé au n° (\\d+)$",
+"Heart sent to no. $1"
+],
+[
+"^Cœur envoyé au n° (\\d+) · (.+)$",
+"Heart sent to no. $1 · $2",
+[
+2
+]
+],
+[
+"^Ton cœur et ton mot doux sont partis vers le n° (\\d+)$",
+"Your heart and love note are on their way to no. $1"
+],
+[
+"^(\\d+) mots doux$",
+"$1 love notes"
 ]
 ]
 }

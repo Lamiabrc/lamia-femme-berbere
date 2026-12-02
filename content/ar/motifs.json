@@ -828,6 +828,37 @@
 [
 "^\\((\\d+) pages\\)$",
 "($1 صفحة)"
+],
+[
+"^Tu l’avais passé : seconde chance pour le profil n° (\\d+) \\?$",
+"سبق أن تجاوزته: فرصة ثانية للملف رقم $1؟"
+],
+[
+"^Avancer avec le profil n° (\\d+)$",
+"التقدّم مع الملف رقم $1"
+],
+[
+"^Si le n° (\\d+) te choisit aussi, c’est un match : vous êtes mis en relation\\.$",
+"إذا اختارك الملف رقم $1 أيضًا، فهو تطابق: يتم التعارف بينكما."
+],
+[
+"^Cœur envoyé au n° (\\d+)$",
+"تم إرسال القلب إلى الملف رقم $1"
+],
+[
+"^Cœur envoyé au n° (\\d+) · (.+)$",
+"تم إرسال القلب إلى الملف رقم $1 · $2",
+[
+2
+]
+],
+[
+"^Ton cœur et ton mot doux sont partis vers le n° (\\d+)$",
+"انطلق قلبك وكلمتك الحلوة إلى الملف رقم $1"
+],
+[
+"^(\\d+) mots doux$",
+"$1 كلمات حلوة"
 ]
 ],
 "noms": [

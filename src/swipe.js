@@ -51,7 +51,7 @@ function carte(a) {
     <span class="swipe-tampon is-oui" aria-hidden="true">Intéressé·e</span><span class="swipe-tampon is-non" aria-hidden="true">Pas pour moi</span>
     ${a.coeur_message ? `<p class="swipe-coeur-mot"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="18" height="18"> « ${esc(a.coeur_message)} »</p>` : ''}
     ${a.ta_choisi ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Ce profil t’a choisi·e</span>' : ''}
-    ${a.revu ? '<span class="swipe-ta-choisi">Tu l’as déjà passé : une seconde chance ?</span>' : a.hors_criteres ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Un peu hors de tes critères</span>' : ''}
+    ${a.revu ? `<p class="swipe-seconde" role="group" aria-label="Tu l’avais passé : seconde chance pour le profil n° ${esc(a.ref)} ?"><span aria-hidden="true">Seconde chance ?</span><button type="button" data-seconde="oui"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> Oui</button><button type="button" data-seconde="non">Non</button></p>` : a.hors_criteres ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Un peu hors de tes critères</span>' : ''}
     <div class="swipe-resume">
       <svg class="swipe-bijou" viewBox="0 -22 180 276" aria-hidden="true" focusable="false"><use href="#bijou-${femme ? 'femme' : 'homme'}"/></svg>
       <p class="swipe-numero">Profil n° ${esc(a.ref)}</p>
@@ -78,9 +78,20 @@ function carte(a) {
       ${a.profil ? `<h3>Qui je suis</h3><p data-membre>${esc(a.profil)}</p>` : ''}
       ${a.recherche || cherche(a).length ? `<h3>Qui je cherche${ages}</h3>${cherche(a).length ? `<p class="annonce-tags">${cherche(a).map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : ''}${a.recherche ? `<p data-membre>${esc(a.recherche)}</p>` : ''}` : ''}
       ${foiEtVie(a).replace(/<h4>/g, '<h3>').replace(/<\/h4>/g, '</h3>')}
-      <div class="swipe-lamia"><p><b>Tu veux que Lamia vous mette en relation ?</b> 8 €.</p><ul class="swipe-lamia-etapes"><li>Lamia regarde vos deux profils.</li><li>Elle vous met en relation, sans attendre son cœur.</li><li>Vous êtes prévenus tous les deux et une discussion privée s’ouvre.</li></ul>
-        <label class="lettre-cgv"><input type="checkbox" data-lamia-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label>
-        <p class="po-actions"><button type="button" class="po-btn" data-lamia-match="${a.ref}">Demander à Lamia · 8 €</button></p></div>
+      <section class="fiche-avancer" aria-label="Avancer avec le profil n° ${esc(a.ref)}">
+        <h3>Ce profil te plaît ? Choisis comment avancer</h3>
+        <div class="fiche-avancer-option">
+          <p class="fiche-avancer-titre"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <b>Un cœur</b> <span>gratuit</span></p>
+          <p>Si le n° ${esc(a.ref)} te choisit aussi, c’est un match : vous êtes mis en relation.</p>
+          <p class="po-actions"><button type="button" class="po-btn" data-choix-coeur>Envoyer mon cœur</button></p>
+        </div>
+        <div class="fiche-avancer-option swipe-lamia">
+          <p class="fiche-avancer-titre"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> <b>Le match par Lamia</b> <span>8 €</span></p>
+          <ul class="swipe-lamia-etapes"><li>Lamia regarde vos deux profils.</li><li>Elle vous met en relation, sans attendre son cœur.</li><li>Vous êtes prévenus tous les deux et une discussion privée s’ouvre.</li></ul>
+          <label class="lettre-cgv"><input type="checkbox" data-lamia-cgv><span>J’accepte les <a class="text-link" href="/cgv/" target="_blank">conditions de vente</a></span></label>
+          <p class="po-actions"><button type="button" class="po-btn" data-lamia-match="${a.ref}">Demander à Lamia · 8 €</button></p>
+        </div>
+      </section>
       <p class="profil-moderer"><button type="button" class="link-button" data-moderer="${a.ref}"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flag"/></svg> Bloquer et signaler</button></p>
     </div>
   </article>`;
@@ -180,8 +191,9 @@ function infos() {
   // Matchs en cours : la carte avec sa jauge dorée, comme sur la maquette.
   const cm = document.querySelector('[data-tayri-matchs]');
   if (cm) { cm.hidden = !matchs.limite; if (matchs.limite) { const pct = Math.min(100, Math.round((matchs.actifs / matchs.limite) * 100)); cm.innerHTML = `<span class="tayri-matchs-coeurs" aria-hidden="true">${'♥'.repeat(Math.min(matchs.actifs, 10)) || '♡'}</span><div><p>Mes matchs en cours : <strong>${matchs.actifs} sur ${matchs.limite}</strong></p><div class="tayri-jauge" role="progressbar" aria-label="Matchs en cours" aria-valuemin="0" aria-valuemax="${matchs.limite}" aria-valuenow="${matchs.actifs}"><i style="width:${pct}%"></i></div>${matchs.actifs >= matchs.limite ? '<p class="tayri-matchs-plein">Au complet : termine un match dans ton espace pour en commencer un autre.</p>' : ''}</div>`; } }
-  const co = document.querySelector('[data-tayri-offrir]');
-  if (co) { co.hidden = false; co.querySelector('[data-tayri-offrir-texte]').textContent = creditsCoeur > 1 ? `${creditsCoeur} cœurs à offrir ce mois-ci` : creditsCoeur === 1 ? 'Un cœur à offrir ce mois-ci' : 'Offrir un cœur avec message'; }
+  // Les mots doux du mois s'affichent sous leur bouton (la carte « Offrir un cœur avec message » faisait doublon, retirée le 2 déc. 2026).
+  const nomMot = document.querySelector('[data-swipe-mot-nom]');
+  if (nomMot) nomMot.textContent = creditsCoeur > 1 ? `${creditsCoeur} mots doux` : creditsCoeur === 1 ? '1 mot doux' : 'Mot doux';
   if (quota.limite) lignes.push(`<p class="swipe-info">Il te reste <strong>${quota.restants}</strong> profil${quota.restants > 1 ? 's' : ''} à swiper aujourd’hui (${quota.limite} par jour avec ta formule). <a href="/abonnement/">Plus de profils</a></p>`);
   if (profilInvisible) {
     const QUOI = { photos: 'ajoute tes 2 photos', photos_refusees: 'envoie 2 photos valides', contact: 'indique un contact valable', email: 'corrige ton adresse email', essentiel: 'complète ton profil (religion, études, situation, âge recherché)', textes: 'écris ta présentation' };
@@ -216,10 +228,14 @@ function afficher() {
 
 // ---------------------------------------------------------------- effets : cœurs, vibration, encouragements, match
 const vibrer = (m) => { try { navigator.vibrate?.(m); } catch { /* */ } };
-function eclat(x, y, emojis = ['', '', '', ''], n = 14) {
+// Éclat de petits cœurs dessinés (Lamia, 2 déc. 2026 : « le cœur, je ne le vois pas partir » ; les émojis retirés le 17 nov. laissaient un éclat vide,
+// et l'iPhone ne vibre pas).
+const COULEURS_ECLAT = ['#c22d4a', '#e0566e', '#d9b46a', '#8e1730'];
+function eclat(x, y, n = 14) {
   for (let i = 0; i < n; i += 1) {
     const s = document.createElement('span');
-    s.className = 'swipe-eclat'; s.textContent = emojis[i % emojis.length];
+    s.className = 'swipe-eclat'; s.style.color = COULEURS_ECLAT[i % COULEURS_ECLAT.length];
+    s.innerHTML = '<svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg>';
     const ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 120;
     s.style.left = `${x}px`; s.style.top = `${y}px`;
     s.style.setProperty('--dx', `${Math.cos(ang) * dist}px`); s.style.setProperty('--dy', `${Math.sin(ang) * dist - 60}px`);
@@ -228,7 +244,8 @@ function eclat(x, y, emojis = ['', '', '', ''], n = 14) {
   }
 }
 function toast(texte) {
-  const t = document.createElement('div'); t.className = 'swipe-toast'; t.textContent = texte;
+  document.querySelectorAll('.swipe-toast').forEach((x) => x.remove()); // un seul message à la fois, jamais empilés
+  const t = document.createElement('div'); t.className = 'swipe-toast'; t.setAttribute('role', 'status'); t.textContent = texte;
   document.body.appendChild(t); setTimeout(() => t.classList.add('is-sortie'), 1600); setTimeout(() => t.remove(), 2100);
 }
 const PALIERS = { 5: '5 coups de cœur ! Tu es lancé·e', 10: '10 coups de cœur : on adore ton énergie', 25: '25 ! Ton âme sœur est peut-être tout près', 50: '50 coups de cœur : tu es une star du swipe' };
@@ -250,6 +267,7 @@ function bienvenue() {
     <ul class="swipe-bienvenue">
       <li><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Il te plaît</li>
       <li><svg class="ico" aria-hidden="true"><use href="/icones.svg#croix"/></svg> Pas pour toi</li>
+      <li><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="18" height="18"> Ton cœur avec un mot doux</li>
       <li>Les deux d’accord : <strong>match</strong></li>
     </ul>`, 'swipe-fenetre-bienvenue');
   const b = d.querySelector('[data-fermer]'); if (b) b.textContent = 'C’est parti';
@@ -258,7 +276,7 @@ function celebrerMatch(ref) {
   vibrer([40, 60, 40, 60, 120]);
   const d = fenetre(`<p class="swipe-match-coeurs" aria-hidden="true"><img class="tayri-coeur-match" src="/images/marque/tayri-coeur.webp" alt="" width="84" height="84"></p><h2>C’est réciproque !</h2><p>Le profil <strong>n° ${esc(ref)}</strong> t’a choisi·e aussi. Vous êtes mis en relation très vite : ta discussion s’ouvre dans ton espace.</p>`, 'is-match');
   const r = d.querySelector('.swipe-fenetre-boite').getBoundingClientRect();
-  for (let k = 0; k < 3; k += 1) setTimeout(() => eclat(r.left + r.width / 2, r.top + 60, ['', '', '', '', ''], 22), k * 280);
+  for (let k = 0; k < 3; k += 1) setTimeout(() => eclat(r.left + r.width / 2, r.top + 60, 22), k * 280);
 }
 // Matchs au complet : avec qui, l'invitation à dématcher (raisons ouvertes dans l'espace) et l'abonnement pour plusieurs matchs.
 // Déclaration de bonne foi : demandée une fois, avant le premier cœur.
@@ -310,6 +328,17 @@ function moderer(ref) {
   d.querySelector('[data-bloquer]').addEventListener('click', () => envoyer('annonce_bloquer_signaler', () => { d.remove(); tous = tous.filter((p) => p.ref !== ref); profils = profils.filter((p) => p.ref !== ref); historique = historique.filter((x) => x.profil.ref !== ref); garderDernier(); majAnnuler(); afficher(); toast('C’est fait. Vous ne vous verrez plus, Lamia est prévenue.'); }));
 }
 zone.addEventListener('click', (e) => { const b = e.target.closest('[data-moderer]'); if (b) moderer(Number(b.dataset.moderer)); });
+// Fiche ouverte : « Envoyer mon cœur » (gratuit) à côté du match par Lamia. Seconde chance : « Oui » ou « Non » directement sur la carte.
+zone.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-choix-coeur], [data-seconde]');
+  if (!b) return;
+  const c = b.closest('.swipe-carte');
+  if (!c || !profils.length || String(profils[0].ref) !== c.dataset.ref) return;
+  const depart = centreVisible(b);
+  const d = c.querySelector('[data-details]');
+  if (d && !d.hidden) { d.hidden = true; c.classList.remove('is-details'); }
+  choisir(b.dataset.seconde || 'oui', undefined, depart);
+});
 zone.addEventListener('click', (e) => {
   if (!e.target.closest('[data-voir]')) return;
   const c = e.target.closest('.swipe-carte'), d = c.querySelector('[data-details]');
@@ -338,25 +367,40 @@ function restaurerDernier() {
 function noterSwipe(d) { historique.push(d); if (retourMax && historique.length > retourMax) historique = historique.slice(-retourMax); garderDernier(); majAnnuler(); }
 const majAnnuler = () => { const b = document.querySelector('[data-swipe-annuler]'); if (b) b.disabled = !historique.length; };
 
-async function choisir(choix, message) {
+// Le centre du premier élément visible à l'écran : les cœurs partent du bouton touché, sinon du bouton cœur, sinon de la carte.
+function centreVisible(...els) {
+  for (const x of els) {
+    if (!x) continue;
+    const r = x.getBoundingClientRect();
+    if (r.width && r.bottom > 0 && r.top < innerHeight) return [r.left + r.width / 2, r.top + r.height / 2];
+  }
+  return null;
+}
+async function choisir(choix, message, origine = null) {
   if (occupe || !profils.length) return;
   occupe = true;
   const el = zone.querySelector(`.swipe-carte[data-ref="${profils[0].ref}"]`);
   const ref = profils[0].ref;
-  if (el) { el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = `translateX(${choix === 'oui' ? 130 : -130}%) rotate(${choix === 'oui' ? 18 : -18}deg)`; el.style.opacity = '0'; }
+  const depart = choix !== 'oui' ? null : Array.isArray(origine) ? origine : centreVisible(origine, document.querySelector('[data-swipe-oui]'), el);
+  // Le tampon « Intéressé·e » ou « Pas pour moi » se voit aussi quand on touche un bouton, pas seulement en glissant.
+  if (el) { el.classList.add(choix === 'oui' ? 'vers-oui' : 'vers-non'); el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = `translateX(${choix === 'oui' ? 130 : -130}%) rotate(${choix === 'oui' ? 18 : -18}deg)`; el.style.opacity = '0'; }
   const profil = profils[0];
   if (choix === 'oui' && !sincerite) { if (el) { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('vers-oui', 'vers-non'); el.classList.add('is-refus'); setTimeout(() => el.classList.remove('is-refus'), 500); } occupe = false; return demanderSincerite(); }
   if (choix === 'oui' && matchs.limite && matchs.actifs >= matchs.limite) { if (el) { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('vers-oui', 'vers-non'); el.classList.add('is-refus'); setTimeout(() => el.classList.remove('is-refus'), 500); } occupe = false; return limiteAtteinte(); }
+  let palier = '';
   if (choix === 'oui') {
-    const btn = document.querySelector('[data-swipe-oui]').getBoundingClientRect(); eclat(btn.left + btn.width / 2, btn.top + btn.height / 2); vibrer(18);
-    coeurs += 1; if (PALIERS[coeurs]) setTimeout(() => toast(PALIERS[coeurs]), 350);
+    if (depart) eclat(depart[0], depart[1]);
+    vibrer(18);
+    coeurs += 1; palier = PALIERS[coeurs] || '';
     window.lfbEvent?.('swipe_interesse');
   } else vibrer(8);
   noterSwipe({ profil, choix });
   envoi = api({ action: 'annonce_swipe', ref, choix, ...(message ? { message } : {}) }, token).then((r) => {
-    if (message) { creditsCoeur = Math.max(0, creditsCoeur - 1); try { localStorage.removeItem(`lfb-coeur-${ref}`); } catch { /* */ } toast('💌 Ton cœur et ton message sont partis'); }
+    if (message) { creditsCoeur = Math.max(0, creditsCoeur - 1); try { localStorage.removeItem(`lfb-coeur-${ref}`); } catch { /* */ } }
     if (r?.matchs) { matchs = { ...matchs, ...r.matchs }; infos(); }
     if (r?.match) { historique = historique.filter((d) => d.profil.ref !== ref); garderDernier(); majAnnuler(); celebrerMatch(r.ref); }
+    // Confirmation une fois le cœur bien enregistré (Lamia, 2 déc. 2026) : on voit qu'il est parti, et vers qui.
+    else if (choix === 'oui') toast(message ? `Ton cœur et ton mot doux sont partis vers le n° ${ref}` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}`);
   }).catch((err) => { if (err.code === 'profil_non_verifie') return toast('Cette rencontre attend la validation de Lamia. Retrouve le suivi dans Mon espace.'); if (err.code === 'sincerite_requise') { sincerite = false; return demanderSincerite(); } if (err.code === 'hors_de_ses_criteres') return toast('Ce profil cherche quelqu’un d’un autre âge ou d’une autre zone : ton cœur n’est pas parti.'); if (err.code === 'coeur_requis') { creditsCoeur = 0; return toast('Ton cœur avec message n’est pas parti : il te faut un crédit. Ton choix n’a pas été enregistré.'); } if (err.code === 'quota_matchs') return quotaAtteint(err); if (err.code === 'limite_matchs') { matchs = { ...matchs, actifs: err.actifs ?? matchs.limite }; infos(); limiteAtteinte(); } });
   await new Promise((r) => setTimeout(r, 300));
   profils.shift();
@@ -369,7 +413,8 @@ async function choisir(choix, message) {
 function glisser(el) {
   if (!el) return;
   let x0 = null, dx = 0;
-  el.addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+  // Pas de glissé depuis un champ ou une case : sinon la carte « capture » le clic et la case des conditions de vente ne se coche pas à la souris.
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('a,button,input,label,select,textarea')) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
   el.addEventListener('pointermove', (e) => {
     if (x0 === null) return;
     dx = e.clientX - x0;
@@ -393,13 +438,14 @@ function glisser(el) {
 document.querySelector('[data-swipe-non]').addEventListener('click', () => choisir('non'));
 document.querySelector('[data-swipe-oui]').addEventListener('click', () => choisir('oui'));
 // Cœur avec message : une phrase qui part avec le cœur. Inclus chaque mois dans les formules, jamais vendu à l'unité (30 nov. 2026) ; le brouillon est gardé sur ce téléphone.
-document.querySelector('[data-tayri-offrir]')?.addEventListener('click', () => document.querySelector('[data-swipe-mot]')?.click());
 document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
   if (occupe || !profils.length) return;
   const ref = profils[0].ref;
   let brouillon = '';
   try { brouillon = localStorage.getItem(`lfb-coeur-${ref}`) || ''; } catch { /* */ }
   const algerie = infosAbo.algerie;
+  // Sans mot doux disponible, le cœur peut toujours partir, sans le mot (Lamia, 2 déc. 2026 : on ne voyait pas comment l'envoyer).
+  const simple = '<p class="po-actions"><button type="button" class="po-btn-verre" data-mot-simple><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> Envoyer juste mon cœur</button></p>';
   // Plus intime (Lamia, 15 nov.) : une petite lettre, un compteur de caractères, la case bien alignée.
   // Une lettre berbère : « TAYRI » en tifinagh sur le rabat, le cœur du logo dans le sceau (Lamia, 15 nov.).
   const d = fenetre(`<svg class="lettre-illu" viewBox="0 0 220 130" aria-hidden="true" focusable="false">
@@ -422,11 +468,11 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     <p class="lettre-intro">Quelques mots sincères, rien que pour cette personne. Ils arrivent avec ton cœur, et ton profil passe en premier dans sa pile.</p>
     <label class="lettre-papier"><span class="sr-only">Ton message au profil n° ${esc(ref)}</span><textarea data-mot rows="5" maxlength="200" placeholder="Ce qui t’a touché·e dans son profil…">${esc(brouillon)}</textarea></label>
     <p class="lettre-compte"><span data-mot-compte>0</span> / 200</p>
-    <p class="lettre-discret"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Tu restes anonyme : numéros, liens et réseaux sont masqués.</p>
     ${creditsCoeur > 0
       ? `<p class="po-actions"><button type="button" class="po-btn" data-mot-envoyer>Envoyer mon mot doux</button></p><p class="swipe-mot-credits">${creditsCoeur} mot${creditsCoeur > 1 ? 's' : ''} doux disponible${creditsCoeur > 1 ? 's' : ''}</p>`
-      : algerie ? '<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie un cœur simple, ou viens au live.</p>'
-        : '<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ton message reste gardé ici.</p><div class="swipe-mini"><p class="swipe-mini-titre"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="22" height="22"> <strong>Tu as un coup de cœur ? Teste la Mini</strong></p><p>Ton cœur TAYRI avec ce mot doux, et « Qui m’a choisi·e » pendant 7 jours. <strong>2,99 €</strong>, un seul paiement, sans abonnement.</p><label class="swipe-mini-cgv"><input type="checkbox" data-mot-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>Teste la Mini · 2,99 €</button></p><p class="aide">Ou bien : 3 mots doux par mois avec <a href="/abonnement/">Passion</a>, 10 avec Prestige.</p></div>'}`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
+      : algerie ? `<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie ton cœur sans le mot, ou viens au live.</p>${simple}`
+        : `<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ton message reste gardé ici.</p>${simple}<div class="swipe-mini"><p class="swipe-mini-titre"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="22" height="22"> <strong>Tu as un coup de cœur ? Teste la Mini</strong></p><p>Ton cœur TAYRI avec ce mot doux, et « Qui m’a choisi·e » pendant 7 jours. <strong>2,99 €</strong>, un seul paiement, sans abonnement.</p><label class="swipe-mini-cgv"><input type="checkbox" data-mot-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>Teste la Mini · 2,99 €</button></p><p class="aide">Ou bien : 3 mots doux par mois avec <a href="/abonnement/">Passion</a>, 10 avec Prestige.</p></div>`}
+    <p class="lettre-discret"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Tu restes anonyme : numéros, liens et réseaux sont masqués.</p>`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
   const compte = d.querySelector('[data-mot-compte]');
   const champ = d.querySelector('[data-mot]');
   const compter = () => { compte.textContent = champ.value.length; compte.parentElement.classList.toggle('is-presque', champ.value.length >= 180); };
@@ -436,6 +482,10 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
     const texte = champ.value.trim();
     if (texte.length < 2) { champ.focus(); return; }
     d.remove(); choisir('oui', texte);
+  });
+  d.querySelector('[data-mot-simple]')?.addEventListener('click', () => {
+    try { localStorage.removeItem(`lfb-coeur-${ref}`); } catch { /* */ }
+    d.remove(); choisir('oui');
   });
   d.querySelector('[data-mot-acheter]')?.addEventListener('click', async (e) => {
     if (!d.querySelector('[data-mot-cgv]').checked) return toast('Coche les conditions de vente pour continuer.');
