@@ -5012,3 +5012,40 @@ body:has(.espace) .site-header .maison-menu-panneau a, body:has(.espace) .site-h
 .swipe-mini { margin-top: 12px; padding: 14px; border: 1px solid #e2c46a; border-radius: 14px; background: #fffaf0; text-align: left; }
 .swipe-mini-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .swipe-mini-cgv { display: flex; gap: 8px; align-items: flex-start; font-size: .92em; margin: 8px 0; }
+
+/* Découvrir (2 déc. 2026, retours de Lamia) : chaque bouton porte son nom, le cœur se voit partir,
+   la seconde chance se répond sur la carte, et la fiche propose le cœur gratuit à côté du match par Lamia. */
+.swipe-boutons.avec-noms { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: center; align-items: center; justify-items: center; column-gap: 20px; row-gap: 8px; }
+.swipe-boutons.avec-noms[hidden] { display: none; }
+.swipe-bouton-nom { font: 700 12.5px/1.2 Inter, system-ui, sans-serif; color: #6d1830; white-space: nowrap; }
+/* Thème homme : le fond de la page est clair depuis la charte bleu-violet ; ses textes ivoire (faits pour un fond nuit) devenaient illisibles. */
+body.tayri-homme .tayri-celib :is(.swipe-compteur, .swipe-aide, .swipe-adresse, .swipe-bouton-nom) { color: #22305e !important; -webkit-text-fill-color: #22305e; }
+.swipe-eclat { line-height: 0; }
+.swipe-eclat .ico { width: 1em; height: 1em; margin: 0; vertical-align: 0; color: inherit; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
+.swipe-seconde { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 5px; margin: 0; padding: 3px 3px 3px 12px; border-radius: 999px; background: #2F2B3D; color: #fff; font: 700 12.5px/1.25 Inter, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, .25); }
+.swipe-seconde span { text-align: left; color: #fff; }
+.swipe-seconde button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; font: 700 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.swipe-seconde [data-seconde="oui"] { background: #c22d4a; color: #fff; }
+.swipe-seconde [data-seconde="oui"] .ico { width: 14px; height: 14px; margin: 0; vertical-align: 0; color: inherit; }
+.swipe-seconde [data-seconde="non"] { background: rgba(255, 255, 255, .16); color: #fff; }
+.swipe-ta-choisi ~ .swipe-seconde { top: 50px; }
+.fiche-avancer { margin-top: 1.2rem; display: grid; gap: .7rem; }
+.fiche-avancer h3 { margin: 0; }
+.fiche-avancer-option, .fiche-avancer .swipe-lamia { margin: 0; padding: .9rem 1rem; border: 1px solid #ddd6ee; border-radius: 14px; background: #f7f5fc; display: grid; gap: .45rem; text-align: left; }
+.fiche-avancer-option p { margin: 0; }
+.fiche-avancer-titre { display: flex; align-items: center; gap: 8px; }
+.fiche-avancer-titre .ico { width: 20px; height: 20px; margin: 0; color: #c22d4a; vertical-align: 0; }
+.fiche-avancer-titre span { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #fff; border: 1px solid #ddd6ee; font-size: .85em; font-weight: 700; white-space: nowrap; }
+.fiche-avancer .po-actions { margin: .2rem 0 0; }
+.fiche-avancer .po-btn { width: 100%; min-height: 46px; justify-content: center; }
+.fiche-avancer .lettre-cgv { display: flex; align-items: center; gap: 10px; font-size: 14px; text-align: left; }
+.fiche-avancer .lettre-cgv input { width: 20px; height: 20px; margin: 0; flex: none; }
+/* Mot doux sur petit téléphone : l'envoi visible sans faire défiler (iPhone SE, 2 déc. 2026). La note « anonyme » passe sous les boutons. */
+.is-lettre .lettre-discret { margin: 14px 0 6px; }
+@media (max-height: 760px) {
+  .is-lettre .lettre-illu { width: 150px; margin-top: -10px; }
+  .is-lettre h2 { font-size: 24px; margin: 2px 0 6px; }
+  .is-lettre .lettre-intro { font-size: 14px; margin-bottom: 10px; }
+  .is-lettre .lettre-papier { padding: 8px 10px; }
+  .is-lettre .lettre-papier textarea { min-height: 92px; }
+}

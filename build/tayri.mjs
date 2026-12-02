@@ -37,6 +37,9 @@ export function entreeTayri(path, room) {
   const univers = universTayri(path, room);
   if (univers === 'accueil') return '';
   const p = String(path).replace(/^\/(en|ar|kab)(?=\/)/, '') || '/';
+  // Découvrir a déjà ses onglets (Découvrir, Mes matchs, Discussions, Lives, Mon profil) et la barre du bas :
+  // la ligne « Les Rencontres · Découvrir les profils · … » en faisait un troisième menu (Lamia, 2 déc. 2026).
+  if (/^\/rencontres\/swipe\/?$/.test(p)) return '';
   const labels = { couple: 'Notre couple', boudoir: 'Le Boudoir des Rencontres', confidences: 'Les Confidences avec Lamia', compte: 'Mon espace', bibliotheque: 'La Bibliothèque de Yemma', ecrin: 'L’Écrin', grenier: 'Le Grenier', boutique: 'La boutique de Lamia', rencontres: 'Les Rencontres', maison: 'La Maison' };
   const boutique = ['boutique', 'bibliotheque', 'ecrin', 'grenier'].includes(univers);
   const liens = boutique ? [['/boutique/', 'Toute la boutique'], ['/ecrin/', 'L’Écrin'], ['/bibliotheque/', 'La Bibliothèque'], ['/grenier/', 'Le Grenier']]

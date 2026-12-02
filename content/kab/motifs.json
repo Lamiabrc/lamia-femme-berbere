@@ -816,6 +816,37 @@
 [
 "^\\((\\d+) pages\\)$",
 "($1 n yisebtar)"
+],
+[
+"^Tu l’avais passé : seconde chance pour le profil n° (\\d+) \\?$",
+"Tɛeddaḍ-t yakan: tagnit tis snat i profil n° $1?"
+],
+[
+"^Avancer avec le profil n° (\\d+)$",
+"Kemmel akked profil n° $1"
+],
+[
+"^Si le n° (\\d+) te choisit aussi, c’est un match : vous êtes mis en relation\\.$",
+"Ma yella n° $1 yefren-ik daɣen, d match: ad temlilem."
+],
+[
+"^Cœur envoyé au n° (\\d+)$",
+"Ul yettwazen i n° $1"
+],
+[
+"^Cœur envoyé au n° (\\d+) · (.+)$",
+"Ul yettwazen i n° $1 · $2",
+[
+2
+]
+],
+[
+"^Ton cœur et ton mot doux sont partis vers le n° (\\d+)$",
+"Ul-ik d wawal-ik aẓidan ruḥen ɣer n° $1"
+],
+[
+"^(\\d+) mots doux$",
+"$1 n wawalen aẓidanen"
 ]
 ],
 "noms": [
