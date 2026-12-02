@@ -87,3 +87,61 @@ test('carte d\'activité : un match ancien reste compté même avec plus de 1000
   assert.equal(r.status, 200);
   assert.equal((await r.json()).chiffres.en_relation, 1);
 });
+
+// Tableau de bord, 2 déc. 2026 (Lamia : « ces chiffres ne sont pas vrais », « Retirer ne fonctionne pas »).
+test('chiffres de l’activité : comptes sans doublon, numéros échangés, demandes vers un profil supprimé à part, une paire = une mise en relation', async () => {
+  const A = { id: 'a-1', ref: 1, prenom: 'Amel', status: 'publiee', test: false, user_id: 'u-1', en_match: true, pause_at: null, fiche_ref: 100001 };
+  const B = { id: 'b-2', ref: 2, prenom: 'Bilal', status: 'publiee', test: false, user_id: 'u-2', en_match: true, pause_at: null };
+  const C = { id: 'c-3', ref: 3, prenom: 'Cylia', status: 'publiee', test: false, user_id: null, en_match: false, pause_at: null };
+  const db = {
+    annonces: [A, B, C],
+    profils_outil: [{ ref: 100001, user_id: 'u-1', retire_at: null }, { ref: 100002, user_id: null, retire_at: null }],
+    annonce_interets: [
+      { id: 'i-ab', demandeur_id: 'a-1', cible_ref: 2, statut: 'mis_en_relation', updated_at: '2026-12-01T10:00:00Z', annonces: { ref: 1, prenom: 'Amel', status: 'publiee' } },
+      { id: 'i-ba', demandeur_id: 'b-2', cible_ref: 1, statut: 'mis_en_relation', updated_at: '2026-12-01T10:00:00Z', annonces: { ref: 2, prenom: 'Bilal', status: 'publiee' } },
+      { id: 'i-vivante', demandeur_id: 'c-3', cible_ref: 2, statut: 'a_traiter', updated_at: '2026-11-30T10:00:00Z', annonces: { ref: 3, prenom: 'Cylia', status: 'publiee' } },
+      { id: 'i-morte', demandeur_id: 'c-3', cible_ref: 999, statut: 'a_traiter', updated_at: '2026-11-29T10:00:00Z', annonces: { ref: 3, prenom: 'Cylia', status: 'publiee' } },
+    ],
+    propositions: [],
+    discussions: [
+      { id: 'd-1', interet_id: 'i-ab', a_ref: 1, b_ref: 2, ferme_at: '2026-12-08T00:00:00Z', a_numero: '+33600000001', b_numero: '+33600000002' },
+      { id: 'd-2', interet_id: 'i-ba', a_ref: 2, b_ref: 1, ferme_at: '2026-12-08T00:00:00Z' },
+      { id: 'd-ancienne', interet_id: 'i-vieux', a_ref: 5, b_ref: 6, ferme_at: '2026-11-01T00:00:00Z', a_numero: '+33600000005', b_numero: '+33600000006' },
+    ],
+    platform_settings: [],
+  };
+  const { read } = baseCoupee(db);
+  const call = async () => ({ ok: true, status: 200, json: async () => [] });
+  const r = await handleAnnonces('annonce_pilote', {}, { env: {}, call, read, insert: async () => ({}), patch: async () => ({ ok: true }), admin: true, user: { id: 'lamia', email: 'l@x.fr' }, now: () => new Date('2026-12-02T20:00:00Z'), formuleDe: async () => 'passion' });
+  const { chiffres } = await r.json();
+  assert.equal(chiffres.comptes_joignables, 2, 'Amel (annonce + fiche) ne compte qu’une fois');
+  assert.equal(chiffres.numeros, 2, 'les numéros échangés se comptent, même après la fin de la discussion');
+  assert.equal(chiffres.en_relation, 1, 'Amel ↔ Bilal : une seule mise en relation');
+  assert.deepEqual([chiffres.demandes_attente, chiffres.demandes_sans_suite], [1, 1]);
+});
+
+test('retirer une proposition : les deux moitiés partent, même après un « oui », et le pilote ne la renvoie plus', async () => {
+  const A = { id: 'a-1', ref: 1, prenom: 'Amel', genre: 'femme', status: 'publiee', test: false, en_match: false, pause_at: null, user_id: 'u-1', email: 'a@x.fr', pays: 'France' };
+  const B = { id: 'b-2', ref: 2, prenom: 'Bilal', genre: 'homme', status: 'publiee', test: false, en_match: false, pause_at: null, user_id: 'u-2', email: 'b@x.fr', pays: 'France' };
+  const P1 = '11111111-1111-4111-8111-111111111111', P2 = '22222222-2222-4222-8222-222222222222';
+  const db = { annonces: [A, B], profils_outil: [], annonce_passes: [], annonce_interets: [], discussions: [], scores_outil: [{ a_ref: 1, b_ref: 2, score: 95, niveau: 'fort' }], platform_settings: [],
+    propositions: [{ id: P1, pour_ref: 1, cible_ref: 2, reponse: 'oui', created_at: '2026-11-26T10:00:00Z' }, { id: P2, pour_ref: 2, cible_ref: 1, reponse: null, created_at: '2026-11-26T10:00:00Z' }] };
+  const { read } = baseCoupee(db);
+  const envois = [];
+  const call = async (u, init = {}) => {
+    if (init.method === 'DELETE' && u.startsWith('/rest/v1/propositions?or=')) db.propositions = db.propositions.filter((p) => ![[1, 2], [2, 1]].some(([x, y]) => p.pour_ref === x && p.cible_ref === y));
+    if (init.method === 'POST' && u.startsWith('/rest/v1/platform_settings')) { const row = JSON.parse(init.body); db.platform_settings = [...db.platform_settings.filter((x) => x.key !== row.key), row]; }
+    if (init.method === 'POST' && u.startsWith('/rest/v1/propositions')) envois.push(...JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => [] };
+  };
+  const ctx = { env: {}, call, read, insert: async () => ({}), patch: async () => ({ ok: true }), admin: true, user: { id: 'lamia', email: 'l@x.fr' }, now: () => new Date('2026-12-02T20:00:00Z'), formuleDe: async () => 'passion' };
+  const r = await handleAnnonces('annonce_pilote', { op: 'retirer_proposition', id: P2 }, ctx);
+  const corps = await r.json();
+  assert.equal(corps.retiree, true);
+  assert.deepEqual(db.propositions, [], 'le « oui » déjà donné part aussi : la ligne ne reste plus « un oui, en attente de l’autre »');
+  assert.deepEqual(db.platform_settings.find((x) => x.key === 'propositions_retirees')?.value, ['1-2']);
+  assert.equal(corps.propositions.length, 0);
+  // Le pilote repasse : la paire (pourtant notée 95/100) n'est pas renvoyée.
+  await handleAnnonces('annonce_rappels_cron', {}, { ...ctx, admin: false, user: null, cron: true });
+  assert.deepEqual(envois.filter((p) => [p.pour_ref, p.cible_ref].sort().join('-') === '1-2'), []);
+});

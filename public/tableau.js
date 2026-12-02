@@ -497,6 +497,7 @@ function dessinerModFiche(p) {
     <p><button type="submit" class="btn btn-ink">Enregistrer</button></p></form>`;
 }
 async function ouvrirModFiche(ref) {
+  const repli = $('#moderateurs'); if (repli && !repli.open) repli.open = true;
   const st = $('[data-mod-statut]'); if (st) st.textContent = '';
   try { const { profil } = await conf({ action: 'annonce_moderateur_etat', ref: Number(ref) }); dessinerModFiche(profil); $('[data-mod-fiche]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   catch (err) { const box = $('[data-mod-fiche]'); if (box) box.innerHTML = ''; if (st) st.textContent = err.texte || 'Aucun profil avec ce numéro.'; }
@@ -518,14 +519,26 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-mo
 async function chargerModerateurs() {
   const box = $('[data-mod-liste]');
   if (!box) return;
+  const nombre = $('[data-mod-nombre]'), noms = $('[data-mod-noms]');
   try {
     const { moderateurs = [] } = await conf({ action: 'annonce_moderateurs' });
-    const lignes = [
-      ...moderateurs.map((p) => `<tr><td>${p.prenom ? `<b>${esc(p.prenom)}</b>` : '<span class="aide">sans prénom</span>'}</td><td><a class="fiche-ref" href="#profil-${esc(p.num)}">n° ${esc(p.num)}</a></td><td>${esc(p.ville || '')}</td><td>${p.formule ? esc(p.formule === 'prestige' ? 'Prestige' : 'Passion') : '<span class="aide">aucune</span>'}</td><td><button type="button" data-mod-ouvrir="${esc(p.num)}">Modifier</button></td></tr>`),
-    ];
-    box.innerHTML = lignes.join('') || '<tr><td colspan="5">Aucun modérateur pour l’instant.</td></tr>';
-  } catch { box.innerHTML = '<tr><td colspan="5">La liste ne s’affiche pas pour le moment.</td></tr>'; }
+    // Une amie sans profil (invitée par son pseudo) : son pseudo, et pas de « Modifier » (rien à ouvrir par numéro).
+    const nom = (p) => (p.prenom ? `<b>${esc(p.prenom)}</b>` : p.pseudo ? `<b>@${esc(p.pseudo)}</b>` : '<span class="aide">sans prénom</span>');
+    box.innerHTML = moderateurs.map((p) => `<tr><td>${nom(p)}</td><td>${p.num ? `<a class="fiche-ref" href="#profil-${esc(p.num)}">n° ${esc(p.num)}</a>` : '<span class="aide">sans profil</span>'}</td><td>${esc(p.ville || '')}</td><td>${p.formule ? esc(NOMS_F[p.formule] || p.formule) : '<span class="aide">aucune</span>'}</td><td>${p.num ? `<button type="button" data-mod-ouvrir="${esc(p.num)}">Modifier</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Aucun ami pour l’instant.</td></tr>';
+    if (nombre) nombre.textContent = String(moderateurs.length);
+    if (noms) noms.textContent = moderateurs.map((p) => p.prenom || (p.pseudo ? `@${p.pseudo}` : `n° ${p.num || '?'}`)).join(', ');
+  } catch {
+    box.innerHTML = '<tr><td colspan="5">La liste ne s’affiche pas pour le moment.</td></tr>';
+    if (nombre) nombre.textContent = ''; if (noms) noms.textContent = 'liste indisponible pour le moment';
+  }
 }
+// Choisir une formule offerte fait d'elle une amie ; « Non » retire la formule (règle du 1er déc. 2026 : Ami = formule offerte).
+document.addEventListener('change', (e) => {
+  const f = e.target.closest?.('[data-mod-definir]');
+  if (!f || e.target.type !== 'radio') return;
+  if (e.target.name === 'formule' && e.target.value) f.querySelector('input[name=moderateur][value=oui]').checked = true;
+  if (e.target.name === 'moderateur' && e.target.value === 'non') f.querySelector('input[name=formule][value=""]').checked = true;
+});
 async function chargerBeta() {
   const box = $('[data-beta-liste]');
   if (!box) return;
@@ -1586,7 +1599,8 @@ async function demarrer() {
   if (!admin) return;
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  ouvrir(tab === 'moderateurs' ? 'application' : ['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
 }
@@ -1626,7 +1640,9 @@ function peindreActivite(d) {
   ];
   // Chaque carré est cliquable : il ouvre la liste qui va avec (1er déc. 2026).
   const cibles = { 'Mises en relation en cours': 'rel', 'Propositions envoyées': 'prop:', '…en attente de réponse': 'prop:attente', 'Les deux ont dit oui': 'prop:les deux ont dit oui', 'Refusées': 'prop:refusé', 'Demandes (swipe) en attente': 'demandes', 'Personnes joignables': 'comptes', 'Profils validés': 'comptes', 'À vérifier': 'annonces', 'Profils pas finis': 'comptes' };
-  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span></button>`).join('');
+  // Une précision sous certains chiffres (2 déc. 2026) : ce que le nombre compte vraiment.
+  const notes = { 'Numéros échangés': 'depuis le début', 'Personnes joignables': 'comptes, sans doublon', 'Demandes (swipe) en attente': c.demandes_sans_suite ? `les deux profils en ligne · ${c.demandes_sans_suite} sans suite possible` : 'les deux profils en ligne' };
+  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span>${notes[t] ? `<small>${escA(notes[t])}</small>` : ''}</button>`).join('');
   const r = d.reglages || {};
   const f = $('[data-pilote-reglages]');
   f.actif.checked = r.actif !== false; f.parPersonne.value = r.parPersonne ?? 3; f.scoreMin.value = r.scoreMin ?? 55;
@@ -1652,7 +1668,7 @@ function peindreStatut(s) {
 }
 async function chargerActivite(corps = { op: 'etat' }) {
   $('[data-pilote-statut]').textContent = 'Chargement…';
-  try { const d = await conf({ action: 'annonce_pilote', ...corps }); peindreActivite(d); if (d.lance) $('[data-pilote-statut]').textContent += ` ➜ Envoi fait : ${d.lance.propositions || 0} proposition(s), ${d.lance.relations?.length || 0} mise(s) en relation.`; }
+  try { const d = await conf({ action: 'annonce_pilote', ...corps }); peindreActivite(d); if (d.retiree) $('[data-pilote-statut]').textContent += ' ➜ Proposition retirée : elle ne sera plus proposée.'; if (d.lance) $('[data-pilote-statut]').textContent += ` ➜ Envoi fait : ${d.lance.propositions || 0} proposition(s), ${d.lance.relations?.length || 0} mise(s) en relation.`; }
   catch (err) { $('[data-pilote-statut]').textContent = err.texte || 'L’activité ne se charge pas. Réessaie dans un instant.'; }
 }
 // Le numéro affiché dans « Où en est… », pour le rafraîchir après une action.
@@ -1688,7 +1704,7 @@ $('[data-pilote-lancer]')?.addEventListener('click', (e) => { e.target.disabled 
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-dematcher]'), p = e.target.closest('[data-retirer-prop]');
   if (d && confirm('Annuler ce match ? La discussion se ferme, leurs autres choix reviennent, et ce match ne sera pas compté.')) chargerActivite({ op: 'dematcher', id: d.dataset.dematcher, ...refStatut() });
-  if (p) chargerActivite({ op: 'retirer_proposition', id: p.dataset.retirerProp });
+  if (p && confirm('Retirer cette proposition ? Elle disparaît pour les deux personnes et ne leur sera plus proposée.')) chargerActivite({ op: 'retirer_proposition', id: p.dataset.retirerProp });
   const fo = e.target.closest('[data-forcer]');
   if (fo && confirm('Les mettre en relation maintenant ? Les deux sont prévenus et la discussion s’ouvre. Cela passe avant la limite de leur formule.')) chargerActivite({ op: 'forcer', id: fo.dataset.forcer, ...refStatut() });
 });
