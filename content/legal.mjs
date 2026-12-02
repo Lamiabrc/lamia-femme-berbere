@@ -245,6 +245,7 @@ Signature (si envoi papier) : …</p>
 <h2>1. Ce que propose la Maison</h2>
 <ul>
 <li>des pages de présentation et de transmission autour de la culture berbère et kabyle ;</li>
+<li>les Rencontres de Lamia (TAYRI) : des profils anonymes, des cœurs, des matchs et des discussions privées, avec des formules d’abonnement ;</li>
 <li>une boutique : bijoux, objets, livres et brocante (les ventes sont régies par les <a href="/cgv/">conditions générales de vente</a>) ;</li>
 <li>des soirées de rencontre en visio (le Boudoir des Rencontres), régies par la charte ci-dessous ;</li>
 <li>un espace membre (« Mon espace ») ;</li>
@@ -263,8 +264,17 @@ Signature (si envoi papier) : …</p>
 <li>La Maison peut suspendre ou supprimer un compte en cas de non-respect de ces conditions, de fausse identité ou de comportement dangereux pour les autres.</li>
 </ul>
 
-<h2>4. Bon usage du site</h2>
-<p>Il est interdit d’utiliser le site pour :</p>
+<h2 id="utilisation-acceptable">4. Politique d’utilisation acceptable</h2>
+<p>Ces règles valent partout dans la Maison : site, appli TAYRI, profils, photos, cœurs, discussions, lives et soirées. Les rencontres sont réservées aux personnes majeures (18 ans et plus).</p>
+<h3>Interdit, sans exception</h3>
+<ul>
+<li><strong>Exploitation sexuelle des mineurs (CSAM).</strong> Tout contenu pédopornographique ou qui sexualise un mineur, tout lien vers un tel contenu, et toute prise de contact avec un mineur à des fins sexuelles.</li>
+<li><strong>Violences sexuelles.</strong> Toute agression, contrainte, menace ou chantage à caractère sexuel, toute diffusion d’images intimes sans l’accord de la personne, et toute apologie de ces actes.</li>
+<li><strong>Traite des êtres humains.</strong> Recruter, transporter, héberger ou exploiter une personne, notamment par la prostitution, le proxénétisme, le travail forcé ou le mariage forcé. Proposer ou demander des services sexuels contre de l’argent ou un avantage est aussi interdit.</li>
+<li><strong>Arnaques et fraude.</strong> Toute arnaque ou activité destinée à tromper ou à escroquer les membres de la plateforme : faux profil, usurpation d’identité, arnaque sentimentale, demande d’argent, de cadeaux, de cartes prépayées, de cryptomonnaie ou de coordonnées bancaires, faux placements, liens frauduleux.</li>
+<li><strong>Contenus sexuellement explicites en public.</strong> Aucun contenu sexuellement explicite (nudité, photo ou vidéo sexuelle, propos sexuels crus) n’est autorisé dans les espaces publics de la Maison : profils, photos, annonces, pseudos, lives, soirées et commentaires. Ces contenus restent interdits dans les discussions privées.</li>
+</ul>
+<p>Il est aussi interdit d’utiliser le site pour :</p>
 <ul>
 <li>tenir des propos insultants, haineux, racistes, sexistes, menaçants ou à caractère sexuel ;</li>
 <li>usurper l’identité d’une autre personne ;</li>
@@ -272,6 +282,8 @@ Signature (si envoi papier) : …</p>
 <li>envoyer de fausses alertes aux Confidences avec Lamia ;</li>
 <li>tenter de perturber le fonctionnement du site ou d’accéder aux données d’autres personnes.</li>
 </ul>
+<h3>Ce que fait la Maison</h3>
+<p>Un contenu interdit est retiré, et le compte qui l’a publié est suspendu ou supprimé, sans remboursement. Les contenus d’exploitation sexuelle de mineurs, les violences sexuelles, la traite des êtres humains et les escroqueries sont signalés aux autorités compétentes, en France sur la plateforme PHAROS (internet-signalement.gouv.fr). Les autorités peuvent écrire à la Maison : voir la page <a href="/autorites/">Demandes des autorités</a>.</p>
 <p><strong>Bloquer et signaler.</strong> Tu peux bloquer ou signaler un profil depuis sa fiche, le swipe, ta discussion ou Mon espace. Un blocage vaut dans les deux sens : vous ne vous voyez plus et vous ne pouvez plus vous écrire, et la personne n’en est pas prévenue. Lamia reçoit une alerte à chaque blocage et chaque signalement, et peut retirer un profil qui ne respecte pas ces règles.</p>
 <p><strong>La raison du signalement.</strong> Pour signaler, tu choisis une raison dans une liste (par exemple : comportement insistant, contenu à caractère sexuel, personne pas sérieuse, soupçon de recherche de papiers, faux profil ou demande d’argent, insultes, personne mineure) et tu peux décrire ce qui s’est passé. Ce que tu déclares est une impression, pas un fait établi : seule Lamia le lit, la personne signalée n’en est pas prévenue et ne sait jamais qui l’a signalée, et aucune décision n’est prise automatiquement. Lamia vérifie avant d’agir. Un signalement est effacé au bout d’un an. La personne signalée peut demander à Lamia d’accéder aux informations qui la concernent ou de les corriger, sans que l’auteur du signalement lui soit révélé.</p>
 
@@ -313,7 +325,7 @@ Signature (si envoi papier) : …</p>
 
 <h2>11. Modification et droit applicable</h2>
 <p>Ces conditions peuvent évoluer ; la version en ligne est celle qui s’applique. Elles sont soumises au droit français. Contact : <a href="mailto:lamia.brechet@outlook.fr">lamia.brechet@outlook.fr</a>.</p>
-<p class="fine">Version du 29 octobre 2026.</p>`,
+<p class="fine">Version du 2 décembre 2026.</p>`,
   },
 ];
 
