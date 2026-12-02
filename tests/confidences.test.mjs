@@ -242,6 +242,24 @@ test('email « Devenir testeur » une seule fois, et plus rien pour qui a ouvert
   assert.ok(body.testeurs.find((t) => t.user_id === 'nadia').play_vu_at);
 });
 
+test('question « tester TAYRI sur Google Play » : la réponse est gardée dans le compte, elle ne revient sur aucun appareil', async () => {
+  const karim = { id: 'karim', email: 'karim@exemple.fr', email_confirmed_at: '2026', app_metadata: { role: 'membre' } };
+  const yanis = { id: 'yanis', email: 'yanis@exemple.fr', email_confirmed_at: '2026', app_metadata: {} };
+  const be = backend({ users: { K: karim, Y: yanis } });
+  assert.equal((await call(be, { action: 'testeur_play_reponse' })).status, 401);
+  // Pas encore de réponse : la question peut être posée.
+  assert.deepEqual((await call(be, { action: 'testeur_play_reponse' }, 'K')).body, { ok: true, repondu: false, reponse: null });
+  assert.equal((await call(be, { action: 'testeur_play_reponse', reponse: 'peut-être' }, 'K')).status, 400);
+  // « Non » sur un appareil : noté dans le compte, sans toucher au reste du compte.
+  assert.equal((await call(be, { action: 'testeur_play_reponse', reponse: 'non' }, 'K')).status, 200);
+  assert.deepEqual(karim.app_metadata, { role: 'membre', testeur_play: 'non' });
+  // Un autre appareil (même compte) le sait aussitôt.
+  assert.deepEqual((await call(be, { action: 'testeur_play_reponse' }, 'K')).body, { ok: true, repondu: true, reponse: 'non' });
+  // Un « Oui » déjà enregistré sur la liste des testeurs compte aussi comme une réponse.
+  be.db.testeurs_play.push({ user_id: 'yanis', email: 'yanis@exemple.fr', ajoute_at: null });
+  assert.deepEqual((await call(be, { action: 'testeur_play_reponse' }, 'Y')).body, { ok: true, repondu: true, reponse: 'oui' });
+});
+
 test('Confidences fermées (Lamia, 15 nov. 2026) : même un abonné ne peut plus en ouvrir, mais il répond à Lamia', async () => {
   const ferme = { ...env, CONFIDENCES_OUVERTES: undefined };
   const be = backend({ users: { N: nadia, L: lamia } });

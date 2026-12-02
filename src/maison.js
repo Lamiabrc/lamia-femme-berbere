@@ -942,33 +942,48 @@ renderSocials();
   } catch { /* */ }
 })();
 
-// Test Google Play : proposé une fois à tous les membres connectés (pas dans la version Play elle-même).
+// Test Google Play : proposé une seule fois à chaque membre connecté (ni dans la version Play elle-même, ni sur iPhone).
+// La réponse est gardée dans le compte (Lamia, 2 déc. 2026 : la question revenait après des « Non », car seul le navigateur
+// s'en souvenait ; un autre appareil, l'appli installée ou un stockage vidé par le téléphone la faisaient oublier).
 (function testeurPlay() {
   try {
     if (window.LFB_PLAY) return;
     const jeton = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
     const installee = matchMedia('(display-mode: standalone)').matches;
-    const envoyer = async () => {
-      const r = await fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'testeur_play', installee, android: /Android/i.test(navigator.userAgent) }) });
-      if (r.ok) localStorage.setItem('lfb_testeur_play_ok', '1');
+    const garder = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
+    const api = (corps) => fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify(corps) });
+    // « Oui » : inscription sur la liste des testeurs. « Non » : noté dans le compte. Une fois enregistrée, la réponse n'est plus renvoyée.
+    const envoyer = async (reponse) => {
+      const r = await api(reponse === 'oui' ? { action: 'testeur_play', installee, android: /Android/i.test(navigator.userAgent) } : { action: 'testeur_play_reponse', reponse });
+      if (r.ok) garder('lfb_testeur_play_ok', '1');
     };
-    // Un « Oui » déjà donné mais pas enregistré (le serveur ne connaissait pas l'action) : renvoyé discrètement.
-    if (localStorage.getItem('lfb_testeur_play') === 'oui' && !localStorage.getItem('lfb_testeur_play_ok')) { if (jeton) envoyer().catch(() => {}); return; }
-    if (localStorage.getItem('lfb_testeur_play')) return;
+    // Réponse déjà donnée sur cet appareil mais pas encore gardée dans le compte (tous les « Non » d'avant le 2 déc.) : envoyée discrètement.
+    const ici = localStorage.getItem('lfb_testeur_play');
+    if (ici) { if (jeton && !localStorage.getItem('lfb_testeur_play_ok')) envoyer(ici).catch(() => {}); return; }
     if (!jeton || location.pathname.startsWith('/tableau-de-bord')) return;
-    const d = document.createElement('div');
-    d.className = 'lfb-testeur-play';
-    d.innerHTML = '<p><strong>TAYRI arrive sur Google Play.</strong> Tu veux la tester en avant-première ?</p><p><button type="button" class="btn btn-ink" data-oui>Oui</button> <button type="button" class="btn btn-line" data-non>Non</button> <button type="button" class="btn btn-line" data-iphone>Non, je suis sur iPhone</button></p>';
-    const fin = (v) => { try { localStorage.setItem('lfb_testeur_play', v); } catch { /* */ } };
-    d.querySelector('[data-non]').onclick = () => { fin('non'); d.remove(); };
-    d.querySelector('[data-iphone]').onclick = () => { fin('iphone'); d.remove(); };
-    d.querySelector('[data-oui]').onclick = async () => {
-      fin('oui');
-      try { await envoyer(); } catch { /* */ }
-      d.innerHTML = '<p><strong>Merci !</strong> Tu recevras le lien de Google Play sur ton adresse email. Il faut un téléphone Android avec cette adresse Gmail.</p>';
-      setTimeout(() => d.remove(), 4000);
+    // Sur iPhone, le test Google Play est impossible : la question n'est pas posée.
+    if (/iPhone|iPod/i.test(navigator.userAgent)) return;
+    const afficher = () => {
+      const d = document.createElement('div');
+      d.className = 'lfb-testeur-play';
+      d.innerHTML = '<p><strong>TAYRI arrive sur Google Play.</strong> Tu veux la tester en avant-première ?</p><p><button type="button" class="btn btn-ink" data-oui>Oui</button> <button type="button" class="btn btn-line" data-non>Non</button> <button type="button" class="btn btn-line" data-iphone>Non, je suis sur iPhone</button></p>';
+      const refuser = (v) => { garder('lfb_testeur_play', v); d.remove(); envoyer(v).catch(() => {}); };
+      d.querySelector('[data-non]').onclick = () => refuser('non');
+      d.querySelector('[data-iphone]').onclick = () => refuser('iphone');
+      d.querySelector('[data-oui]').onclick = async () => {
+        garder('lfb_testeur_play', 'oui');
+        try { await envoyer('oui'); } catch { /* */ }
+        d.innerHTML = '<p><strong>Merci !</strong> Tu recevras le lien de Google Play sur ton adresse email. Il faut un téléphone Android avec cette adresse Gmail.</p>';
+        setTimeout(() => d.remove(), 4000);
+      };
+      setTimeout(() => document.body.append(d), 4000);
     };
-    setTimeout(() => document.body.append(d), 4000);
+    // Le compte a peut-être déjà répondu sur un autre appareil : on le vérifie avant de poser la question.
+    api({ action: 'testeur_play_reponse' }).then((r) => (r.ok ? r.json() : null)).then((r) => {
+      if (!r?.ok) return; // vérification impossible : pas de question cette fois-ci
+      if (r.repondu) { garder('lfb_testeur_play', r.reponse || 'non'); garder('lfb_testeur_play_ok', '1'); return; }
+      afficher();
+    }).catch(() => {});
   } catch { /* */ }
 })();
 
