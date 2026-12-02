@@ -497,6 +497,7 @@ function dessinerModFiche(p) {
     <p><button type="submit" class="btn btn-ink">Enregistrer</button></p></form>`;
 }
 async function ouvrirModFiche(ref) {
+  const repli = $('#moderateurs'); if (repli && !repli.open) repli.open = true;
   const st = $('[data-mod-statut]'); if (st) st.textContent = '';
   try { const { profil } = await conf({ action: 'annonce_moderateur_etat', ref: Number(ref) }); dessinerModFiche(profil); $('[data-mod-fiche]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   catch (err) { const box = $('[data-mod-fiche]'); if (box) box.innerHTML = ''; if (st) st.textContent = err.texte || 'Aucun profil avec ce numéro.'; }
@@ -518,14 +519,26 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-mo
 async function chargerModerateurs() {
   const box = $('[data-mod-liste]');
   if (!box) return;
+  const nombre = $('[data-mod-nombre]'), noms = $('[data-mod-noms]');
   try {
     const { moderateurs = [] } = await conf({ action: 'annonce_moderateurs' });
-    const lignes = [
-      ...moderateurs.map((p) => `<tr><td>${p.prenom ? `<b>${esc(p.prenom)}</b>` : '<span class="aide">sans prénom</span>'}</td><td><a class="fiche-ref" href="#profil-${esc(p.num)}">n° ${esc(p.num)}</a></td><td>${esc(p.ville || '')}</td><td>${p.formule ? esc(p.formule === 'prestige' ? 'Prestige' : 'Passion') : '<span class="aide">aucune</span>'}</td><td><button type="button" data-mod-ouvrir="${esc(p.num)}">Modifier</button></td></tr>`),
-    ];
-    box.innerHTML = lignes.join('') || '<tr><td colspan="5">Aucun modérateur pour l’instant.</td></tr>';
-  } catch { box.innerHTML = '<tr><td colspan="5">La liste ne s’affiche pas pour le moment.</td></tr>'; }
+    // Une amie sans profil (invitée par son pseudo) : son pseudo, et pas de « Modifier » (rien à ouvrir par numéro).
+    const nom = (p) => (p.prenom ? `<b>${esc(p.prenom)}</b>` : p.pseudo ? `<b>@${esc(p.pseudo)}</b>` : '<span class="aide">sans prénom</span>');
+    box.innerHTML = moderateurs.map((p) => `<tr><td>${nom(p)}</td><td>${p.num ? `<a class="fiche-ref" href="#profil-${esc(p.num)}">n° ${esc(p.num)}</a>` : '<span class="aide">sans profil</span>'}</td><td>${esc(p.ville || '')}</td><td>${p.formule ? esc(NOMS_F[p.formule] || p.formule) : '<span class="aide">aucune</span>'}</td><td>${p.num ? `<button type="button" data-mod-ouvrir="${esc(p.num)}">Modifier</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Aucun ami pour l’instant.</td></tr>';
+    if (nombre) nombre.textContent = String(moderateurs.length);
+    if (noms) noms.textContent = moderateurs.map((p) => p.prenom || (p.pseudo ? `@${p.pseudo}` : `n° ${p.num || '?'}`)).join(', ');
+  } catch {
+    box.innerHTML = '<tr><td colspan="5">La liste ne s’affiche pas pour le moment.</td></tr>';
+    if (nombre) nombre.textContent = ''; if (noms) noms.textContent = 'liste indisponible pour le moment';
+  }
 }
+// Choisir une formule offerte fait d'elle une amie ; « Non » retire la formule (règle du 1er déc. 2026 : Ami = formule offerte).
+document.addEventListener('change', (e) => {
+  const f = e.target.closest?.('[data-mod-definir]');
+  if (!f || e.target.type !== 'radio') return;
+  if (e.target.name === 'formule' && e.target.value) f.querySelector('input[name=moderateur][value=oui]').checked = true;
+  if (e.target.name === 'moderateur' && e.target.value === 'non') f.querySelector('input[name=formule][value=""]').checked = true;
+});
 async function chargerBeta() {
   const box = $('[data-beta-liste]');
   if (!box) return;
@@ -1586,7 +1599,8 @@ async function demarrer() {
   if (!admin) return;
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  ouvrir(tab === 'moderateurs' ? 'application' : ['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
 }

@@ -111,7 +111,9 @@ test('tableau des modérateurs : prénom, numéro court, formule ; Lamia change 
   db.formules_offertes.push({ email: 'tik@x.fr', formule: 'passion', raison: 'moderateur', ref: null });
   db.moderateur_invitations.push({ email: 'tik@x.fr', pseudo: 'tiktokeuse', statut: 'accepte' });
   const r = await lire(await actionModeration('annonce_moderateurs', {}, c));
-  assert.deepEqual(r.moderateurs.map((m) => [m.ref, m.num, m.prenom, m.compte, m.formule]), [[10, 10, 'Ana', true, 'passion'], [100001, 12, 'Bo', true, 'passion']]);
+  // Le badge sans compte (100002) reste dehors ; l'amie invitée par son pseudo, avec sa formule, apparaît (2 déc. 2026), sans son adresse.
+  assert.deepEqual(r.moderateurs.map((m) => [m.ref, m.num, m.prenom, m.compte, m.formule]), [[10, 10, 'Ana', true, 'passion'], [100001, 12, 'Bo', true, 'passion'], [null, null, '', true, 'passion']]);
+  assert.equal(r.moderateurs[2].pseudo, 'tiktokeuse');
   assert.equal(r.sansAnnonce, undefined);
   assert.ok(!JSON.stringify(r.moderateurs).includes('@'));
 
@@ -140,9 +142,31 @@ test('un profil par son numéro : où il en est, puis modérateur oui / non et f
   assert.deepEqual([r.profil.moderateur, r.profil.formule_offerte, r.profil.offerte_par], [true, 'prestige', 'moderateur']);
   assert.ok(db.annonces[0].moderateur_at);
   r = await lire(await actionModeration('annonce_moderateur_definir', { ref: 10, moderateur: false, formule: 'passion' }, c));
-  assert.deepEqual([r.profil.moderateur, r.profil.formule_offerte, r.profil.offerte_par], [false, 'passion', 'lamia']);
+  // Sans badge mais avec une formule offerte : Ami quand même (règle du 1er déc. 2026), comme dans « Mes amis ».
+  assert.deepEqual([r.profil.moderateur, r.profil.formule_offerte, r.profil.offerte_par], [true, 'passion', 'lamia']);
   assert.equal(db.formules_offertes.filter((o) => o.email === 'ana@x.fr').length, 1);
   r = await lire(await actionModeration('annonce_moderateur_definir', { ref: 10, moderateur: false, formule: '' }, c));
   assert.deepEqual([r.profil.moderateur, r.profil.formule_offerte], [false, '']);
   assert.equal((await actionModeration('annonce_moderateur_definir', { ref: 10, moderateur: true, formule: 'or' }, c)).status, 400);
+});
+
+test('« Mes amis » : toutes les formules offertes, y compris en live, retrouvées par numéro ou par compte (2 déc. 2026)', async () => {
+  const { db, c } = ctx({ admin: true });
+  db.annonces = [
+    { ref: 10, prenom: 'Warda', ville: 'Tizi Ouzou', email: 'warda@x.fr', user_id: 'u-w', moderateur_at: '2026-11-15' },
+    { ref: 20, prenom: 'Rilesse', ville: 'Paris', email: 'rilesse@x.fr', user_id: 'u-r' },
+    { ref: 30, prenom: 'Hanane', ville: 'Alger', email: 'hanane@x.fr', user_id: 'u-h' },
+    { ref: 40, prenom: 'Nadia', ville: 'Lyon', email: 'nadia@x.fr', user_id: 'u-n' },
+  ];
+  db.profils_outil = [{ ref: 100007, ville: 'Bejaia', user_id: 'u-h' }];
+  db.formules_offertes = [
+    { email: 'warda@x.fr', formule: 'passion', raison: 'moderateur', ref: 10 },
+    { email: 'rilesse@x.fr', formule: 'prestige', raison: 'lamia', ref: 20 },
+    { email: 'hanane@x.fr', formule: 'passion', raison: 'lamia', ref: 100007 },
+    { email: 'nadia@x.fr', formule: 'passion', raison: 'lamia', ref: null },
+    { email: 'sans@x.fr', formule: 'passion', raison: 'lamia', ref: null },
+  ];
+  const r = await lire(await actionModeration('annonce_moderateurs', {}, c));
+  assert.deepEqual(r.moderateurs.map((m) => [m.prenom, m.num, m.formule]), [['Hanane', 30, 'passion'], ['Nadia', 40, 'passion'], ['Rilesse', 20, 'prestige'], ['Warda', 10, 'passion'], ['', null, 'passion']]);
+  assert.ok(!JSON.stringify(r.moderateurs).includes('@'));
 });
