@@ -77,14 +77,30 @@ function afficher(d) {
   // Arrivée depuis « Modifier mon annonce » : le formulaire s'ouvre directement.
   if (location.hash === '#modifier') zone.querySelector('[data-modifier]')?.click();
 }
+// L'en-tête de la page (« Ta fiche est prête ») suit l'état réel de la fiche.
+function entete(titre, texte) {
+  const h = document.querySelector('.po-hero h1'), p = document.querySelector('.po-hero .po-lead');
+  if (h) h.textContent = titre;
+  if (p) p.textContent = texte;
+}
 function afficherFiche(d) {
   const f = d.fiche;
+  // Fiche supprimée avec son contenu (2 déc. 2026) : elle ne peut plus être confirmée. On le dit, sans montrer de texte effacé,
+  // et on donne un chemin : créer son profil soi-même, ou écrire à Lamia.
+  if (d.supprimee) {
+    const le = d.supprimee_le ? new Date(d.supprimee_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : '';
+    entete('Cette fiche n’existe plus', `La fiche n° ${f?.ref || ''} a été supprimée${le ? ` le ${le}` : ''}. Elle ne peut plus être confirmée.`);
+    zone.innerHTML = `<div class="confirmer-etat"><p><strong>Tu veux rejoindre les rencontres de Lamia ?</strong> Crée ton profil : c’est gratuit et ça prend une minute. Il reste anonyme : ni prénom, ni TikTok, ni numéro, ni photo dans les profils.</p>
+      <p class="confirmer-actions"><a class="po-btn" href="/rencontres/#confier">Créer mon profil</a><a class="po-btn-verre" href="/confidences/">Écrire à Lamia</a></p></div>`;
+    return;
+  }
   if (d.efface) {
     zone.innerHTML = `<div class="confirmer-etat"><p><strong>C’est noté.</strong> Ta fiche est retirée du site et Lamia est prévenue de ta demande d’effacement.</p><p>Merci de ta confiance, et belle route à toi.</p></div>`;
     return;
   }
   if (d.retire) {
-    zone.innerHTML = `${fiche(f)}<div class="confirmer-etat"><p><strong>Ta fiche n’apparaît plus sur le site.</strong> C’est noté, et Lamia est prévenue. Si tu changes d’avis, écris-lui.</p><p><a class="po-btn-verre" href="/confidences/">Écrire à Lamia</a></p></div>`;
+    entete('Ta fiche n’apparaît plus', 'Elle a été retirée du site et ne peut plus être confirmée telle quelle.');
+    zone.innerHTML = `${fiche(f)}<div class="confirmer-etat"><p><strong>Ta fiche n’apparaît plus sur le site.</strong> C’est noté, et Lamia est prévenue. Si tu changes d’avis, écris-lui, ou crée ton profil toi-même.</p><p class="confirmer-actions"><a class="po-btn-verre" href="/confidences/">Écrire à Lamia</a><a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil</a></p></div>`;
     return;
   }
   if (d.confirme) {
