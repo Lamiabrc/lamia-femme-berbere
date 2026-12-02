@@ -1640,7 +1640,9 @@ function peindreActivite(d) {
   ];
   // Chaque carré est cliquable : il ouvre la liste qui va avec (1er déc. 2026).
   const cibles = { 'Mises en relation en cours': 'rel', 'Propositions envoyées': 'prop:', '…en attente de réponse': 'prop:attente', 'Les deux ont dit oui': 'prop:les deux ont dit oui', 'Refusées': 'prop:refusé', 'Demandes (swipe) en attente': 'demandes', 'Personnes joignables': 'comptes', 'Profils validés': 'comptes', 'À vérifier': 'annonces', 'Profils pas finis': 'comptes' };
-  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span></button>`).join('');
+  // Une précision sous certains chiffres (2 déc. 2026) : ce que le nombre compte vraiment.
+  const notes = { 'Numéros échangés': 'depuis le début', 'Personnes joignables': 'comptes, sans doublon', 'Demandes (swipe) en attente': c.demandes_sans_suite ? `les deux profils en ligne · ${c.demandes_sans_suite} sans suite possible` : 'les deux profils en ligne' };
+  $('[data-pilote-chiffres]').innerHTML = tuiles.map(([t, v]) => `<button type="button" class="tdb-chiffre tdb-chiffre-clic" data-chiffre-aller="${escA(cibles[t] || '')}"><b>${v ?? 0}</b><span>${escA(t)}</span>${notes[t] ? `<small>${escA(notes[t])}</small>` : ''}</button>`).join('');
   const r = d.reglages || {};
   const f = $('[data-pilote-reglages]');
   f.actif.checked = r.actif !== false; f.parPersonne.value = r.parPersonne ?? 3; f.scoreMin.value = r.scoreMin ?? 55;
@@ -1666,7 +1668,7 @@ function peindreStatut(s) {
 }
 async function chargerActivite(corps = { op: 'etat' }) {
   $('[data-pilote-statut]').textContent = 'Chargement…';
-  try { const d = await conf({ action: 'annonce_pilote', ...corps }); peindreActivite(d); if (d.lance) $('[data-pilote-statut]').textContent += ` ➜ Envoi fait : ${d.lance.propositions || 0} proposition(s), ${d.lance.relations?.length || 0} mise(s) en relation.`; }
+  try { const d = await conf({ action: 'annonce_pilote', ...corps }); peindreActivite(d); if (d.retiree) $('[data-pilote-statut]').textContent += ' ➜ Proposition retirée : elle ne sera plus proposée.'; if (d.lance) $('[data-pilote-statut]').textContent += ` ➜ Envoi fait : ${d.lance.propositions || 0} proposition(s), ${d.lance.relations?.length || 0} mise(s) en relation.`; }
   catch (err) { $('[data-pilote-statut]').textContent = err.texte || 'L’activité ne se charge pas. Réessaie dans un instant.'; }
 }
 // Le numéro affiché dans « Où en est… », pour le rafraîchir après une action.
@@ -1702,7 +1704,7 @@ $('[data-pilote-lancer]')?.addEventListener('click', (e) => { e.target.disabled 
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-dematcher]'), p = e.target.closest('[data-retirer-prop]');
   if (d && confirm('Annuler ce match ? La discussion se ferme, leurs autres choix reviennent, et ce match ne sera pas compté.')) chargerActivite({ op: 'dematcher', id: d.dataset.dematcher, ...refStatut() });
-  if (p) chargerActivite({ op: 'retirer_proposition', id: p.dataset.retirerProp });
+  if (p && confirm('Retirer cette proposition ? Elle disparaît pour les deux personnes et ne leur sera plus proposée.')) chargerActivite({ op: 'retirer_proposition', id: p.dataset.retirerProp });
   const fo = e.target.closest('[data-forcer]');
   if (fo && confirm('Les mettre en relation maintenant ? Les deux sont prévenus et la discussion s’ouvre. Cela passe avant la limite de leur formule.')) chargerActivite({ op: 'forcer', id: fo.dataset.forcer, ...refStatut() });
 });
