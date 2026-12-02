@@ -80,3 +80,10 @@ body:has(.inscription-courte,.inscription-resultat) .tayri-reperes { display:non
 .inscription-courte .annonce-apercu img { height:72px; width:72px; object-fit:cover; }
 .inscription-resultat .annonce-merci { background:#fff; border:1px solid #d8e1ef; border-radius:22px; max-width:620px; padding:24px; margin:auto; color:#23304b; }
 .annonce-accepte label:has(select) { display:grid; align-items:start; gap:8px; }
+
+/* En-tête violet (2 déc. 2026, Lamia : « le contraste n'est pas parfait ») : le bouton Menu gardait un fond crème
+   et le survol des liens un fond rose pâle, sous un texte forcé en blanc. Fond blanc translucide : le texte blanc se lit. */
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu > summary { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .5); }
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu > summary:hover,
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu[open] > summary { background: rgba(255, 255, 255, .24); }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a:hover:not([aria-current='page']) { background: rgba(255, 255, 255, .16); }

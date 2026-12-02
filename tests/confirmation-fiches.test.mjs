@@ -152,3 +152,16 @@ test('liste publique : un profil du site est servi avec ses critères recherché
   assert.ok(a, 'le profil du site est dans la liste');
   assert.equal(a.cherche.religion, 'Islam');
 });
+
+test('fiche supprimée avec son contenu : la page le dit, sans les textes effacés, et la confirmation reste impossible (2 déc. 2026)', async () => {
+  const { ctx, jeton, fiches } = monde();
+  Object.assign(fiches[0], { retire_at: '2026-10-31T10:00:00Z', effacement_fait_at: '2026-10-31T10:05:00Z', visible: false, profil: 'Fiche supprimée de l’outil de Lamia.', recherche: 'Fiche supprimée de l’outil de Lamia.' });
+  const d = await (await handleAnnonces('annonce_fiche_outil', { n: '5020', t: jeton }, ctx)).json();
+  assert.equal(d.supprimee, true);
+  assert.equal(d.supprimee_le, '2026-10-31T10:05:00Z');
+  assert.deepEqual(d.fiche, { ref: 5020, genre: 'femme' });
+  assert.ok(!JSON.stringify(d).includes('Fiche supprimée'), 'les textes effacés ne sont pas renvoyés');
+  const c = await (await handleAnnonces('annonce_confirmer_outil', { n: '5020', t: jeton }, ctx)).json();
+  assert.equal(c.confirme, false);
+  assert.equal(fiches[0].confirme_at, null);
+});
