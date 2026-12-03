@@ -104,6 +104,10 @@ export function accueilTayri() {
       </article>
     </div>
     <div class="tayri-accueil-liens"><a href="/mon-espace/">J’ai déjà un compte</a><a href="/application/">Découvrir TAYRI</a></div>
+    <section class="tayri-accueil-boutique tayri-accueil-agence" aria-labelledby="tayri-agence-titre">
+      <div><h2 id="tayri-agence-titre">L’agence matrimoniale de Lamia</h2><p>Tu ne swipes plus : Lamia cherche pour toi, vérifie chaque profil et t’accompagne jusqu’au mariage.</p></div>
+      <a class="tayri-action tayri-action-secondaire" href="/agence-matrimoniale/">Découvrir l’agence</a>
+    </section>
     <section class="tayri-accueil-boutique" aria-labelledby="tayri-boutique-titre">
       <div><h2 id="tayri-boutique-titre">La boutique de Lamia</h2><p>Bijoux kabyles, livres et trouvailles.</p></div>
       <a class="tayri-action tayri-action-secondaire" href="/boutique/">Toute la boutique</a>

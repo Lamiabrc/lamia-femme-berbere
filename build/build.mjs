@@ -360,6 +360,7 @@ const RUBRIQUES = `<nav class="lfb-rubriques" aria-label="Tout ce que Lamia prop
   <a href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur"/></svg><strong>Matchs</strong></a>
   <a href="/abonnement/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg><strong>Mon offre</strong><small>Tous les tarifs</small></a>
   <a href="/abonnement/#unites"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg><strong>Coaching</strong></a>
+  <a href="/agence-matrimoniale/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg><strong>Agence matrimoniale</strong><small>Lamia cherche pour toi</small></a>
   <a href="/speed-dating/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#theater"/></svg><strong>Speed dating</strong></a>
   <a href="/boutique/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gem"/></svg><strong>Boutique</strong></a>
   <a href="/salon/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg><strong>Live</strong></a>
