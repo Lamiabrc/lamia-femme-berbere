@@ -40,6 +40,8 @@ export async function GET(request) {
     await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'salon_cron' }) }), { cron: true }).catch(() => null);
     // Mois sans soirée speed dating : compensation des abonnés (du 1er au 5 du mois, une seule fois).
     await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compensation_soirees_cron' }) }), { cron: true }).catch(() => null);
+    // Agence matrimoniale : paiements ouverts au 15e jour (email à la personne), contrats arrivés à leur fin.
+    await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'agence_cron' }) }), { cron: true }).catch(() => null);
     // Les testeurs ajoutés à la liste Google Play reçoivent le lien du test dans leur conversation avec Lamia.
     await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'testeurs_play_cron' }) }), { cron: true }).catch(() => null);
     return json({ ok: true, ...nouveautes, rappels: r ? (await r.json().catch(() => ({}))).rappels ?? null : null });

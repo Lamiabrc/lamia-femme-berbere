@@ -18,6 +18,7 @@ import { pageAnglaise, pageFrancaise, produitAnglais, enPath, FR_ONLY, STRINGS, 
 import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLangues } from './langues.mjs';
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
+import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS } from '../content/agence.mjs';
 
 // « Comment ça marche » : trois boutons qui s'ouvrent (Lamia, 15 nov. 2026) : le swipe, les formules en tableau, ce que voit ton match.
 function guideTroisBoutons() {
@@ -1790,6 +1791,8 @@ page(
   ${tableauFormules()}
   <h2 class="annonces-titre" id="unites">Sans abonnement, à l’unité</h2>
   <div class="abo-unites">${UNITES.filter((u) => !u.horsVente).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}">${FONDS_COACHING[u.id] ? `<img class="abo-coaching-img" src="/images/coaching/${FONDS_COACHING[u.id][0]}.webp" alt="${esc(FONDS_COACHING[u.id][1])}" width="720" height="720" loading="lazy">` : ''}<h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
+  <h2 class="annonces-titre" id="agence">Être accompagné·e jusqu’au mariage</h2>
+  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne à chaque rencontre. Contrat clair, sans renouvellement automatique, rien à payer pendant ${RETRACTATION_JOURS} jours.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
   <form class="abo-form annonce-form" data-abo-form hidden>
     <h2 data-abo-titre>Ta formule</h2>
     <p class="annonce-aide" data-abo-resume></p>
@@ -2141,6 +2144,90 @@ page(
   })
 );
 
+// L'agence matrimoniale de Lamia (3 déc. 2026) : même habillage que la page des formules.
+const carteAgence = (f) => `<article class="abo-carte${f.id === 'engagement' ? ' is-vedette' : ''}" id="agence-${f.id}">
+  ${f.id === 'engagement' ? '<p class="abo-ruban">Conseillé par Lamia</p>' : ''}<h3>${esc(f.nom)}</h3>
+  <p class="abo-prix">${eurosAgence(f.prix)}<small> · ${f.mois} mois</small></p>
+  <ul>${f.inclus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  <button type="button" class="po-btn" data-agence-choisir="${f.id}">Prendre rendez-vous</button>
+</article>`;
+page(
+  '/agence-matrimoniale/',
+  layout({
+    title: 'Agence matrimoniale kabyle · Lamia, marieuse',
+    description: `L’agence matrimoniale de Lamia pour la diaspora kabyle : présentations choisies à la main, profils vérifiés, coaching. Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rendez-vous découverte offert.`,
+    path: '/agence-matrimoniale/',
+    room: roomBySlug.patio,
+    scripts: ['/assets/agence.js'],
+    body: `<div class="po-app">
+<section class="po-hero abo-hero" aria-labelledby="agence-titre">
+  <div class="po-fond" aria-hidden="true"></div>
+  <div class="po-hero-grid">
+    <div class="po-hero-texte">
+      <p class="po-eyebrow">Par Lamia, marieuse kabyle</p>
+      <h1 id="agence-titre">L’agence matrimoniale de Lamia</h1>
+      <p class="po-sub">Tu ne swipes plus : c’est Lamia qui cherche pour toi.</p>
+      <p class="po-lead">Elle t’écoute, choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne jusqu’à la rencontre des familles. En France, en Algérie, au Canada, partout où vit la diaspora.</p>
+    </div>
+    <figure class="po-lamia"><img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure>
+  </div>
+</section>
+<section class="po-corps abo-corps">
+  <div class="abo-grille">${FORMULES_AGENCE.map(carteAgence).join('')}</div>
+  <p class="annonce-aide">Paiement en une fois ou en 3 fois sans frais. Aucun renouvellement automatique.</p>
+  <form class="abo-form annonce-form" data-agence-form hidden>
+    <h2>Ton rendez-vous découverte, offert</h2>
+    <p class="annonce-aide">20 minutes en visio avec Lamia, sans engagement. Elle te recontacte pour fixer l’heure.</p>
+    <div class="annonce-grille">
+      <label>Ton prénom<input name="prenom" autocomplete="given-name" required minlength="2"></label>
+      <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Ton téléphone ou WhatsApp <small>(facultatif)</small><input name="telephone" type="tel" autocomplete="tel"></label>
+      <label>La formule qui t’intéresse<select name="formule">${FORMULES_AGENCE.map((f) => `<option value="${f.id}">${esc(f.nom)} · ${eurosAgence(f.prix)}</option>`).join('')}</select></label>
+    </div>
+    <label>En quelques mots, qui es-tu et qui cherches-tu ? <small>(facultatif)</small><textarea name="message" rows="4" maxlength="1500"></textarea></label>
+    <label class="annonce-case"><input type="checkbox" name="majeur" required> <span>J’ai 18 ans ou plus et je cherche une union sérieuse et durable.</span></label>
+    <input name="website" tabindex="-1" autocomplete="off" hidden>
+    <p class="po-actions"><button class="po-btn" type="submit">Demander mon rendez-vous</button><button class="po-btn-verre" type="button" data-agence-annuler>Annuler</button></p>
+    <p class="form-status" role="status" data-agence-statut></p>
+  </form>
+  <div class="patio-etapes">
+    <h2>Comment ça se passe</h2>
+    <ol>
+      <li><strong>Le rendez-vous découverte</strong><span>Une visio offerte avec Lamia, pour parler de toi, de ta famille et de la personne que tu cherches.</span></li>
+      <li><strong>Ton contrat, en ligne</strong><span>Lamia t’envoie un contrat écrit et clair : la formule, la durée, le prix. Tu le lis tranquillement et tu le signes depuis ton téléphone.</span></li>
+      <li><strong>${RETRACTATION_JOURS} jours pour changer d’avis</strong><span>Sans rien payer et sans te justifier : un bouton suffit. Le paiement ne s’ouvre que le ${RETRACTATION_JOURS + 1}e jour.</span></li>
+      <li><strong>Les présentations</strong><span>Lamia te présente des personnes vérifiées, compatibles avec toi, et fait le point avec toi après chaque rencontre.</span></li>
+    </ol>
+  </div>
+  <div class="patio-etapes">
+    <h2>Questions fréquentes</h2>
+    <ol>
+      <li><strong>Quelle différence avec l’appli TAYRI ?</strong><span>Dans l’appli, tu choisis toi-même en swipant. À l’agence, Lamia cherche pour toi, y compris parmi des personnes qui ne sont pas sur l’appli.</span></li>
+      <li><strong>Mes photos et mes informations sont-elles publiées ?</strong><span>Jamais. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord.</span></li>
+      <li><strong>Le contrat se renouvelle-t-il tout seul ?</strong><span>Non, jamais. Il dure ${FORMULES_AGENCE[0].mois} ou ${FORMULES_AGENCE[1].mois} mois au plus. Pour continuer, il faut un nouveau contrat signé.</span></li>
+      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage à tout mettre en œuvre : profils vérifiés, présentations choisies à la main, un vrai suivi.</span></li>
+    </ol>
+  </div>
+</section></div>`,
+  })
+);
+page(
+  '/agence-matrimoniale/contrat/',
+  layout({
+    title: 'Ton contrat · Agence matrimoniale de Lamia',
+    description: 'Ton contrat avec l’agence matrimoniale de Lamia : lecture, signature, rétractation et paiement.',
+    path: '/agence-matrimoniale/contrat/',
+    room: roomBySlug.patio,
+    noindex: true,
+    scripts: ['/assets/agence.js'],
+    body: `<div class="po-app"><section class="po-hero"><div class="po-fond" aria-hidden="true"></div>
+  <p class="po-eyebrow">L’agence matrimoniale de Lamia</p><h1>Ton contrat</h1>
+  <p class="po-lead">Lis-le tranquillement. Rien n’est à payer pendant ${RETRACTATION_JOURS} jours après ta signature.</p>
+</section>
+<section class="confirmer-app" data-agence-contrat><p class="annonce-vide">Ton contrat arrive…</p></section></div>`,
+  })
+);
+
 // L'univers des couples, page publique pour Google et les réseaux (Lamia, 16 nov. 2026 : « proposer TAYRI comme un lieu de couple aussi virtuel »).
 {
   const U = (id, w = 900, h) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=70`;
@@ -2328,7 +2415,7 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
-for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'visio-invite.js', 'maison.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));
@@ -2349,7 +2436,7 @@ for (const langue of Object.keys(LANGUES)) {
 }
 await writeFile(join(DIST, 'assets', 'i18n', 'en.json'), JSON.stringify({ strings: STRINGS, pages: [...PAGES_EN], motifs: [...MOTIFS_APPLI.motifs, ...MOTIFS_EN.motifs], noms: MOTIFS_EN.noms, membre: MOTIFS_APPLI.membre, segments: MOTIFS_APPLI.segments }));
 
-const indexable = pages.filter((p) => !p.path.startsWith('/kab/') && !/^\/ar\/(mon-espace|abonnement\/merci|hors-ligne|speed-dating\/(merci|bal|salle|souhaits))/.test(p.path) && !soonRooms.some((r) => p.path.replace(/^\/en\//, '/') === r.path) && !p.path.endsWith('.html') && !p.path.startsWith('/en/produit/') && !['/produit/', '/mon-espace/', '/speed-dating/bal/', '/speed-dating/salle/', '/suppression-compte/', '/speed-dating/merci/', '/commande/merci/', '/abonnement/merci/', '/rencontres/swipe/', '/rencontres/confirmer/', '/rencontres/visio/', '/speed-dating/souhaits/', '/cgv/', '/mentions-legales/', '/confidentialite/', '/retours/', '/conditions-utilisation/', '/confidences-lamia/', '/hors-ligne/'].includes(p.path.replace(/^\/en\//, '/')));
+const indexable = pages.filter((p) => !p.path.startsWith('/kab/') && !/^\/ar\/(mon-espace|abonnement\/merci|hors-ligne|speed-dating\/(merci|bal|salle|souhaits))/.test(p.path) && !soonRooms.some((r) => p.path.replace(/^\/en\//, '/') === r.path) && !p.path.endsWith('.html') && !p.path.startsWith('/en/produit/') && !['/produit/', '/mon-espace/', '/speed-dating/bal/', '/speed-dating/salle/', '/suppression-compte/', '/speed-dating/merci/', '/commande/merci/', '/abonnement/merci/', '/rencontres/swipe/', '/rencontres/confirmer/', '/agence-matrimoniale/contrat/', '/rencontres/visio/', '/speed-dating/souhaits/', '/cgv/', '/mentions-legales/', '/confidentialite/', '/retours/', '/conditions-utilisation/', '/confidences-lamia/', '/hors-ligne/'].includes(p.path.replace(/^\/en\//, '/')));
 await writeFile(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexable.filter((p) => !p.path.startsWith('/produit/')).map((p) => `<url><loc>${SITE_URL}${p.path}</loc></url>`).join('')}${PRODUITS_INDEXES.map((p) => `<url><loc>${SITE_URL}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url><url><loc>${SITE_URL}/en${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>\n`

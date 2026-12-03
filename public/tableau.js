@@ -55,6 +55,7 @@ function ouvrir(tab) {
   if (tab === 'soirees') chargerSalons();
   if (tab === 'activite') chargerActivite();
   if (tab === 'coaching') chargerCoaching();
+  if (tab === 'agence') chargerAgence();
   if (tab === 'comptes' && !comptes) chargerComptes();
   if (tab === 'comptes') chargerFichesSansCompte();
   if (tab === 'fiches') fichesAdmin.ouvrir();
@@ -190,6 +191,7 @@ function peindreAFaireCarres(f) {
     [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
     [(f.fiches_a_modifier || 0) + (f.fiches_a_effacer || 0), 'fiche(s) à modifier ou effacer', 'action', 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
+    [f.agence || 0, `rendez-vous agence à fixer`, 'action', 'data-go="agence"'],
     [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
   ].filter(([n]) => n > 0);
   box.dataset.valider = JSON.stringify(aValider);
@@ -1599,7 +1601,7 @@ async function demarrer() {
   if (!admin) return;
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(tab === 'moderateurs' ? 'application' : ['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  ouvrir(tab === 'moderateurs' ? 'application' : ['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'agence', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
   if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
@@ -1867,4 +1869,65 @@ document.addEventListener('click', (e) => {
   const li = a.closest('li, [data-tdb-direct-boite]');
   li?.querySelector('.tdb-copie')?.remove();
   li?.insertAdjacentHTML('beforeend', '<p class="aide tdb-copie" role="status">Message copié : dans TikTok, touche Message, colle, envoie.</p>');
+});
+
+
+// ---------------------------------------------------------------- Agence matrimoniale (3 déc. 2026)
+// En haut, seulement ce qui attend Lamia (rendez-vous à fixer, contrat à envoyer) ; les accompagnements en cours dessous ; le reste replié.
+const FORMULES_AGENCE = { essentiel: 'Essentiel · 790 €', engagement: 'Engagement · 1 290 €', sur_mesure: 'Sur-mesure · 2 490 €' };
+const ERR_AGENCE = { adresse_requise: 'Remplis d’abord ton adresse postale (en bas) : elle est obligatoire sur le contrat.', deja_signe: 'Ce contrat est déjà signé.', pas_en_cours: 'Les présentations se comptent une fois le premier paiement reçu.' };
+const contact = (c) => [c.telephone, c.email].filter(Boolean).map(esc).join(' · ');
+function ligneAgence(c) {
+  const qui = `<span><strong>${esc(c.prenom)}</strong>${c.nom ? ` ${esc(c.nom)}` : ''} · ${esc(FORMULES_AGENCE[c.formule] || c.formule)}<br><small>${contact(c)}</small>${c.message ? `<br><small>« ${esc(c.message)} »</small>` : ''}</span>`;
+  const copier = c.lien ? `<button type="button" class="btn btn-line" data-agence-copier="${esc(c.lien)}">Copier le lien du contrat</button>` : '';
+  if (c.statut === 'decouverte' || c.statut === 'contrat_envoye') return `<li data-agence-id="${c.id}">${qui}<span class="tdb-relation-actions">
+    ${c.statut === 'contrat_envoye' ? `<small>Contrat envoyé le ${esc(date(c.contrat_envoye_at, { day: 'numeric', month: 'short' }))}, pas encore signé.</small>` : '<small>Rendez-vous découverte à fixer. Après la visio :</small>'}
+    <select data-agence-formule>${Object.entries(FORMULES_AGENCE).map(([k, v]) => `<option value="${k}"${k === c.formule ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <select data-agence-paiement><option value="1x"${c.paiement === '1x' ? ' selected' : ''}>En 1 fois</option><option value="3x"${c.paiement === '3x' ? ' selected' : ''}>En 3 fois</option></select>
+    <button type="button" class="btn btn-ink" data-agence-envoyer>${c.statut === 'contrat_envoye' ? 'Renvoyer le contrat' : 'Envoyer le contrat'}</button>${copier}
+    <button type="button" class="btn btn-line" data-agence-annuler>Annuler</button></span></li>`;
+  const e = c.etat || {};
+  const paiement = e.paiement ? (e.paiement.ouvert ? `paiement ${e.paiement.numero}/${e.paiement.sur} ouvert, en attente` : `paiement ${e.paiement.numero}/${e.paiement.sur} le ${esc(date(e.paiement.a_partir_du, { day: 'numeric', month: 'short' }))}`) : 'tout est payé';
+  const ou = c.statut === 'signe' ? `Signé le ${esc(date(c.signe_at, { day: 'numeric', month: 'short' }))} · ${e.peut_retracter ? `rétractation possible jusqu’au ${esc(date(e.fin_retractation, { day: 'numeric', month: 'short' }))}` : 'rétractation terminée'} · ${paiement}`
+    : c.statut === 'en_cours' ? `${c.presentations} présentation${c.presentations > 1 ? 's' : ''} · ${paiement} · fin le ${esc(date(c.fin_at, { day: 'numeric', month: 'short', year: 'numeric' }))}`
+    : { termine: 'Terminé', retracte: `Rétracté·e le ${esc(date(c.retracte_at, { day: 'numeric', month: 'short' }))}`, annule: 'Annulé' }[c.statut] || c.statut;
+  return `<li data-agence-id="${c.id}">${qui}<span class="tdb-relation-actions"><small>${ou}</small>${c.statut === 'en_cours' ? '<button type="button" class="btn btn-ink" data-agence-presentation>+1 présentation faite</button>' : ''}${['signe', 'en_cours'].includes(c.statut) ? copier : ''}</span></li>`;
+}
+async function chargerAgence() {
+  const st = $('[data-agence-statut]');
+  try {
+    const d = await conf({ action: 'agence_admin_liste' });
+    const l = d.contrats || [];
+    const afaire = l.filter((c) => ['decouverte', 'contrat_envoye'].includes(c.statut)), cours = l.filter((c) => ['signe', 'en_cours'].includes(c.statut)), fini = l.filter((c) => ['termine', 'retracte', 'annule'].includes(c.statut));
+    $('[data-agence-afaire]').innerHTML = afaire.map(ligneAgence).join('') || '<li>Rien en attente ✓</li>';
+    $('[data-agence-cours]').innerHTML = cours.map(ligneAgence).join('') || '<li>Aucun accompagnement en cours.</li>';
+    $('[data-agence-fini]').innerHTML = fini.map(ligneAgence).join('') || '<li>Rien pour l’instant.</li>';
+    $('[data-agence-archives]').hidden = !fini.length;
+    const f = $('[data-agence-adresse]'); f.adresse.value = d.adresse || '';
+    $('[data-agence-adresse-bloc]').open = !d.adresse;
+    st.textContent = '';
+  } catch (e) { st.textContent = ERR_AGENCE[e.code] || 'L’agence ne s’affiche pas pour le moment.'; }
+}
+$('[data-agence-adresse]')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await conf({ action: 'agence_admin_adresse', adresse: e.target.adresse.value }); $('[data-agence-statut]').textContent = 'Adresse enregistrée ✓'; chargerAgence(); }
+  catch { $('[data-agence-statut]').textContent = 'L’adresse n’a pas été enregistrée. Réessaie.'; }
+});
+document.addEventListener('click', async (e) => {
+  const cp = e.target.closest('[data-agence-copier]');
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.agenceCopier); cp.textContent = '✓ Lien copié'; } catch { prompt('Copie ce lien :', cp.dataset.agenceCopier); } return; }
+  const b = e.target.closest('[data-agence-envoyer],[data-agence-annuler],[data-agence-presentation]');
+  if (!b) return;
+  const li = b.closest('[data-agence-id]'), id = li.dataset.agenceId, st = $('[data-agence-statut]');
+  let corps;
+  if (b.hasAttribute('data-agence-envoyer')) corps = { action: 'agence_admin_envoyer', id, formule: li.querySelector('[data-agence-formule]').value, paiement: li.querySelector('[data-agence-paiement]').value };
+  else if (b.hasAttribute('data-agence-annuler')) { if (!confirm('Annuler cette demande ? Elle passera dans les archives.')) return; corps = { action: 'agence_admin_maj', id, statut: 'annule' }; }
+  else corps = { action: 'agence_admin_maj', id, presentation: true };
+  b.disabled = true;
+  try {
+    const r = await conf(corps);
+    st.textContent = corps.action === 'agence_admin_envoyer' ? 'Contrat envoyé par email ✓ Tu peux aussi copier son lien pour l’envoyer en message.' : '';
+    await chargerAgence();
+    if (r.lien) $(`[data-agence-id="${id}"] [data-agence-copier]`)?.focus();
+  } catch (err) { st.textContent = ERR_AGENCE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; b.disabled = false; }
 });

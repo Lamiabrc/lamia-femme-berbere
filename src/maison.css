@@ -5049,3 +5049,8 @@ body.tayri-homme .tayri-celib :is(.swipe-compteur, .swipe-aide, .swipe-adresse, 
   .is-lettre .lettre-papier { padding: 8px 10px; }
   .is-lettre .lettre-papier textarea { min-height: 92px; }
 }
+
+/* Agence matrimoniale : le contrat se lit replié sous l'étape en cours, comme une fiche. */
+.agence-details { margin: 18px 0; }
+.agence-details > summary { cursor: pointer; color: #E9DFFA; font-weight: 600; padding: 8px 0; }
+.agence-contrat p { font-size: 15px; }

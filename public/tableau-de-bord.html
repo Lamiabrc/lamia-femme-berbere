@@ -31,6 +31,7 @@
       <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs à suivre</button>
       <button type="button" data-tab="application"><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Application <span class="tdb-pastille" data-journal-pastille hidden></span></button>
       <button type="button" data-tab="coaching"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Coaching</button>
+      <button type="button" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Agence matrimoniale</button>
       <button type="button" data-tab="ventes">Ventes</button>
       <button type="button" data-tab="produits">Produits</button>
       <button type="button" data-tab="soirees">Soirées</button>
@@ -321,6 +322,25 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section data-panel="agence" hidden>
+    <div class="tdb-entete"><h1 class="tdb-titre">Agence matrimoniale</h1></div>
+    <p class="aide">Les personnes qui ont demandé un rendez-vous découverte, leurs contrats et leurs présentations. Le paiement s’ouvre tout seul le 15e jour après la signature, et la personne reçoit un email.</p>
+    <div class="tdb-carte">
+      <h2>À faire</h2>
+      <ul class="tdb-retraits" data-agence-afaire><li>Chargement…</li></ul>
+    </div>
+    <div class="tdb-carte">
+      <h2>Accompagnements en cours</h2>
+      <ul class="tdb-retraits" data-agence-cours><li>Chargement…</li></ul>
+    </div>
+    <details class="tdb-carte" data-agence-archives><summary><h2 style="display:inline">Terminés, rétractés, annulés</h2></summary><ul class="tdb-retraits" data-agence-fini></ul></details>
+    <details class="tdb-carte" data-agence-adresse-bloc><summary><h2 style="display:inline">Mon adresse sur les contrats</h2></summary>
+      <p class="aide">Obligatoire sur chaque contrat. Les contrats ne peuvent pas partir tant qu’elle n’est pas remplie.</p>
+      <form data-agence-adresse class="tdb-coaching-form"><label>Adresse postale<input name="adresse" required minlength="10" maxlength="300"></label><button class="btn btn-ink" type="submit">Enregistrer</button></form>
+    </details>
+    <p class="aide" role="status" data-agence-statut></p>
   </section>
 
   <section data-panel="ventes" hidden>

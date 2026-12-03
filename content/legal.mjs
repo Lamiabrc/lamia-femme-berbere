@@ -31,6 +31,7 @@ Données stockées par Supabase, centre de données de Paris (Union européenne)
 <li>le livre <em>Werdi, ouvre les yeux !</em> en version papier et en version numérique ;</li>
 <li>des places pour des soirées de rencontre en ligne (« soirées ») ;</li>
 <li>des abonnements et des achats à l’unité « Trouve ton âme sœur » (mises en relation, speed datings).</li>
+<li>l’accompagnement de l’agence matrimoniale de Lamia, régi par un contrat écrit signé en ligne (durée d’un an au plus, sans renouvellement automatique, 14 jours de rétractation, aucun paiement avant le 15e jour).</li>
 </ul>
 <h2>2. Prix</h2>
 <p>Les prix sont indiqués en euros. {{TVA}} Les frais de livraison sont indiqués avant la validation de la commande. Le prix des livres respecte la loi sur le prix unique du livre.</p>
