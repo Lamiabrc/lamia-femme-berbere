@@ -9,7 +9,7 @@ export function rendreModerationPhotos(a) {
   const active = ['avertissement','suspendu'].includes(m?.etat);
   // Photos déjà refusées : elles restent affichées « Refusée » après l'envoi (sinon tout repasse en vert).
   const refusees = new Set(active ? (m.photos || []).map((x) => Number(x.position)) : []);
-  return `<form class="photos-controle" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}">
+  return `<form class="photos-controle" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
     <h5>Photos du profil</h5><p>Fais glisser les photos : pour chacune, « Acceptée » ou « Refusée ». Le profil reste actif pendant que la personne remplace.</p>
     <div class="photos-glisseur" tabindex="0" aria-label="Photos privées du profil n° ${esc(a.ref)}">${photos.map((p) => `<fieldset class="photo-controle" data-photo-id="${esc(p.id)}">
       <legend>Photo ${esc(p.position)}</legend><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Photo ${esc(p.position)} du profil n° ${esc(a.ref)}" loading="lazy"></a>
@@ -20,7 +20,7 @@ export function rendreModerationPhotos(a) {
     ${active ? `<div class="photos-avis"><strong>${m.etat === 'suspendu' ? 'Profil masqué (suspension partielle)' : 'Avertissement envoyé · aucune suspension'}</strong><p>${esc(m.commentaire)}</p><ul>${(m.photos || []).map((p) => `<li>Photo ${esc(p.position)} : ${esc(p.commentaire || 'à remplacer')}${p.retiree ? ' · retirée' : ''}</li>`).join('')}</ul><p>Le remplacement des photos signalées et la réception de deux photos lèvent automatiquement cette restriction.</p></div>` : ''}
     ${m?.etat === 'corrige' ? '<p class="photos-avis">Les photos signalées ont été remplacées. Tu peux les vérifier à nouveau.</p>' : ''}
     <p class="aide">Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.</p>
-    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? '<button class="btn btn-ink" type="submit" value="avertir">Envoyer</button>' : ''}
+    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${active || refusees.size ? 'Envoyer le refus' : (a.status === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos')}</button>` : ''}
     ${m?.etat === 'avertissement' ? '<button class="btn btn-line" type="submit" value="suspendre">Suspendre maintenant, sans attendre les 24 h</button>' : ''}${!a.photos_refusees_at && m?.etat !== 'avertissement' ? '<button class="btn btn-line" type="submit" value="immediat">Photo choquante : suspendre tout de suite</button>' : ''}</div>
     ${a.photos_refusees_at && !active ? '<p>Ancien refus de photos : le déblocage reste automatique après réception de nouvelles photos.</p>' : ''}
     <p role="status" data-photo-statut></p>
@@ -105,6 +105,12 @@ export function monterAjoutPhotos({ appel, apres, cle = '', racine = document })
 }
 function monterControlePhotos({ appel, apres, racine = document }) {
   const tentatives = new WeakMap();
+  racine.addEventListener('change', (e) => {
+    const f = e.target.closest('[data-photo-controle]'); if (!f || e.target.type !== 'radio') return;
+    const b = f.querySelector('[data-photo-envoyer]'); if (!b) return;
+    const refus = [...f.querySelectorAll('[data-photo-selection]')].some((x) => x.checked);
+    b.textContent = refus || f.dataset.actif === '1' ? 'Envoyer le refus' : (f.dataset.statutProfil === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos');
+  });
   racine.addEventListener('click', (e) => {
     const b = e.target.closest('[data-photo-direction]'); if (!b) return;
     const g = b.closest('form').querySelector('.photos-glisseur');
@@ -131,7 +137,20 @@ function monterControlePhotos({ appel, apres, racine = document }) {
       // Tout est accepté : c'est une validation (la carte « Photos à valider » disparaît).
       if (!refusees.length && e.submitter?.value === 'avertir' && f.dataset.actif !== '1') {
         f.dataset.occupe = '1'; f.querySelectorAll('button').forEach((x) => { x.disabled = true; }); st.textContent = 'Validation…';
-        try { await appel({ action: 'annonce_photos_valider', ref: Number(f.dataset.photoControle) }); st.textContent = '✓ Photos validées.'; await apres(Number(f.dataset.photoControle)); }
+        const ref = Number(f.dataset.photoControle);
+        try {
+          await appel({ action: 'annonce_photos_valider', ref });
+          // Profil encore en attente : il est publié dans la foulée (sinon il manque encore des infos, dites à Lamia).
+          if (f.dataset.statutProfil === 'a_verifier') {
+            try { await appel({ action: 'annonce_admin_valider', ref }); }
+            catch (err) {
+              // Le message reste affiché : on ne recharge pas la fiche tant que Lamia ne l'a pas lu.
+              st.textContent = err.code === 'manques' && err.manques?.length ? `✓ Photos validées. Pour publier le profil, il manque : ${err.manques.join(', ')}. Complète-les dans « Corriger ses informations ».` : '✓ Photos validées. Le profil n’a pas pu être publié : réessaie.';
+              return;
+            }
+          }
+          await apres(ref);
+        }
         catch { st.textContent = 'Pas validé. Réessaie.'; }
         finally { delete f.dataset.occupe; f.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
         return;
