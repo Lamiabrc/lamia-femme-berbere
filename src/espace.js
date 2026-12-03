@@ -812,7 +812,7 @@ function monAbonnement(etat, session) {
   box.innerHTML = a
     ? `<article class="espace-achat"><div><p class="event-date">Abonnement ${a.periode === 'an' ? 'annuel' : 'mensuel'}</p><h3>Formule ${esc(NOMS_FORMULES[a.formule] || a.formule)}</h3>
         <p>${esc(ETATS_ABO[a.statut] || a.statut)}${a.fin_periode ? ` · ${a.resiliation_prevue ? 'se termine le' : 'prochaine échéance le'} ${esc(date(a.fin_periode))}` : ''}</p>${unites ? `<p>À l’unité : ${esc(unites)}</p>` : ''}</div>
-        <div class="espace-achat-droite"><button class="btn btn-ink" type="button" data-gerer-abo>Gérer mon abonnement</button></div></article><p class="form-status" data-gerer-statut></p>`
+        <div class="espace-achat-droite"><button class="btn btn-ink" type="button" data-gerer-abo>${a.resiliation_prevue ? 'Gérer mon abonnement' : 'Me désabonner ou changer'}</button></div></article><p class="aide">${a.resiliation_prevue ? 'Ta résiliation est enregistrée : rien ne sera plus prélevé.' : 'Pour te désabonner : touche ce bouton, puis « Annuler l’abonnement » sur la page sécurisée de Stripe. Ta formule reste active jusqu’à la fin de la période déjà payée.'}</p><p class="form-status" data-gerer-statut></p>`
     : `<p>${unites ? `À l’unité : ${esc(unites)}. ` : ''}Formule Découverte (gratuite) : 1 match en cours à la fois. <a class="text-link" href="/abonnement/">Voir les formules</a></p>`;
   box.querySelector('[data-gerer-abo]')?.addEventListener('click', async (e) => {
     const st = box.querySelector('[data-gerer-statut]'); e.target.disabled = true; st.textContent = 'Ouverture…';
