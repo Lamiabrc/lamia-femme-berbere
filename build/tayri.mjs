@@ -105,7 +105,7 @@ export function accueilTayri() {
     </div>
     <div class="tayri-accueil-liens"><a href="/mon-espace/">J’ai déjà un compte</a><a href="/application/">Découvrir TAYRI</a></div>
     <section class="tayri-accueil-boutique tayri-accueil-agence" aria-labelledby="tayri-agence-titre">
-      <div><h2 id="tayri-agence-titre">L’agence matrimoniale de Lamia</h2><p>Tu ne swipes plus : Lamia cherche pour toi, vérifie chaque profil et t’accompagne jusqu’au mariage.</p></div>
+      <div><h2 id="tayri-agence-titre">L’agence matrimoniale de Lamia</h2><p><strong>Dans l’appli</strong>, tu choisis toi-même en swipant, dès 0 €. <strong>À l’agence</strong>, c’est Lamia qui choisit pour toi : elle cherche, y compris hors de l’appli, vérifie chaque personne et t’accompagne jusqu’aux familles. Dès 790 €, rendez-vous découverte offert.</p></div>
       <a class="tayri-action tayri-action-secondaire" href="/agence-matrimoniale/">Découvrir l’agence</a>
     </section>
     <section class="tayri-accueil-boutique" aria-labelledby="tayri-boutique-titre">
