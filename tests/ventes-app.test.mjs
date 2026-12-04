@@ -40,3 +40,13 @@ test('une mise en relation payée (8 €) est à faire, avec les deux numéros p
   assert.deepEqual(rel.map((u) => [u.a, u.b]), [['359', '8047']]); // celle déjà faite n'y est plus
   assert.ok(v.lignes.some((l) => l.service === 'Lamia vous met en relation' && l.montant === 800));
 });
+
+test('une vente se détaille : qui a payé, quel profil est demandé, où en est le service', async () => {
+  const achats = [{ id: 'a1', email: 'Said@ex.fr', nom: 'Said', type: 'match_lamia', quantite: 1, utilisees: 0, montant_centimes: 800, stripe_session_id: 'cs_1', cible: '148', demandeur_ref: '32', created_at: '2026-12-01T10:00:00Z' }];
+  const v = await ventesApp({ read: async (u) => (u.includes('achats_unite') ? achats : u.includes('annonces') ? [{ ref: 32, prenom: 'Said', email: 'said@ex.fr' }] : []), now: () => new Date('2026-12-04T12:00:00Z') });
+  const l = v.lignes.find((x) => x.id === 'a1');
+  assert.deepEqual(l.acheteur, { ref: 32, prenom: 'Said' });
+  assert.deepEqual(l.demande, { ref: 148, demandeur_ref: 32 });
+  assert.equal(l.etat, 'actif');
+  assert.equal(l.stripe, 'cs_1');
+});

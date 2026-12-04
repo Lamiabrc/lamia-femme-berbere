@@ -703,3 +703,14 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 @media (max-width: 640px) { .tdb-moderateurs .tdb-amis-noms { display: none; } }
 .tdb-chiffre small { font-size: 11px; line-height: 1.3; color: #8a8496; }
 .tdb-coeurs-attente { color: #a3263f; font-weight: 700; }
+
+/* Ventes : une ligne se déplie pour analyser la vente et agir dessus. */
+.vente-ligne { cursor: pointer; }
+.vente-ligne:hover, .vente-ligne.is-ouverte { background: #f3eefb; }
+.vente-detail-boite { padding: 6px 4px 10px; }
+.vente-detail-boite p { margin: 6px 0; }
+.vente-detail-boite .btn { margin: 4px 6px 4px 0; }
+.etat-pastel.is-bleu { background: #E3ECFA; color: #2B4675; }
+.etat-pastel.is-vert { background: #DDF1E4; color: #1F5F35; }
+.etat-pastel.is-gris { background: #EEEDF1; color: #555; }
+.etat-pastel.is-rouge { background: #F9E3E8; color: #7A2E40; }

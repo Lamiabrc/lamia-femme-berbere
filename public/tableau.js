@@ -658,7 +658,7 @@ function ventesAppli() {
   $('[data-app-formules]').innerHTML = a.formules.map((f) => `<tr><td>${esc(f.nom)}</td><td>${esc(f.abonnes)}</td><td>${money(f.par_mois)}</td></tr>`).join('');
   $('[data-app-services]').innerHTML = a.services.map((s) => `<tr><td>${esc(s.service)}</td><td>${esc(s.ventes)}</td><td>${money(s.mois)}</td><td>${money(s.montant)}</td></tr>`).join('') || '<tr><td colspan="4">Pas encore de vente.</td></tr>';
   const f = $('[data-app-filtre]').value;
-  $('[data-app-lignes]').innerHTML = a.lignes.filter((l) => !f || l.famille === f).map((l) => `<tr><td>${esc(date(l.date))}</td><td>${esc(l.service)}${l.detail ? `<br><small>${esc(l.detail)}</small>` : ''}${l.quantite > 1 ? ` × ${esc(l.quantite)}` : ''}</td><td>${esc(l.client)}</td><td>${money(l.montant)}</td></tr>`).join('') || '<tr><td colspan="4">Rien pour l’instant.</td></tr>';
+  $('[data-app-lignes]').innerHTML = a.lignes.filter((l) => !f || l.famille === f).map(ligneVente).join('') || '<tr><td colspan="4">Rien pour l’instant.</td></tr>';
   $('[data-app-livrer]').hidden = !a.a_livrer.length;
   $('[data-app-livrer-liste]').innerHTML = a.a_livrer.map(ligneALivrer).join('');
   // Les mises en relation payées s'affichent aussi en haut de « Aujourd'hui ».
@@ -1930,4 +1930,42 @@ document.addEventListener('click', async (e) => {
     await chargerAgence();
     if (r.lien) $(`[data-agence-id="${id}"] [data-agence-copier]`)?.focus();
   } catch (err) { st.textContent = ERR_AGENCE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; b.disabled = false; }
+});
+
+
+// ---------------------------------------------------------------- une vente, en détail (4 déc. 2026)
+// Une ligne = la vente ; on la touche pour voir qui a payé, ce qu'il demandait, sur quel profil, où en est le service, et agir.
+const ETAT_VENTE = { actif: ['En cours', 'bleu'], utilise: ['Utilisé', 'vert'], expire: ['Terminé', 'gris'], annule: ['Annulé', 'rouge'] };
+const nPro = (p, quoi) => p?.ref ? `<button type="button" class="btn btn-line" data-voir-ref="${esc(p.ref)}">${esc(quoi)} · n° ${esc(p.ref)}${p.prenom ? ` ${esc(p.prenom)}` : ''}</button>` : '';
+function ligneVente(l, i) {
+  const etat = l.famille === 'unite' ? ETAT_VENTE[l.etat] : null;
+  const resume = `<tr class="vente-ligne" data-vente="${i}" tabindex="0"><td>${esc(date(l.date))}</td><td>${esc(l.service)}${l.detail ? `<br><small>${esc(l.detail)}</small>` : ''}${l.quantite > 1 ? ` × ${esc(l.quantite)}` : ''}${etat ? ` <span class="etat-pastel is-${etat[1]}">${etat[0]}</span>` : ''}</td><td>${l.acheteur ? `n° ${esc(l.acheteur.ref)} · ` : ''}${esc(l.client)}</td><td>${money(l.montant)} ›</td></tr>`;
+  const d = l.demande;
+  const demandee = d?.discussion ? `<p>Dans la discussion entre <button type="button" class="fiche-ref" data-voir-ref="${esc(d.discussion[0])}">n° ${esc(d.discussion[0])}</button> et <button type="button" class="fiche-ref" data-voir-ref="${esc(d.discussion[1])}">n° ${esc(d.discussion[1])}</button></p>`
+    : d?.ref ? `<p>${l.type === 'match_lamia' ? `Mise en relation demandée${d.demandeur_ref ? ` par le n° ${esc(d.demandeur_ref)}` : ''} avec :` : 'Profil demandé :'} ${nPro({ ref: d.ref }, 'Voir le profil demandé')}</p>` : '';
+  const suivi = l.famille === 'unite' ? `<p>${l.quantite > 1 ? `Utilisé ${esc(l.utilisees)} sur ${esc(l.quantite)}. ` : ''}${l.jusqu_a ? `Actif jusqu’au ${esc(date(l.jusqu_a, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}. ` : ''}${l.annule_at ? `Annulé le ${esc(date(l.annule_at))}.` : ''}</p>` : l.famille === 'abonnement' ? `<p>Abonnement ${esc(l.periode === 'an' ? 'annuel' : 'mensuel')} · ${esc({ actif: 'en cours', resilie: 'résilié', impaye: 'impayé' }[l.statut] || l.statut)}</p>` : l.statut ? `<p>Place : ${esc(l.statut)}</p>` : '';
+  const stripe = l.stripe && !l.stripe.startsWith('offert-') ? `<a class="btn btn-line" target="_blank" rel="noopener" href="${l.stripe.startsWith('sub_') ? `https://dashboard.stripe.com/subscriptions/${esc(l.stripe)}` : `https://dashboard.stripe.com/search?query=${encodeURIComponent(l.stripe)}`}">${l.famille === 'abonnement' ? 'Gérer ou rembourser dans Stripe' : 'Rembourser dans Stripe'}</a>` : '';
+  const annuler = l.famille === 'unite' && l.id && l.etat !== 'annule' ? `<button type="button" class="btn btn-ink" data-vente-annuler="${esc(l.id)}">Annuler ce service</button>` : '';
+  return resume + `<tr class="vente-detail" data-vente-detail="${i}" hidden><td colspan="4"><div class="vente-detail-boite">
+    <p><strong>${esc(l.service)}</strong> · ${money(l.montant)} · ${esc(date(l.date, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</p>
+    <p>Payé par ${esc(l.client)}${l.email && l.email !== l.client ? ` · ${esc(l.email)}` : ''} ${nPro(l.acheteur, 'Voir son profil') || '<small>(aucun profil trouvé avec cet email)</small>'}</p>
+    ${demandee}${suivi}
+    <p class="tdb-relation-actions">${annuler}${stripe}</p>
+    ${annuler ? '<p class="aide">« Annuler ce service » arrête tout de suite ce qui a été acheté (crédits retirés, accès coupé). Pour rendre l’argent, utilise « Rembourser dans Stripe ».</p>' : ''}
+    <p class="aide" data-vente-msg></p></div></td></tr>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-vente-annuler]');
+  if (b) {
+    if (!confirm('Annuler ce service ? Il s’arrête tout de suite pour la personne. Le remboursement, lui, se fait dans Stripe.')) return;
+    b.disabled = true;
+    const msg = b.closest('.vente-detail-boite').querySelector('[data-vente-msg]');
+    try { await api({ action: 'vente_annuler', id: b.dataset.venteAnnuler }); msg.textContent = '✓ Service annulé. Pense à rembourser dans Stripe si besoin.'; b.remove(); }
+    catch (err) { msg.textContent = err.message; b.disabled = false; }
+    return;
+  }
+  const tr = e.target.closest('.vente-ligne');
+  if (!tr || e.target.closest('button,a')) return;
+  const d = $(`[data-vente-detail="${tr.dataset.vente}"]`);
+  if (d) { d.hidden = !d.hidden; tr.classList.toggle('is-ouverte', !d.hidden); }
 });
