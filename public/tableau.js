@@ -1144,6 +1144,7 @@ function listeComptes() {
 }
 
 function ouvrirCompte(id) {
+  $$('[data-fiche-detail-masquer],[data-fiche-detail-supprimer]').forEach((x) => { x.hidden = true; });
   const c = comptes?.comptes.find((x) => x.id === id);
   if (!c) return;
   compteOuvert = id;
@@ -1358,6 +1359,8 @@ async function ouvrirParRef(ref) {
   compteOuvert = null;
   $('[data-compte-email]').textContent = `Profil n° ${ref}`;
   $('[data-compte-nom]').textContent = 'Fiche créée par toi (pas de compte)';
+  // Une fiche du live sans compte : on peut la masquer ou la supprimer d'ici (4 déc. 2026).
+  $$('[data-fiche-detail-masquer],[data-fiche-detail-supprimer]').forEach((x) => { x.hidden = Number(ref) < 5001; x.disabled = false; x.dataset.ref = ref; });
   $('[data-compte-infos]').textContent = '';
   $('[data-compte-form]').hidden = true;
   $('[data-compte-form]').reset();
@@ -1968,4 +1971,19 @@ document.addEventListener('click', async (e) => {
   if (!tr || e.target.closest('button,a')) return;
   const d = $(`[data-vente-detail="${tr.dataset.vente}"]`);
   if (d) { d.hidden = !d.hidden; tr.classList.toggle('is-ouverte', !d.hidden); }
+});
+
+// Masquer ou supprimer une fiche du live depuis son volet (sans passer par l'onglet Fiches).
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-fiche-detail-masquer],[data-fiche-detail-supprimer]');
+  if (!b || b.disabled) return;
+  const ref = Number(b.dataset.ref), suppr = b.hasAttribute('data-fiche-detail-supprimer'), st = $('[data-sp-un-statut]');
+  if (!confirm(suppr ? `Supprimer définitivement la fiche n° ${ref} ? Sa fiche, ses contacts et les demandes reçues seront effacés. C’est irréversible.` : `Masquer l’annonce n° ${ref} ? Elle disparaît du site, la fiche reste dans ta base.`)) return;
+  b.disabled = true; st.textContent = suppr ? 'Suppression…' : 'Masquage…';
+  try {
+    const r = await conf(suppr ? { action: 'annonce_fiche_admin_supprimer', ref, confirmation: 'SUPPRIMER' } : { action: 'annonce_fiche_admin_masquer', ref });
+    message(suppr ? (r.supprimee ? `Fiche n° ${ref} supprimée.` : `Fiche n° ${ref} retirée du site et marquée effacée.`) : `Annonce n° ${ref} masquée.`);
+    fermerCompte();
+    aFaire();
+  } catch { st.textContent = 'Ça n’a pas marché. Réessaie dans un instant.'; b.disabled = false; }
 });
