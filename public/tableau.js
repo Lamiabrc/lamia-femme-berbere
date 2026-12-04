@@ -187,9 +187,9 @@ function peindreAFaireCarres(f) {
     [sig, `signalement${s(sig)} à traiter`, 'urgent', 'data-carte-signalements-ouvrir'],
     [f.confidences || 0, `confidence${s(f.confidences)} à répondre`, 'urgent', 'data-afaire-lien="/confidences-lamia/"'],
     [verif, `profil${s(verif)} à valider (photos reçues)`, 'action', verif === 1 ? `data-voir-ref="${esc(aValider[0].ref)}"` : 'data-afaire-valider'],
-    [f.demandes || 0, `demande${s(f.demandes)} de match à traiter`, 'action', 'data-rencontres-aller="demandes"'],
     [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
-    [(f.fiches_a_modifier || 0) + (f.fiches_a_effacer || 0), 'fiche(s) à modifier ou effacer', 'action', 'data-go="fiches"'],
+    // La fiche concernée s'ouvre directement (avec ses boutons Modifier, Masquer, Supprimer).
+    [(f.fiches_refs || []).length, `fiche${s((f.fiches_refs || []).length)} à modifier ou effacer`, 'action', (f.fiches_refs || []).length ? `data-voir-ref="${esc(f.fiches_refs[0])}"` : 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
     [f.agence || 0, `rendez-vous agence à fixer`, 'action', 'data-go="agence"'],
     [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
