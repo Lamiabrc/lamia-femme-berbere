@@ -140,7 +140,11 @@ test('un seul match : engagé par sa fiche, il ne peut plus matcher ; le dématc
   await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, ctx(RACHID)); // réciproque : mise en relation automatique
   const profil = db.annonces.find((a) => a.fiche_ref === 100001);
   assert.equal(db.annonce_interets.filter((i) => i.statut === 'mis_en_relation').length, 1);
-  assert.equal(profil.en_match, true);
+  // Discussion ouverte mais personne n'a écrit : la place reste libre (Lamia, 4 déc. 2026).
+  assert.equal(profil.en_match, false);
+  // Premier échange réciproque : la place est prise.
+  for (const d of db.discussions) d.engagee_at = '2026-12-04T18:00:00Z';
+  profil.en_match = true; // ce que fait l'envoi du message qui engage la discussion
   const refus = await lire(await handleAnnonces('annonce_swipe', { ref: 100002, choix: 'oui' }, ctx(RACHID)));
   assert.equal(refus.error, 'limite_matchs');
   await handleAnnonces('annonce_dematcher', {}, ctx(RACHID));
@@ -257,7 +261,7 @@ test('Passion : 3 matchs en cours ; finir l’un garde les autres et libère une
   for (const u of [RACHID, KARIM, YANIS]) { await handleAnnonces('annonce_swipe_liste', {}, passion(u)); await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, passion(u)); }
   const nina = db.annonces.find((a) => a.ref === 11);
   assert.equal(db.annonce_interets.filter((i) => i.statut === 'mis_en_relation').length, 3);
-  assert.equal(nina.en_match, true); // ses 3 places sont prises
+  for (const d of db.discussions) d.engagee_at = '2026-12-04T18:00:00Z'; // ils se sont tous écrit
   assert.equal((await lire(await handleAnnonces('annonce_swipe', { ref: 100004, choix: 'oui' }, passion(NINA)))).error, 'limite_matchs');
   const { profil } = await lire(await handleAnnonces('annonce_mon_profil', {}, passion(NINA)));
   assert.equal(profil.matchs.limite, 3);
@@ -517,7 +521,9 @@ test('formule prise pendant un match : pas d’autre match sans l’accord de la
   const KARIM = { id: 'u-karim', email: 'karim@example.com', user_metadata: { first_name: 'Karim' } };
   const passion = (u) => ({ ...ctx(u), formuleDe: async (mail) => (mail === NINA.email ? 'passion' : 'decouverte') });
   for (const ref of [100001, 100003]) await handleAnnonces('annonce_swipe', { ref, choix: 'oui' }, passion(NINA));
-  for (const u of [RACHID, KARIM]) { await handleAnnonces('annonce_swipe_liste', {}, passion(u)); await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, passion(u)); }
+  await handleAnnonces('annonce_swipe_liste', {}, passion(RACHID)); await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, passion(RACHID));
+  for (const d of db.discussions) d.engagee_at = '2026-12-04T18:00:00Z'; // Nina et Rachid se sont écrit
+  await handleAnnonces('annonce_swipe_liste', {}, passion(KARIM)); await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, passion(KARIM));
   // Une seule mise en relation : la deuxième attend l'accord de Nina.
   assert.equal(db.annonce_interets.filter((i) => i.statut === 'mis_en_relation').length, 1);
   const { profil } = await lire(await handleAnnonces('annonce_mon_profil', {}, passion(NINA)));
@@ -638,4 +644,15 @@ test('ancien au revoir déjà lu par le cron : le rematch du même intérêt res
   } });
   assert.equal(db.annonce_interets[0].statut, 'mis_en_relation');
   assert.equal(db.discussions[1].close_raison, null);
+});
+
+test('règle du 4 déc. 2026 : un match silencieux ne bloque pas la place ; le premier échange réciproque la prend', async () => {
+  const { db, ctx } = base({ annonces: [annonceNina()], profils_outil: [FICHE(100001, 'u-rachid', 'homme'), FICHE(100002, null, 'femme')] }, { valides:true });
+  await handleAnnonces('annonce_swipe', { ref: 100001, choix: 'oui' }, ctx(NINA));
+  await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID));
+  await handleAnnonces('annonce_swipe', { ref: 11, choix: 'oui' }, ctx(RACHID));
+  assert.equal(db.discussions.length, 1);
+  // Personne n'a écrit : Rachid peut encore envoyer un cœur.
+  const ok = await lire(await handleAnnonces('annonce_swipe', { ref: 100002, choix: 'oui' }, ctx(RACHID)));
+  assert.notEqual(ok.error, 'limite_matchs');
 });

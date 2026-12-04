@@ -234,7 +234,7 @@ test('swipe sans limite ; matchs en cours selon la formule : Découverte 1, Pass
   for(const ref of [31,32,33,34,35,36])db.annonces.push({id:`c-${ref}`,ref,status:'publiee',email:`c${ref}@example.invalid`});
   const nina = { id: 'u1', email: 'nina@example.com' };
   const base = ctx().read;
-  const c = (formule, enCours) => ({ ...ctx(nina, formule), read: async (u) => (u.includes('reciproque=eq.true&statut=in.') ? Array.from({ length: enCours }, (_, i) => ({ id: 'm' + i })) : base(u)) });
+  const c = (formule, enCours) => ({ ...ctx(nina, formule), read: async (u) => (u.includes('statut=eq.mis_en_relation&select=id,cible_ref,annonces!inner') ? Array.from({ length: enCours }, (_, i) => ({ id: 'm' + i, cible_ref: 900 + i, annonces: { ref: 21, user_id: 'u1' } })) : u.includes('/discussions?engagee_at=is.null') ? [] : base(u)) });
   let r = await handleAnnonces('annonce_swipe', { ref: 30, choix: 'non' }, c('decouverte', 1));
   assert.equal(r.status, 200);
   r = await handleAnnonces('annonce_swipe', { ref: 31, choix: 'oui' }, c('decouverte', 1));

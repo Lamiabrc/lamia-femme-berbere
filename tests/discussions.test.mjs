@@ -271,3 +271,17 @@ test('échange de numéros : inclus dans Passion et Prestige, refusé en Découv
   const [s2] = await json(await actionDiscussion('annonce_discussion_numero', { id: D, telephone: '06 12 34 56 78' }, { ...ctx, user: { id: A }, droitNumero: droit(true) }));
   assert.equal(s2, 200);
 });
+
+test('premier échange réciproque : la discussion est engagée et la place se prend (4 déc. 2026)', async () => {
+  const { db, ctx } = base();
+  await ouvrirDiscussion(ctx, { interetId: 'i-1', a: { user_id: A, ref: 3 }, b: { user_id: B, ref: 27 } });
+  const engages = [];
+  const read = async (p) => (p.includes('discussion_messages') && p.includes('auteur=eq.') ? db.discussion_messages.filter((m) => p.includes(`auteur=eq.${m.auteur}`)) : ctx.read(p));
+  const c = (u) => ({ ...ctx, read, user: { id: u }, matchEngage: async (d) => { engages.push(d.id); } });
+  await actionDiscussion('annonce_discussion_envoyer', { id: D, texte: 'Salam' }, c(A));
+  assert.equal(db.discussions[0].engagee_at, undefined);
+  assert.equal(engages.length, 0);
+  await actionDiscussion('annonce_discussion_envoyer', { id: D, texte: 'Salam, enchantée' }, c(B));
+  assert.ok(db.discussions[0].engagee_at);
+  assert.deepEqual(engages, [D]);
+});
