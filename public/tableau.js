@@ -1828,26 +1828,47 @@ document.addEventListener('click', (e) => {
 
 // Fiches du live à relancer : liste paginée (20), chargée à l'ouverture du bloc.
 let pageRelance = 0, pagesRelance = 1;
-async function chargerRelances() {
+async function chargerRelances(texteApresChargement = '') {
   const ul = $('[data-relancer-liste]'), st = $('[data-relancer-statut]');
   if (!ul) return;
   st.textContent = 'Chargement…';
   try {
     const r = await conf({ action: 'annonce_fiches_a_relancer', page: pageRelance });
     pagesRelance = Math.max(1, r.pages);
+    // La suppression de la dernière fiche d'une page peut faire disparaître cette page.
+    if (pageRelance >= pagesRelance) { pageRelance = pagesRelance - 1; return chargerRelances(texteApresChargement); }
     $('[data-relancer-compte]').textContent = `· ${r.a_faire} à faire sur ${r.total}${r.coeurs ? ` · ${r.coeurs} cœurs les attendent` : ''}`;
     $('[data-relancer-pages]').textContent = `Page ${pageRelance + 1} sur ${pagesRelance}`;
     ul.innerHTML = r.fiches.map((f) => `<li class="tdb-ecrire" data-tdb-ecrire-boite><div><strong><a class="fiche-ref" href="#profil-${esc(f.ref)}">n° ${esc(f.ref)}</a> · ${f.genre === 'femme' ? 'Femme' : f.genre === 'homme' ? 'Homme' : ''}${f.age ? `, ${esc(f.age)} ans` : ''}</strong>
       <span class="aide"> ${esc([f.ville, f.pays].filter(Boolean).join(', '))} · @${esc(f.pseudo)} ${f.dernier_at ? `· contactée le ${esc(new Date(f.dernier_at).toLocaleDateString('fr-FR'))}` : '· jamais contactée'}${f.coeurs ? ` · <b class="tdb-coeurs-attente">${esc(f.coeurs)} cœur${f.coeurs > 1 ? 's' : ''} en attente</b>` : ''}</span></div>
-      <div class="tdb-filtres-journal">${f.lien ? `<a class="btn ${f.dernier_at ? 'btn-line' : 'btn-ink'}" href="${esc(f.lien)}" target="_blank" rel="noopener" data-tdb-direct="${esc(f.ref)}" data-message="${esc(f.message)}">Ouvrir son ${esc(f.reseau || 'TikTok')}</a>` : ''}<button class="btn btn-line" type="button" data-tdb-ecrire="${esc(f.ref)}">Voir le message</button></div></li>`).join('') || '<li>Aucune fiche à relancer.</li>';
-    st.textContent = '';
+      <div class="tdb-filtres-journal">${f.lien ? `<a class="btn ${f.dernier_at ? 'btn-line' : 'btn-ink'}" href="${esc(f.lien)}" target="_blank" rel="noopener" data-tdb-direct="${esc(f.ref)}" data-message="${esc(f.message)}">Ouvrir son ${esc(f.reseau || 'TikTok')}</a>` : ''}<button class="btn btn-line" type="button" data-tdb-ecrire="${esc(f.ref)}">Voir le message</button><button class="btn btn-line fiche-danger" type="button" data-relancer-supprimer="${esc(f.ref)}" aria-label="Supprimer la fiche n° ${esc(f.ref)}">Supprimer cette fiche</button></div></li>`).join('') || '<li>Aucune fiche à relancer.</li>';
+    st.textContent = texteApresChargement;
     $$('[data-relancer-page]').forEach((b) => { b.disabled = pageRelance + Number(b.dataset.relancerPage) < 0 || pageRelance + Number(b.dataset.relancerPage) >= pagesRelance; });
-  } catch { st.textContent = 'La liste ne s’affiche pas. Réessaie dans un instant.'; }
+  } catch { st.textContent = `${texteApresChargement ? texteApresChargement + ' ' : ''}La liste ne s’affiche pas. Réessaie dans un instant.`; }
 }
 $('[data-relancer]')?.addEventListener('toggle', (e) => { if (e.target.open) chargerRelances(); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-relancer-page]'); if (!b) return;
   pageRelance = Math.max(0, Math.min(pagesRelance - 1, pageRelance + Number(b.dataset.relancerPage))); chargerRelances();
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-relancer-supprimer]');
+  if (!b || b.disabled) return;
+  const ref = Number(b.dataset.relancerSupprimer), st = $('[data-relancer-statut]');
+  if (!Number.isSafeInteger(ref) || ref < 5001) return;
+  if (!confirm(`Supprimer définitivement la fiche n° ${ref} ? Sa fiche, ses contacts et les demandes reçues seront effacés. C’est irréversible.`)) return;
+  b.disabled = true; st.textContent = 'Suppression…';
+  let r;
+  try { r = await conf({ action: 'annonce_fiche_admin_supprimer', ref, sans_compte: true, confirmation: 'SUPPRIMER' }); }
+  catch (err) {
+    st.textContent = err?.code === 'fiche_avec_compte' ? 'Cette fiche est maintenant liée à un compte. Ouvre-la pour vérifier avant de la supprimer.' : 'La suppression n’a pas été confirmée. Réessaie dans un instant.';
+    b.disabled = false; return;
+  }
+  const texte = r.supprimee ? `Fiche n° ${ref} supprimée.` : `Fiche n° ${ref} retirée du site et marquée effacée.`;
+  b.closest('li')?.remove();
+  message(texte);
+  await chargerRelances(texte);
 });
 
 // Un seul geste (Lamia, 26 nov. 2026) : « Ouvrir son TikTok » ouvre directement son profil (lien venu de l'outil)
