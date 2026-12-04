@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { actionFichesAdmin } from '../lib/fiches-admin.mjs';
 
 const ADMIN = { id: 'a', app_metadata: { role: 'admin' } };
-function monde({ suppressionOk = true } = {}) {
+function monde({ suppressionOk = true, userId = null } = {}) {
   const patchs = [], deletes = [];
   const ctx = { admin: true, user: ADMIN, now: () => new Date('2026-12-01T10:00:00Z'),
-    read: async (p) => (p.includes('profils_outil?ref=eq.46628') ? [{ ref: 46628, user_id: null, retire_at: null }] : []),
+    read: async (p) => (p.includes('profils_outil?ref=eq.46628') ? [{ ref: 46628, user_id: userId, retire_at: null }] : []),
     patch: async (t, f, row) => { patchs.push({ t, f, row }); return [row]; },
     call: async (p, o) => { deletes.push(p); return new Response(null, { status: p.includes('profils_outil') && !suppressionOk ? 409 : 204 }); },
     insert: async () => true, ligneFiche: () => ({}), lienFiche: () => '' };
@@ -36,4 +36,22 @@ test('Fiche encore reliée : retirée et marquée effacée ; membre refusé ; fi
   assert.equal(r.supprimee, false); assert.ok(m.patchs.some((p) => p.row.effacement_at));
   assert.equal((await m.act('annonce_fiche_admin_masquer', { ref: 46628 }, { ...m.ctx, user: { id: 'b' } })).status, 403);
   assert.equal((await m.act('annonce_fiche_admin_masquer', { ref: 9999 })).status, 404);
+});
+
+test('Relances : si la personne a créé son compte, aucune suppression ni modification', async () => {
+  const m = monde({ userId: 'membre-fictif' });
+  const r = await m.act('annonce_fiche_admin_supprimer', { ref: 46628, sans_compte: true, confirmation: 'SUPPRIMER' });
+  assert.equal(r.status, 409); assert.equal(r.error, 'fiche_avec_compte');
+  assert.equal(m.patchs.length, 0); assert.equal(m.deletes.length, 0);
+});
+
+test('Relances : suppression ciblée d’une fiche sans compte après confirmation', async () => {
+  const m = monde();
+  const r = await m.act('annonce_fiche_admin_supprimer', { ref: 46628, sans_compte: true, confirmation: 'SUPPRIMER' });
+  assert.equal(r.supprimee, true);
+  assert.deepEqual(m.deletes, [
+    '/rest/v1/contacts_lamia?ref=eq.46628',
+    '/rest/v1/annonce_interets?cible_ref=eq.46628',
+    '/rest/v1/profils_outil?ref=eq.46628',
+  ]);
 });
