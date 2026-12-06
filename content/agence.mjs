@@ -87,7 +87,7 @@ export function texteContrat(c, { adresse }) {
       'Tes informations et tes photos ne sont jamais publiées. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord. Tu peux les faire effacer à tout moment.',
     ]],
     ['Litiges', [
-      'En cas de désaccord, écris d’abord à Lamia. Tu peux aussi recourir gratuitement à un médiateur de la consommation. Le contrat est soumis au droit français.',
+      'En cas de désaccord, écris d’abord à Lamia. Sans solution, tu peux recourir gratuitement au médiateur de la consommation : Médiateur des professionnels du courtage matrimonial, 7 avenue Sidi-Brahim, 06130 Grasse, www.mediateurconso-courtagematrimonial.org. Le contrat est soumis au droit français.',
     ]],
   ];
 }

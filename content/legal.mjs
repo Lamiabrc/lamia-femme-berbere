@@ -58,7 +58,7 @@ Données stockées par Supabase, centre de données de Paris (Union européenne)
 <h2>8. Garanties</h2>
 <p>Les produits bénéficient de la garantie légale de conformité (articles L217-3 et suivants du Code de la consommation) et de la garantie des vices cachés (articles 1641 et suivants du Code civil). Les bijoux artisanaux peuvent présenter de légères variations de couleur ou de forme, qui ne constituent pas un défaut.</p>
 <h2>9. Médiation</h2>
-<p>En cas de litige, la cliente peut recourir gratuitement au médiateur de la consommation : ${todo('nom, site et adresse du médiateur choisi, par exemple CM2C ou Medicys (adhésion obligatoire dès les premières ventes)')}. Plateforme européenne de règlement des litiges : <a href="https://ec.europa.eu/consumers/odr" rel="noopener" target="_blank">ec.europa.eu/consumers/odr</a>.</p>
+<p>En cas de litige, la cliente ou le client écrit d’abord à Lamia (lamia.brechet@outlook.fr). Sans solution amiable, il ou elle peut recourir gratuitement au médiateur de la consommation : <strong>Médiateur des professionnels du courtage matrimonial</strong>, 7 avenue Sidi-Brahim, 06130 Grasse, <a href="https://www.mediateurconso-courtagematrimonial.org" rel="noopener" target="_blank">www.mediateurconso-courtagematrimonial.org</a>, contact@mediateurconso-courtagematrimonial.org.</p>
 <p class="fine">Version ${'2026-10-brouillon'}.</p>`,
   },
   {
