@@ -18,7 +18,7 @@ import { pageAnglaise, pageFrancaise, produitAnglais, enPath, FR_ONLY, STRINGS, 
 import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLangues } from './langues.mjs';
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
-import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS } from '../content/agence.mjs';
+import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
 
 // « Comment ça marche » : trois boutons qui s'ouvrent (Lamia, 15 nov. 2026) : le swipe, les formules en tableau, ce que voit ton match.
 function guideTroisBoutons() {
@@ -2210,6 +2210,21 @@ page(
     </ol>
   </div>
 </section></div>`,
+  })
+);
+// Le modèle de contrat, public (demandé par Stripe, 6 déc. 2026) : le même texte que le contrat signé, avec un exemple.
+page(
+  '/agence-matrimoniale/contrat-type/',
+  layout({
+    title: 'Modèle de contrat · Agence matrimoniale de Lamia',
+    description: 'Le modèle du contrat écrit de l’agence matrimoniale de Lamia : prestations, durée, prix, rétractation, consentement libre et refus de toute contrainte.',
+    path: '/agence-matrimoniale/contrat-type/',
+    room: roomBySlug.patio,
+    body: `<div class="po-app"><section class="po-hero"><div class="po-fond" aria-hidden="true"></div>
+  <p class="po-eyebrow">L’agence matrimoniale de Lamia</p><h1>Modèle de contrat</h1>
+  <p class="po-lead">Voici le contrat que chaque client·e signe en ligne après le rendez-vous découverte. Exemple pour la formule Engagement ; le nom, l’adresse et la personne recherchée sont ceux du client ou de la cliente.</p>
+</section>
+<section class="confirmer-app"><article class="confirmer-fiche agence-contrat">${texteContrat({ formule: 'engagement', prix_centimes: 129000, paiement: '1x', prenom: 'Prénom', nom: 'Prénom Nom', email: 'client@exemple.fr', recherche: 'Description, par le client ou la cliente, de la personne recherchée (âge, région, valeurs, projet de vie).', signe_at: '2027-01-15T10:00:00Z' }, { adresse: '[adresse postale de Lamia]' }).map(([t, ps]) => `<h3>${esc(t)}</h3>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}</article></section></div>`,
   })
 );
 page(

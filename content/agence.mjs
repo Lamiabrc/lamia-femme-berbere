@@ -60,6 +60,11 @@ export function texteContrat(c, { adresse }) {
       'Une présentation, c’est une personne dont Lamia a vérifié l’identité et le sérieux, qui a accepté de te rencontrer, avec qui Lamia organise le premier contact.',
     ]],
     ['La personne que tu recherches', [c.recherche || 'À préciser avec Lamia.']],
+    ['Consentement libre et refus de toute contrainte', [
+      'Chaque personne présentée, toi compris·e, doit être majeure et agir de sa propre volonté. Lamia vérifie l’identité et l’âge de chaque candidat·e, et s’assure lors d’un entretien individuel, sans la famille, que la démarche est personnelle et librement choisie.',
+      'Aucune rencontre, aucun échange de coordonnées et aucune suite ne se fait sans l’accord exprès des deux personnes. Chacun·e peut dire non, arrêter une rencontre ou mettre fin au contrat à tout moment, sans justification et sans pénalité.',
+      'Lamia refuse ou arrête immédiatement l’accompagnement de toute personne qui subit ou exerce une pression, une contrainte, une menace ou un chantage, de la famille ou de toute autre personne, et de toute démarche liée à un mariage forcé, à un mariage blanc, à l’obtention de papiers ou à une contrepartie financière. Ces situations peuvent être signalées aux autorités. Aucun remboursement n’est dû à la personne qui en est à l’origine.',
+    ]],
     ['Durée', [
       `${f.mois} mois à compter de la signature, soit jusqu’au ${dateFr(finContrat(debut, f.mois))}.`,
       'Le contrat ne se renouvelle jamais automatiquement. S’il est renouvelé, ce sera par un nouveau contrat écrit et signé.',

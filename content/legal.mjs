@@ -31,7 +31,7 @@ Données stockées par Supabase, centre de données de Paris (Union européenne)
 <li>le livre <em>Werdi, ouvre les yeux !</em> en version papier et en version numérique ;</li>
 <li>des places pour des soirées de rencontre en ligne (« soirées ») ;</li>
 <li>des abonnements et des achats à l’unité « Trouve ton âme sœur » (mises en relation, speed datings).</li>
-<li>l’accompagnement de l’agence matrimoniale de Lamia, régi par un contrat écrit signé en ligne (durée d’un an au plus, sans renouvellement automatique, 14 jours de rétractation, aucun paiement avant le 15e jour).</li>
+<li>l’accompagnement de l’agence matrimoniale de Lamia, régi par un contrat écrit signé en ligne (durée d’un an au plus, sans renouvellement automatique, 14 jours de rétractation, aucun paiement avant le 15e jour). Ce contrat impose le consentement libre et exprès de chaque candidat·e et exclut toute contrainte : voir le <a href="/agence-matrimoniale/contrat-type/">modèle de contrat</a>.</li>
 </ul>
 <h2>2. Prix</h2>
 <p>Les prix sont indiqués en euros. {{TVA}} Les frais de livraison sont indiqués avant la validation de la commande. Le prix des livres respecte la loi sur le prix unique du livre.</p>
@@ -274,7 +274,9 @@ Signature (si envoi papier) : …</p>
 <li><strong>Traite des êtres humains.</strong> Recruter, transporter, héberger ou exploiter une personne, notamment par la prostitution, le proxénétisme, le travail forcé ou le mariage forcé. Proposer ou demander des services sexuels contre de l’argent ou un avantage est aussi interdit.</li>
 <li><strong>Arnaques et fraude.</strong> Toute arnaque ou activité destinée à tromper ou à escroquer les membres de la plateforme : faux profil, usurpation d’identité, arnaque sentimentale, demande d’argent, de cadeaux, de cartes prépayées, de cryptomonnaie ou de coordonnées bancaires, faux placements, liens frauduleux.</li>
 <li><strong>Contenus sexuellement explicites en public.</strong> Aucun contenu sexuellement explicite (nudité, photo ou vidéo sexuelle, propos sexuels crus) n’est autorisé dans les espaces publics de la Maison : profils, photos, annonces, pseudos, lives, soirées et commentaires. Ces contenus restent interdits dans les discussions privées.</li>
+<li><strong>Aider ou faciliter.</strong> Il est interdit d’aider, de favoriser, d’encourager ou de faciliter, de quelque manière que ce soit, l’abus ou l’exploitation de toute personne, y compris lorsque l’on n’en est pas l’auteur principal : mettre en contact, servir d’intermédiaire, héberger, transporter, fournir de l’argent, des informations ou un moyen de communication. La Maison agit contre ces personnes comme contre les auteurs.</li>
 </ul>
+<p><strong>Respect de la loi.</strong> Il est interdit d’utiliser la Maison pour commettre un acte illégal, ou d’une manière contraire à toute loi ou réglementation locale, nationale ou internationale applicable, même si cet acte ne figure pas dans les listes ci-dessus. Ces listes donnent des exemples ; elles ne sont pas limitatives.</p>
 <p>Il est aussi interdit d’utiliser le site pour :</p>
 <ul>
 <li>tenir des propos insultants, haineux, racistes, sexistes, menaçants ou à caractère sexuel ;</li>
