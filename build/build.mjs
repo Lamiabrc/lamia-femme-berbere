@@ -1737,7 +1737,7 @@ const tableauFormules = () => {
     ['Seconde chance après un cœur refusé', non, '2 fois par profil', '4 fois par profil'],
     ['Revenir en arrière dans le swipe', 'Le dernier profil', '10 profils', 'Sans limite'],
     ['Discussion avec ton match', '14 jours', '14 jours', '14 jours'],
-    ['Échange de numéros avec votre accord à tous les deux', 'Non inclus', 'Inclus', 'Inclus'],
+    ['Échange de numéros avec votre accord à tous les deux', 'Si ton match est abonné·e', 'Inclus, même si ton match ne l’est pas', 'Inclus, même si ton match ne l’est pas'],
     ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
     ['Profil prioritaire dans le matching', non, non, oui],
     ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', '7 jours chaque mois'],
