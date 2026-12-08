@@ -362,11 +362,22 @@ test('mise en relation à la main : elle passe même quand la formule est déjà
   assert.equal(db.annonce_interets.find((x) => x.demandeur_id === 'a-karim' && x.cible_ref === 11).statut, 'mis_en_relation');
 });
 
-test('mise en relation à la main : un profil pas validé donne un message clair', async () => {
-  const { ctx } = base({ annonces: [annonceNina(), annonceKarim({ status: 'a_verifier' })] });
+test('mise en relation à la main : Lamia matche aussi un profil pas encore validé, mais pas un profil retiré', async () => {
+  const { ctx } = base({ annonces: [annonceNina(), annonceKarim({ status: 'retiree' })] });
   const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '11', b: '12' }));
   assert.equal(r.status, 409);
-  assert.match(r.message, /n° 12 n’est pas encore validé/);
+  assert.match(r.message, /n° 12 est retiré/);
+  const v = base({ annonces: [annonceNina(), annonceKarim({ status: 'a_verifier' })] });
+  const ok = await lire(await matcherMain(v.ctx, { op: 'matcher', a: '11', b: '12' }));
+  assert.equal(ok.ok, true);
+});
+
+test('mise en relation à la main : deux fiches du live sans compte sont notées, à prévenir sur TikTok', async () => {
+  const { ctx } = base({ profils_outil: [FICHE(100001, null, 'homme'), FICHE(100002, null, 'femme')] });
+  const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '100001', b: '100002' }));
+  assert.equal(r.ok, true);
+  assert.equal(r.hors_appli, true);
+  assert.match(r.message, /TikTok/);
 });
 
 test('nouveau match manuel prioritaire sur un email récent, puis aucun renvoi au second clic', async () => {

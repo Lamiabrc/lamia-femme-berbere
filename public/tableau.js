@@ -459,7 +459,7 @@ document.addEventListener('submit', async (e) => {
     try {
       const d = await conf({ action: 'outil_matcher', a: membreVu.ref, b: Number(e.target.b.value) });
       const suivi = suiviMatch(d.notifications);
-      ditMembre(`${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée ; pas de discussion entre deux comptes'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`);
+      ditMembre(d.hors_appli ? d.message : `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée ; pas de discussion entre deux comptes'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`);
       e.target.reset();
       if (d.discussion && (!d.notifications?.length || d.notifications.some(n=>!n.notifications&&!n.email_envoye))) proposerNotificationMatch(d.discussion.id);
     }
@@ -2062,7 +2062,7 @@ document.addEventListener('submit', async (e) => {
   try {
     const d = await conf({ action: 'outil_matcher', a: Number(f.dataset.ref), b: Number(f.b.value) });
     const suivi = suiviMatch(d.notifications);
-    st.textContent = `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`;
+    st.textContent = d.hors_appli ? d.message : `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`;
     f.reset();
     if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
   } catch (err) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; }
