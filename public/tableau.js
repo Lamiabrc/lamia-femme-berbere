@@ -1248,7 +1248,7 @@ const joli = (v) => String(v ?? '').replace(/_/g, ' ').trim().replace(/^./, (c) 
 function texteFicheTiktok(f) {
   const ligne = (...x) => x.map(joli).filter(Boolean).join(' · ');
   const ages = f.age_min && f.age_max ? ` (${f.age_min} à ${f.age_max} ans)` : '';
-  const valide = Boolean(f.confirme_at);
+  const valide = f.confirmation === 'confirmee';
   return [
     valide ? 'Salam, voici ton annonce TAYRI 🌸' : 'Salam, voici ton annonce TAYRI, préparée en live 🌸',
     '',
