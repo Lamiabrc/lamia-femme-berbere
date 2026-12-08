@@ -272,6 +272,29 @@ test('échange de numéros : inclus dans Passion et Prestige, refusé en Découv
   assert.equal(s2, 200);
 });
 
+test('échange de numéros : un abonné suffit pour les deux (7 déc. 2026)', async () => {
+  const { db, ctx } = base();
+  await ouvrirDiscussion(ctx, { interetId: 'i1', a: { user_id: A, ref: 3, prenom: 'Melina' }, b: { user_id: B, ref: 27, prenom: 'Rachid' } });
+  // A est gratuite ; son match B est abonné : le droit dépend de la discussion.
+  const vus = [];
+  const droit = async (d = null) => { vus.push(d ? d.id : null); return { ok: Boolean(d && (d.a_user === B || d.b_user === B)) }; };
+  const [, l] = await json(await actionDiscussion('annonce_discussions', {}, { ...ctx, user: { id: A }, droitNumero: droit }));
+  assert.equal(l.numero_ok, false);
+  assert.equal(l.discussions[0].numero_ok, true);
+  const [s] = await json(await actionDiscussion('annonce_discussion_numero', { id: D, telephone: '06 12 34 56 78' }, { ...ctx, user: { id: A }, droitNumero: droit }));
+  assert.equal(s, 200);
+  assert.equal(db.discussions[0].a_numero, '+33612345678');
+  assert.ok(vus.includes(D));
+  // Aucun des deux abonné : toujours refusé.
+  const { db: db2, ctx: ctx2 } = base();
+  await ouvrirDiscussion(ctx2, { interetId: 'i2', a: { user_id: A, ref: 3 }, b: { user_id: B, ref: 27 } });
+  const personne = async () => ({ ok: false });
+  const [, l2] = await json(await actionDiscussion('annonce_discussions', {}, { ...ctx2, user: { id: A }, droitNumero: personne }));
+  assert.equal(l2.discussions[0].numero_ok, false);
+  const [s2, r2] = await json(await actionDiscussion('annonce_discussion_numero', { id: D, telephone: '06 12 34 56 78' }, { ...ctx2, user: { id: A }, droitNumero: personne }));
+  assert.equal(s2, 402); assert.equal(r2.error, 'numero_formule'); assert.equal(db2.discussions[0].a_numero, undefined);
+});
+
 test('premier échange réciproque : la discussion est engagée et la place se prend (4 déc. 2026)', async () => {
   const { db, ctx } = base();
   await ouvrirDiscussion(ctx, { interetId: 'i-1', a: { user_id: A, ref: 3 }, b: { user_id: B, ref: 27 } });
