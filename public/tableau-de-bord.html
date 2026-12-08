@@ -17,28 +17,35 @@
 <header class="tdb-top">
   <a class="tdb-marque" href="/"><img src="/images/marque/lamia-logo-net-160.webp" width="40" height="40" alt=""><span>La Maison <em>· tableau de bord</em></span></a>
   <nav class="tdb-onglets" aria-label="Rubriques" data-onglets hidden>
-    <button type="button" data-tab="accueil" aria-current="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
-    <button type="button" data-tab="activite"><svg class="ico" aria-hidden="true"><use href="/icones.svg#map"/></svg> Activité</button>
-    <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</button>
-    <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Confidences</a>
-    <a class="tdb-lien" href="/confidences-lamia/#annonces"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Profils et matchs</a>
+    <!-- Menu (8 déc. 2026) : une seule structure. Raccourcis du téléphone, puis le menu complet rangé par usage. -->
+    <div class="tdb-barre">
+      <button type="button" data-tab="accueil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
+      <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
+      <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils</button>
+      <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Live</button>
+    </div>
     <details class="tdb-plus" data-menu-plus>
-      <summary>Plus <span class="tdb-pastille" data-journal-pastille hidden></span></summary>
-      <div>
-      <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Match en direct</button>
-      <button type="button" data-tab="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Créer un profil</button>
-      <button type="button" data-tab="fiches">Toutes les fiches</button>
-      <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs à suivre</button>
-      <button type="button" data-tab="application"><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Application <span class="tdb-pastille" data-journal-pastille hidden></span></button>
-      <button type="button" data-tab="coaching"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Coaching</button>
-      <button type="button" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Agence matrimoniale</button>
-      <button type="button" data-tab="ventes">Ventes</button>
-      <button type="button" data-tab="produits">Produits</button>
-      <button type="button" data-tab="soirees">Soirées</button>
-      <button type="button" data-tab="bilan">Bilan du bal</button>
-      <button type="button" data-tab="alertes">Alertes</button>
-      <button type="button" data-tab="textes">Textes &amp; images</button>
-      
+      <summary>Menu <span class="tdb-pastille" data-journal-pastille hidden></span></summary>
+      <div class="tdb-menu">
+        <button type="button" data-tab="accueil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
+        <p class="tdb-groupe">Membres</p>
+        <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
+        <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Profils et matchs</button>
+        <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Tous les membres</button>
+        <p class="tdb-groupe">Live</p>
+        <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
+        <button type="button" data-tab="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer un profil</button>
+        <p class="tdb-groupe">Ventes</p>
+        <button type="button" data-tab="ventes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Ventes</button>
+        <button type="button" data-tab="produits"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Boutique</button>
+        <button type="button" data-tab="coaching"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Coaching</button>
+        <button type="button" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Agence matrimoniale</button>
+        <p class="tdb-groupe">Soirées</p>
+        <button type="button" data-tab="soirees"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg> Soirées speed dating</button>
+        <p class="tdb-groupe">Suivi</p>
+        <button type="button" data-tab="activite"><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</button>
+        <button type="button" data-tab="application"><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Application <span class="tdb-pastille" data-journal-pastille hidden></span></button>
+        <button type="button" data-tab="alertes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#triangle-alert"/></svg> Alertes</button>
       </div>
     </details>
   </nav>
@@ -79,7 +86,7 @@
     <div class="tdb-outils" aria-label="Mes outils">
       <a href="/confidences-lamia/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Confidences</strong><span>Lire et répondre</span></a>
       <a href="/confidences-lamia/#annonces"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Profils et matchs</strong><span>Valider, photos, demandes</span></a>
-      <button type="button" data-go="activite"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#map"/></svg> Activité</strong><span>Mises en relation, pilote</span></button>
+      <button type="button" data-go="activite"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</strong><span>Mises en relation, pilote</span></button>
       <button type="button" data-go="comptes"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</strong><span>Activité, cadeaux, blocages</span></button>
     </div>
     <details class="tdb-repli" data-repli="outils"><summary>Autres outils</summary><div class="tdb-outils">
@@ -114,7 +121,6 @@
       <h2>Raccourcis</h2>
       <div class="tdb-raccourcis">
         <button class="btn btn-ink" type="button" data-go="produits" data-nouveau-produit>Ajouter un produit</button>
-        <button class="btn btn-line" type="button" data-go="textes">Modifier les textes du site</button>
         <a class="btn btn-line" href="/admin-bal.html">Poste du bal</a>
         <a class="btn btn-line" href="/admin-soirees/">Détail des inscrits</a>
         <a class="btn btn-line" href="/" target="_blank" rel="noopener">Voir le site</a>
@@ -126,7 +132,7 @@
 
   <!-- ===================================================== Ventes -->
   <section data-panel="rencontres" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Profils et matchs</h1><div class="tdb-raccourcis"><a class="btn btn-line" href="/confidences-lamia/" target="_blank" rel="noopener">Les messages des Confidences</a></div></div>
+    <div class="tdb-entete"><h1 class="tdb-titre">Profils et matchs</h1><div class="tdb-raccourcis"><a class="btn btn-line" href="/confidences-lamia/">Messages</a></div></div>
     <p class="aide">Valider les profils, traiter les matchs demandés, prévenir les membres, voir les abonnés.</p>
     <iframe class="tdb-rencontres" data-rencontres title="Gestion des rencontres" loading="lazy"></iframe>
   </section>
@@ -278,6 +284,24 @@
         </div>
       </div>
     </div>
+    <details class="tdb-carte tdb-bilan-pli">
+      <summary><h2>Mes réseaux sur le site</h2> <span class="aide">TikTok, Facebook, YouTube…</span></summary>
+    <form class="reglages" data-reseaux>
+      <p class="aide">Colle l’adresse complète de chaque page. Les réseaux laissés vides ne s’affichent pas sur le site. Les changements apparaissent tout de suite, sans « Publier ».</p>
+      <div class="champs">
+        <label>TikTok<input name="tiktok" placeholder="https://www.tiktok.com/@…"></label>
+        <label>Facebook<input name="facebook" placeholder="https://www.facebook.com/…"></label>
+        <label>Instagram<input name="instagram" placeholder="https://www.instagram.com/…"></label>
+        <label>Twitch<input name="twitch" placeholder="https://www.twitch.tv/…"></label>
+        <label>YouTube<input name="youtube" placeholder="https://www.youtube.com/@…"></label>
+        <label>Identifiant de la chaîne YouTube <small>(commence par UC, pour afficher tes dernières vidéos)</small><input name="youtube_chaine" placeholder="UC…"></label>
+        <label>Snapchat<input name="snapchat" placeholder="https://www.snapchat.com/add/…"></label>
+        <label>WhatsApp <small>(chaîne ou lien wa.me)</small><input name="whatsapp" placeholder="https://whatsapp.com/channel/…"></label>
+      </div>
+      <p class="aide">L’identifiant de chaîne se trouve sur YouTube : ta photo › Paramètres › Paramètres avancés › « ID de la chaîne ».</p>
+      <div class="actions"><button class="btn btn-ink" type="submit">Enregistrer mes réseaux</button><p class="form-status" data-reseaux-status></p></div>
+    </form>
+    </details>
   </section>
 
   <section data-panel="coaching" hidden>
@@ -373,7 +397,7 @@
 
     <form class="tdb-carte reglages" data-reglages>
       <h2>Livraison et TVA</h2>
-      <p class="aide">Envoi Colissimo suivi, sans signature, selon le poids du colis (grille La Poste 2026 par défaut). Le poids de chaque produit se règle dans sa fiche. Ces montants s’appliquent tout de suite aux commandes. Les conditions de vente se mettent à jour quand tu cliques sur « Publier » (onglet Textes &amp; images).</p>
+      <p class="aide">Envoi Colissimo suivi, sans signature, selon le poids du colis (grille La Poste 2026 par défaut). Le poids de chaque produit se règle dans sa fiche. Ces montants s’appliquent tout de suite aux commandes. Les conditions de vente reprennent cette grille à la prochaine mise à jour du site. <button type="button" class="link-button" data-site-publier>Mettre à jour maintenant</button></p>
       <div class="champs">
         <label>Colis jusqu’à 250 g (€)<input name="g250" type="number" step="0.01" min="0"></label>
         <label>Colis jusqu’à 500 g (€)<input name="g500" type="number" step="0.01" min="0"></label>
@@ -434,17 +458,16 @@
 
   <!-- ===================================================== Soirées -->
   <section data-panel="soirees" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Soirées et inscrits</h1><div class="tdb-raccourcis"><a class="btn btn-ink" href="/admin-soirees/">Détail des inscrits</a><a class="btn btn-line" href="/admin-bal.html">Poste du bal</a></div></div>
+    <div class="tdb-entete"><h1 class="tdb-titre">Soirées speed dating</h1><div class="tdb-raccourcis"><a class="btn btn-ink" href="/admin-soirees/">Détail des inscrits</a><a class="btn btn-line" href="/admin-bal.html">Poste du bal</a></div></div>
     <div data-salons-admin></div>
+    <p class="aide">Soirées, bal et speed dating : tout se gère ici. Le bilan du dernier bal est en bas.</p>
     <p data-soirees-resume></p>
     <div class="tdb-table"><table><thead><tr><th>Soirée</th><th>Salon</th><th>Date</th><th>Inscrits</th><th>Places</th></tr></thead><tbody data-soirees></tbody></table></div>
     <h2 style="margin-top:28px">Soirées précédentes</h2>
     <div class="tdb-table"><table><thead><tr><th>Soirée</th><th>Salon</th><th>Date</th><th>Inscrits</th><th>Places</th></tr></thead><tbody data-soirees-passees></tbody></table></div>
-  </section>
-
-  <!-- ===================================================== Bilan du bal -->
-  <section data-panel="bilan" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Bilan du bal</h1><button class="btn btn-line" type="button" data-bilan-maj>Actualiser</button></div>
+    <details class="tdb-carte tdb-bilan-pli" data-bilan-pli>
+      <summary><h2>Bilan du dernier bal</h2> <span class="aide">qui est venu, combien de tête-à-tête, leurs avis</span></summary>
+      <p><button class="btn btn-line" type="button" data-bilan-maj>Actualiser</button></p>
     <p class="aide" data-bilan-intro>Ce que le bal nous apprend : qui est venu, d’où, combien de rencontres, et ce que les participants en pensent.</p>
     <div class="tdb-kpis" data-bilan-kpis></div>
     <div class="tdb-trois">
@@ -458,6 +481,7 @@
     </div>
     <div class="tdb-carte"><h2>Les tours</h2><div class="tdb-table"><table><thead><tr><th>Tour</th><th>Heure</th><th>Durée</th><th>Présents</th><th>Tête-à-tête</th><th>En attente</th></tr></thead><tbody data-bilan-tours></tbody></table></div></div>
     <div class="tdb-carte"><h2>Les mots pour Lamia</h2><div data-bilan-mots></div></div>
+    </details>
   </section>
 
   <!-- ===================================================== Alertes -->
@@ -466,53 +490,6 @@
     <div data-alertes></div>
   </section>
 
-  <!-- ===================================================== Textes & images -->
-  <section data-panel="textes" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Textes et images du site</h1>
-      <div class="tdb-raccourcis"><button class="btn btn-line" type="button" data-textes-enregistrer>Enregistrer</button><button class="btn btn-ink" type="button" data-textes-publier>Publier sur le site</button></div>
-    </div>
-    <p class="aide" data-textes-etat>Modifie un texte, enregistre, puis clique sur « Publier » : le site se met à jour en une minute environ.</p>
-    <form class="tdb-carte reglages" data-reseaux>
-      <h2>Mes réseaux</h2>
-      <p class="aide">Colle l’adresse complète de chaque page. Les réseaux laissés vides ne s’affichent pas sur le site. Les changements apparaissent tout de suite, sans « Publier ».</p>
-      <div class="champs">
-        <label>TikTok<input name="tiktok" placeholder="https://www.tiktok.com/@…"></label>
-        <label>Facebook<input name="facebook" placeholder="https://www.facebook.com/…"></label>
-        <label>Instagram<input name="instagram" placeholder="https://www.instagram.com/…"></label>
-        <label>Twitch<input name="twitch" placeholder="https://www.twitch.tv/…"></label>
-        <label>YouTube<input name="youtube" placeholder="https://www.youtube.com/@…"></label>
-        <label>Identifiant de la chaîne YouTube <small>(commence par UC, pour afficher tes dernières vidéos)</small><input name="youtube_chaine" placeholder="UC…"></label>
-        <label>Snapchat<input name="snapchat" placeholder="https://www.snapchat.com/add/…"></label>
-        <label>WhatsApp <small>(chaîne ou lien wa.me)</small><input name="whatsapp" placeholder="https://whatsapp.com/channel/…"></label>
-      </div>
-      <p class="aide">L’identifiant de chaîne se trouve sur YouTube : ta photo › Paramètres › Paramètres avancés › « ID de la chaîne ».</p>
-      <div class="actions"><button class="btn btn-ink" type="submit">Enregistrer mes réseaux</button><p class="form-status" data-reseaux-status></p></div>
-    </form>
-    <div data-textes></div>
-  </section>
-
-  <!-- ===================================================== Visites -->
-  <section data-panel="visites" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Visites</h1>
-      <label class="periode">Période<select data-periode><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">3 derniers mois</option><option value="365">12 derniers mois</option></select></label>
-    </div>
-    <div class="tdb-kpis" data-visites-kpis></div>
-    <div class="tdb-deux">
-      <div class="tdb-carte"><h2>Ce qui rapporte : le parcours des visiteurs</h2><div class="entonnoirs" data-entonnoirs></div></div>
-      <div class="tdb-carte"><h2>D’où viennent-ils ?</h2><ol class="classement" data-top-sources></ol></div>
-    </div>
-    <div class="tdb-carte"><h2>Visiteurs par jour</h2><div class="barres" data-barres></div></div>
-    <div class="tdb-trois">
-      <div class="tdb-carte"><h2>Pays</h2><ol class="classement" data-top-pays></ol></div>
-      <div class="tdb-carte"><h2>Villes</h2><ol class="classement" data-top-villes></ol></div>
-      <div class="tdb-carte"><h2>Régions</h2><ol class="classement" data-top-regions></ol></div>
-    </div>
-    <div class="tdb-deux">
-      <div class="tdb-carte"><h2>Pages les plus vues <small class="aide">(temps moyen passé)</small></h2><ol class="classement" data-top-pages></ol></div>
-      <div class="tdb-carte"><h2>À quelle heure ? <small class="aide">(heure de Paris)</small></h2><div class="barres heures" data-heures></div><h2 style="margin-top:18px">Appareils</h2><ol class="classement" data-top-appareils></ol></div>
-    </div>
-    <p class="aide">Visites comptées sans cookie et sans suivre personne : un visiteur = une personne différente dans la journée. La ville et le pays sont approximatifs (déduits du réseau internet, sans jamais enregistrer l’adresse IP). Astuce : ajoute <code>?utm_source=live</code> à la fin du lien que tu donnes en live pour savoir combien viennent du live.</p>
-  </section>
   <section data-panel="match-direct" hidden>
     <div class="tdb-entete"><h1 class="tdb-titre">Match en direct</h1><button class="btn btn-line" type="button" data-go="creer-profil">Créer un profil</button></div>
     <p class="lead">Choisis un profil : le moteur de ton outil Quick Pair Pro te donne ses compatibles, les abonnés en premier.</p>

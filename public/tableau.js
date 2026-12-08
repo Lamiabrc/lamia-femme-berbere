@@ -42,17 +42,26 @@ async function api(body, method = 'POST') {
 
 // ---------------------------------------------------------------- navigation
 const surTelephone = () => matchMedia('(max-width: 760px)').matches;
+// Menu (8 déc. 2026) : sur ordinateur il reste ouvert à gauche ; ailleurs il se referme après un choix.
+const surOrdi = matchMedia('(min-width: 1100px)');
+const menuPlus = () => $('[data-menu-plus]');
+{ const regler = () => { const p = menuPlus(); if (p) p.open = surOrdi.matches; }; regler(); surOrdi.addEventListener?.('change', regler); }
+document.addEventListener('click', (e) => { const p = menuPlus(); if (p?.open && !surOrdi.matches && !p.contains(e.target)) p.open = false; });
+// Anciennes adresses : elles mènent à la rubrique qui les a remplacées.
+const ANCIENS = { bilan: 'soirees', textes: 'accueil', visites: 'activite', moderateurs: 'application' };
+const PARENT = { fiches: 'comptes' };
 function ouvrir(tab) {
+  const ancien = tab; tab = ANCIENS[tab] || tab;
   $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
-  $$('[data-tab]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.tab === tab)));
+  const actif = PARENT[tab] || tab;
+  $$('[data-tab]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.tab === actif)));
   document.body.dataset.onglet = tab;
-  { const plus = $('[data-menu-plus]'); if (plus) { const dedans = !!plus.querySelector(`[data-tab="${tab}"]`); plus.classList.toggle('is-actif', dedans); if (surTelephone()) plus.open = false; else if (dedans) plus.open = true; } }
+  { const plus = menuPlus(); if (plus) { plus.classList.toggle('is-actif', !$(`.tdb-barre [data-tab="${actif}"]`)); plus.open = surOrdi.matches; } }
+  if (ancien === 'bilan') { const d = $('[data-bilan-pli]'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 50); } }
   try { history.replaceState(null, '', `#${tab}`); } catch { /* */ }
   if (tab === 'produits' && !produits.length) { chargerProduits(); chargerReglages(); }
-  if (tab === 'textes') chargerTextes();
-  if (tab === 'bilan') chargerBilan();
-  if (tab === 'application') { chargerJournal(); chargerRecommandes(); chargerModerateurs(); chargerBeta(); }
-  if (tab === 'soirees') chargerSalons();
+  if (tab === 'application') { chargerReseaux(); chargerJournal(); chargerRecommandes(); chargerModerateurs(); chargerBeta(); }
+  if (tab === 'soirees') { chargerSalons(); if ($('[data-bilan-pli]')?.open) chargerBilan(); }
   if (tab === 'activite') chargerActivite();
   if (tab === 'coaching') chargerCoaching();
   if (tab === 'agence') chargerAgence();
@@ -766,55 +775,6 @@ function alertes() {
     : '<p class="tdb-carte">Aucune alerte pour le moment.</p>';
 }
 
-// ---------------------------------------------------------------- visites
-function visites() {
-  const v = data.visites;
-  if (!v) { $('[data-visites-kpis]').innerHTML = '<p>Les statistiques arrivent dès les premières visites.</p>'; return; }
-  const per = v.periode || { vues: 0, visiteurs: 0 };
-  const duree = (s) => (s == null ? '—' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`);
-  const nomPer = { 7: '7 jours', 30: '30 jours', 90: '3 mois', 365: '12 mois' }[v.jours_periode] || `${v.jours_periode} jours`;
-  $('[data-visites-kpis]').innerHTML = [
-    ['Aujourd’hui', v.aujourdhui.visiteurs, `${v.aujourdhui.vues} page${v.aujourdhui.vues > 1 ? 's' : ''} vue${v.aujourdhui.vues > 1 ? 's' : ''}`],
-    [`Visiteurs sur ${nomPer}`, per.visiteurs, `${per.vues} pages vues`],
-    ['Pages par visiteur', per.pages_par_visiteur ?? '—', 'en moyenne'],
-    ['Temps moyen sur une page', duree(v.temps_moyen_s), 'quand on quitte la page'],
-  ].map(([l, x, d]) => `<div class="kpi"><span>${l}</span><strong>${esc(x)}</strong><small>${esc(d)}</small></div>`).join('');
-  barres($('[data-barres]'), v.jours || []);
-  // Heures de la journée
-  const hmax = Math.max(1, ...(v.heures || []).map((h) => h.n));
-  $('[data-heures]').innerHTML = (v.heures || []).map((h) => `<span class="barre" style="--h:${(h.n / hmax) * 100}%" title="${h.h} h : ${h.n} page${h.n > 1 ? 's' : ''} vue${h.n > 1 ? 's' : ''}"><i></i></span>`).join('') + '<span class="barres-legende"><span>0 h</span><span>12 h</span><span>23 h</span></span>';
-  // Parcours qui rapportent
-  const E = v.evenements || {};
-  const vuesDe = (p) => (v.pages || []).find((x) => x[0] === p)?.[1] || 0;
-  const etape = (l, n, ref) => `<li><span>${l}</span><b>${n}</b>${ref ? `<em>${ref > 0 ? Math.round((n / ref) * 100) : 0} %</em>` : ''}</li>`;
-  const bal = vuesDe('/speed-dating/');
-  const boutique = ['/boutique/', '/ecrin/', '/bibliotheque/', '/grenier/'].reduce((t, p) => t + vuesDe(p), 0);
-  $('[data-entonnoirs]').innerHTML = `
-    <div><h3>Le Bal</h3><ol class="entonnoir">${etape('Pages du Bal vues', bal)}${etape('Clics « Réserver »', E.clic_reserver || 0, bal)}${etape('Inscriptions', E.inscription_bal || 0, E.clic_reserver || 0)}${etape('Caméras testées', E.test_camera || 0)}${etape('Entrées dans la salle', E.entree_bal || 0)}</ol></div>
-    <div><h3>La boutique</h3><ol class="entonnoir">${etape('Pages boutique vues', boutique)}${etape('Fiches produit ouvertes', E.clic_produit || 0, boutique)}${etape('Précommandes', E.precommande || 0, E.clic_produit || 0)}</ol></div>`;
-  const NOMS = { '/': 'Le Hall (accueil)', '/speed-dating/': 'Le Bal masqué', '/speed-dating/bal/': 'La salle du bal', '/speed-dating/salle/': 'L’antichambre', '/ecrin/': 'L’Écrin', '/bibliotheque/': 'La Bibliothèque', '/boutique/': 'La Boutique', '/lamia-brechet/': 'Qui est Lamia', '/produit/': 'Fiche produit', '/grenier/': 'Le Grenier', '/confidences/': 'Le Cabinet des Confidences', '/mon-espace/': 'Mon espace', '/werdi-ouvre-les-yeux/': 'Werdi' };
-  const SOURCES = { direct: 'Lien direct ou appli', tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram', google: 'Google', youtube: 'YouTube', whatsapp: 'WhatsApp', live: 'Le live', snapchat: 'Snapchat', bing: 'Bing' };
-  const top = (box, rows, nom, extra = () => '') => { const max = Math.max(1, ...rows.map((r) => r[1])); box.innerHTML = rows.map((r) => `<li><span>${nom(r)}</span><b>${r[1]}${extra(r)}</b><i style="--w:${(r[1] / max) * 100}%"></i></li>`).join('') || '<li>Pas encore de données</li>'; };
-  const pays = (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch { return null; } })();
-  const drapeau = (c) => (/^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '');
-  const nomPays = (c) => (/^[A-Z]{2}$/.test(c || '') ? (pays?.of(c) || c) : 'Inconnu');
-  top($('[data-top-pages]'), v.pages || [], (r) => esc(NOMS[r[0]] || r[0]), (r) => (r[2] ? ` <small>· ${duree(r[2])}</small>` : ''));
-  top($('[data-top-sources]'), (v.sources || []).map((r) => [r[0], r[2] ?? r[1]]), (r) => esc(SOURCES[r[0]] || r[0]), () => ' <small>visiteurs</small>');
-  top($('[data-top-appareils]'), v.appareils || [], (r) => esc(({ mobile: 'Téléphone', ordinateur: 'Ordinateur', tablette: 'Tablette' })[r[0]] || r[0]));
-  top($('[data-top-pays]'), v.pays || [], (r) => `${drapeau(r[0])} ${esc(nomPays(r[0]))}`);
-  top($('[data-top-villes]'), (v.villes || []).map((r) => [`${r[0]}|${r[1]}`, r[2]]), (r) => { const [ville, c] = r[0].split('|'); return `${drapeau(c)} ${esc(ville)}`; });
-  const REGIONS = {
-    FR: { IDF: 'Île-de-France', ARA: 'Auvergne-Rhône-Alpes', BFC: 'Bourgogne-Franche-Comté', BRE: 'Bretagne', CVL: 'Centre-Val de Loire', COR: 'Corse', GES: 'Grand Est', HDF: 'Hauts-de-France', NOR: 'Normandie', NAQ: 'Nouvelle-Aquitaine', OCC: 'Occitanie', PDL: 'Pays de la Loire', PAC: 'Provence-Alpes-Côte d’Azur' },
-    DZ: { '06': 'Béjaïa', '09': 'Blida', '10': 'Bouira', '15': 'Tizi Ouzou', '16': 'Alger', '19': 'Sétif', '25': 'Constantine', '31': 'Oran', '34': 'Bordj Bou Arréridj', '35': 'Boumerdès' },
-    CA: { QC: 'Québec', ON: 'Ontario', BC: 'Colombie-Britannique', AB: 'Alberta' },
-    BE: { BRU: 'Bruxelles', WAL: 'Wallonie', VLG: 'Flandre' },
-  };
-  top($('[data-top-regions]'), (v.regions || []).map((r) => [`${r[0]}|${r[1]}`, r[2]]), (r) => { const [reg, c] = r[0].split('|'); return `${drapeau(c)} ${esc(REGIONS[c]?.[reg] || (c === 'DZ' ? `Wilaya ${reg}` : reg))}`; });
-}
-$('[data-periode]')?.addEventListener('change', async (e) => {
-  try { const d = await api({ action: 'dashboard', jours: Number(e.target.value) }); data.visites = d.visites; visites(); } catch (err) { message(err.message, true); }
-});
-
 // ---------------------------------------------------------------- bilan du bal
 async function chargerBilan() {
   try {
@@ -836,6 +796,7 @@ async function chargerBilan() {
   } catch { message('Le bilan ne s’affiche pas pour le moment.', true); }
 }
 $('[data-bilan-maj]')?.addEventListener('click', chargerBilan);
+$('[data-bilan-pli]')?.addEventListener('toggle', (e) => { if (e.target.open) chargerBilan(); });
 
 // ---------------------------------------------------------------- produits
 // Livraison et TVA
@@ -989,8 +950,7 @@ $('[data-produit-form]').addEventListener('submit', async (e) => {
   } catch (err) { st.textContent = err.message; }
 });
 
-// ---------------------------------------------------------------- textes et images
-// Mes réseaux
+// ---------------------------------------------------------------- mes réseaux (page Application)
 const NOMS_RESEAUX = { tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', snapchat: 'Snapchat', whatsapp: 'WhatsApp', twitch: 'Twitch' };
 async function chargerReseaux() {
   try { const { reseaux } = await api({ action: 'reseaux' }); const f = $('[data-reseaux]'); for (const [k, v] of Object.entries(reseaux)) if (f.elements[k]) f.elements[k].value = v || ''; } catch { /* */ }
@@ -1008,53 +968,11 @@ $('[data-reseaux]')?.addEventListener('submit', async (e) => {
   } catch (err) { st.textContent = err.message; }
 });
 
-let champs = null;
-async function chargerTextes() {
-  chargerReseaux();
-  if (champs) return;
-  try {
-    const [ed, cur] = await Promise.all([fetch('/assets/editable.json').then((r) => r.json()), api({ action: 'content' })]);
-    champs = ed;
-    const groups = {};
-    for (const f of ed.fields) (groups[f.group] ||= []).push(f);
-    $('[data-textes]').innerHTML = Object.entries(groups).map(([g, fields]) => `<details class="tdb-carte groupe"${g === 'Le Hall' ? ' open' : ''}><summary>${esc(g)}</summary>${fields.map((f) => {
-      const v = cur.values[f.key] ?? ed.defaults[f.key] ?? '';
-      if (f.image) return `<div class="champ-image"><span>${esc(f.label)}</span><img src="${esc(v)}" alt="" data-apercu="${esc(f.key)}"><input type="hidden" data-champ="${esc(f.key)}" value="${esc(v)}"><label class="btn btn-line">Changer l’image<input type="file" accept="image/*" data-image-champ="${esc(f.key)}" hidden></label></div>`;
-      return `<label class="champ">${esc(f.label)}${f.long ? `<textarea data-champ="${esc(f.key)}" rows="4">${esc(v)}</textarea>` : `<input data-champ="${esc(f.key)}" value="${esc(v)}">`}</label>`;
-    }).join('')}</details>`).join('');
-    etat(cur);
-  } catch (e) { message(e.message, true); }
-}
-function etat(cur) {
-  const p = cur.published_at ? `Dernière publication : ${date(cur.published_at)}.` : 'Pas encore publié depuis le tableau de bord.';
-  $('[data-textes-etat]').textContent = cur.publish_ready ? `${p} Modifie, enregistre, puis publie : le site se met à jour en une minute environ.` : `${p} La publication automatique n’est pas encore branchée : enregistre tes modifications, elles seront appliquées au prochain déploiement.`;
-}
-$('[data-textes]').addEventListener('change', async (e) => {
-  const inp = e.target.closest('[data-image-champ]');
-  if (!inp?.files[0]) return;
-  message('Envoi de l’image…');
-  try {
-    const url = await envoyer(inp.files[0], 'site');
-    $(`[data-champ="${CSS.escape(inp.dataset.imageChamp)}"]`).value = url;
-    $(`[data-apercu="${CSS.escape(inp.dataset.imageChamp)}"]`).src = url;
-    message('Image prête. Pense à enregistrer puis publier.');
-  } catch (err) { message(err.message, true); }
-});
-function valeurs() {
-  const out = {};
-  for (const el of $$('[data-champ]')) { const k = el.dataset.champ; if (el.value.trim() && el.value !== champs.defaults[k]) out[k] = el.value; }
-  return out;
-}
-$('[data-textes-enregistrer]').addEventListener('click', async () => {
-  try { await api({ action: 'content_save', values: valeurs() }); message('Modifications enregistrées.'); } catch (e) { message(e.message, true); }
-});
-$('[data-textes-publier]').addEventListener('click', async () => {
-  try {
-    await api({ action: 'content_save', values: valeurs() });
-    await api({ action: 'publish' });
-    message('Publication lancée : le site sera à jour dans une minute environ.');
-    etat({ published_at: new Date().toISOString(), publish_ready: true });
-  } catch (e) { message(e.message, true); }
+// Les conditions de vente reprennent la grille de livraison à la mise à jour du site.
+$('[data-site-publier]')?.addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  try { await api({ action: 'publish' }); message('Mise à jour lancée : le site sera à jour dans une minute environ.'); } catch (err) { message(err.message, true); }
+  e.target.disabled = false;
 });
 
 // ---------------------------------------------------------------- comptes : toutes les personnes inscrites sur le site
@@ -1620,7 +1538,7 @@ async function demarrer() {
   if (!admin) return;
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(tab === 'moderateurs' ? 'application' : ['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'agence', 'ventes', 'produits', 'soirees', 'bilan', 'alertes', 'textes', 'visites'].includes(tab) ? tab : 'accueil');
+  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
   if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();

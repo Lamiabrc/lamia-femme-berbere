@@ -1417,11 +1417,10 @@ page(
   <button class="cl-icone" type="button" data-ouvrir-reglages aria-label="Réglages des alertes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#settings"/></svg>︎</button>
 </header>
 <nav class="cl-nav" aria-label="Navigation">
-  <a href="/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Accueil du site</a>
-  <a href="/tableau-de-bord"><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Tableau de bord</a>
-  <a href="/confidences-lamia/#annonces" class="cl-nav-profils"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Gérer les profils <b data-n-annonces-nav></b></a>
-  <a href="/rencontres/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Rencontres</a>
-  <a href="/mon-espace/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Mon espace</a>
+  <a href="/tableau-de-bord"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Tableau de bord</a>
+  <a href="/confidences-lamia/#" data-cl-nav="messages"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
+  <a href="/confidences-lamia/#annonces" class="cl-nav-profils" data-cl-nav="annonces"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Profils et matchs <b data-n-annonces-nav></b></a>
+  <a href="/" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Voir le site</a>
 </nav>
 
 <main class="cl-main">

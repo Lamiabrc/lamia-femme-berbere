@@ -200,6 +200,7 @@ $('[data-supprimer]').addEventListener('click', async () => {
 function router() {
   if (!session) return;
   const h = location.hash.slice(1);
+  document.querySelectorAll('[data-cl-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.clNav === (h === 'annonces' || /^annonce-\d+$/.test(h) ? 'annonces' : h && !/^(reglages|testeurs)$/.test(h) ? 'messages' : h ? '' : 'messages')));
   if (h === 'reglages') { courant = null; vue('reglages'); chargerReglages(); return; }
   if (h === 'testeurs') { courant = null; vue('testeurs'); chargerTesteurs(); return; }
   if (h === 'annonces' || /^annonce-\d+$/.test(h)) { courant = null; vue('annonces'); chargerAnnonces(); chargerSansPhotos(); chargerSincerite(); chargerDemandes(); chargerAbonnes(); chargerNouveautes(); return; }
