@@ -38,7 +38,6 @@
         <p class="tdb-groupe">Ventes</p>
         <button type="button" data-tab="ventes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Ventes</button>
         <button type="button" data-tab="produits"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Boutique</button>
-        <button type="button" data-tab="coaching"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Coaching</button>
         <button type="button" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Agence matrimoniale</button>
         <p class="tdb-groupe">Soirées</p>
         <button type="button" data-tab="soirees"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg> Soirées speed dating</button>
@@ -229,6 +228,11 @@
     <div class="membres-grille" data-comptes><p class="aide">Chargement…</p></div>
     <p class="actions membres-plus"><button class="btn btn-line" type="button" data-comptes-plus hidden>Afficher plus</button></p>
 
+        <details class="tdb-carte tdb-bilan-pli">
+          <summary><h2>Messages automatiques envoyés</h2> <span class="aide">cadeaux, rappels, visio annulée…</span></summary>
+          <p class="aide">Chaque message que le site envoie à un membre (cadeau, visio annulée, rappel…) : par où il est parti, et si la personne a ouvert son espace depuis.</p>
+          <div data-alertes-membres><p>Chargement…</p></div>
+        </details>
   </section>
 
   <section data-panel="application" hidden>
@@ -304,19 +308,25 @@
     </details>
   </section>
 
-  <section data-panel="coaching" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Coaching Prestige</h1></div>
-    <p class="aide">Tes abonnés Prestige ont droit à une visio de 15 minutes par mois. Ouvre tes créneaux ici : ils réservent depuis leur espace. Horaires à l’heure de Paris.</p>
+
+  <section data-panel="agence" hidden>
+    <div class="tdb-entete"><h1 class="tdb-titre">Agence matrimoniale</h1></div>
+    <p class="aide">Les personnes qui ont demandé un rendez-vous découverte, leurs contrats, leurs présentations et ta salle de visio pour les bilans. Le paiement s’ouvre tout seul le 15e jour après la signature, et la personne reçoit un email.</p>
+    <div class="tdb-carte">
+      <h2>À faire</h2>
+      <ul class="tdb-retraits" data-agence-afaire><li>Chargement…</li></ul>
+    </div>
+    <div class="tdb-carte">
+      <h2>Accompagnements en cours</h2>
+      <ul class="tdb-retraits" data-agence-cours><li>Chargement…</li></ul>
+    </div>
+    <h2 class="tdb-sous-titre" id="salle">Ma salle de visio</h2>
+    <p class="aide">Pour les rendez-vous découverte et les bilans de l’agence : ouvre ta salle et envoie le lien d’invitation. Les séances payées à l’unité (Coaching 30 min, Sauver mon couple) se réservent sur les créneaux que tu ouvres ici. Horaires à l’heure de Paris.</p>
     <div class="tdb-grille-app">
       <div>
         <div class="tdb-carte">
           <h2>Mon planning</h2>
           <div data-coaching-planning><p>Chargement…</p></div>
-        </div>
-        <div class="tdb-carte">
-          <h2>Alertes envoyées aux membres</h2>
-          <p class="aide">Chaque message que le site envoie à un membre (cadeau, visio annulée, rappel…) : par où il est parti, et si la personne a ouvert son espace depuis.</p>
-          <div data-alertes-membres><p>Chargement…</p></div>
         </div>
       </div>
       <div>
@@ -333,34 +343,16 @@
         <div class="tdb-carte">
           <h2>Ouvrir des créneaux</h2>
           <form data-coaching-form class="tdb-coaching-form">
-            <label>Service<select name="duree"><option value="15">Visio de 15 min</option><option value="30">Coaching de 30 min</option><option value="60">Sauver mon couple (1 h)</option></select></label>
+            <label>Service<select name="duree"><option value="30">Coaching de 30 min</option><option value="60">Sauver mon couple (1 h)</option><option value="15">Visio de 15 min (ancienne offre, 1 restante)</option></select></label>
             <label>Jour<input type="date" name="date" required></label>
             <label>De<input type="time" name="de" value="18:00" required></label>
             <label>À<input type="time" name="a" value="19:00" required></label>
             <button class="btn btn-ink" type="submit">Ouvrir</button>
           </form>
-          <p class="aide">Tes clients ne voient que les créneaux du service qu’ils ont pris. 5 minutes sont gardées entre deux personnes.</p>
+          <p class="aide">Chaque acheteur ne voit que les créneaux du service qu’il a payé. 5 minutes sont gardées entre deux personnes.</p>
           <p class="aide" role="status" data-coaching-statut></p>
         </div>
-        <div class="tdb-carte">
-          <h2>Mes abonnés Prestige</h2>
-          <ul class="tdb-retraits" data-coaching-abonnes><li>Chargement…</li></ul>
-          <p><button class="btn btn-line" type="button" data-coaching-prevenir>Prévenir ceux qui n’ont pas réservé ce mois-ci</button></p>
-        </div>
       </div>
-    </div>
-  </section>
-
-  <section data-panel="agence" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Agence matrimoniale</h1></div>
-    <p class="aide">Les personnes qui ont demandé un rendez-vous découverte, leurs contrats et leurs présentations. Le paiement s’ouvre tout seul le 15e jour après la signature, et la personne reçoit un email.</p>
-    <div class="tdb-carte">
-      <h2>À faire</h2>
-      <ul class="tdb-retraits" data-agence-afaire><li>Chargement…</li></ul>
-    </div>
-    <div class="tdb-carte">
-      <h2>Accompagnements en cours</h2>
-      <ul class="tdb-retraits" data-agence-cours><li>Chargement…</li></ul>
     </div>
     <details class="tdb-carte" data-agence-archives><summary><h2 style="display:inline">Terminés, rétractés, annulés</h2></summary><ul class="tdb-retraits" data-agence-fini></ul></details>
     <details class="tdb-carte" data-agence-adresse-bloc><summary><h2 style="display:inline">Mon adresse sur les contrats</h2></summary>

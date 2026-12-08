@@ -48,7 +48,7 @@ const menuPlus = () => $('[data-menu-plus]');
 { const regler = () => { const p = menuPlus(); if (p) p.open = surOrdi.matches; }; regler(); surOrdi.addEventListener?.('change', regler); }
 document.addEventListener('click', (e) => { const p = menuPlus(); if (p?.open && !surOrdi.matches && !p.contains(e.target)) p.open = false; });
 // Anciennes adresses : elles mènent à la rubrique qui les a remplacées.
-const ANCIENS = { bilan: 'soirees', textes: 'accueil', visites: 'activite', moderateurs: 'application' };
+const ANCIENS = { bilan: 'soirees', textes: 'accueil', visites: 'activite', moderateurs: 'application', coaching: 'agence' };
 const PARENT = { fiches: 'comptes' };
 function ouvrir(tab) {
   const ancien = tab; tab = ANCIENS[tab] || tab;
@@ -63,8 +63,8 @@ function ouvrir(tab) {
   if (tab === 'application') { chargerReseaux(); chargerJournal(); chargerRecommandes(); chargerModerateurs(); chargerBeta(); }
   if (tab === 'soirees') { chargerSalons(); if ($('[data-bilan-pli]')?.open) chargerBilan(); }
   if (tab === 'activite') chargerActivite();
-  if (tab === 'coaching') chargerCoaching();
-  if (tab === 'agence') chargerAgence();
+  if (tab === 'agence') { chargerAgence(); chargerCoaching(); }
+  if (tab === 'comptes') chargerAlertes();
   if (tab === 'comptes' && !comptes) chargerComptes();
   if (tab === 'comptes') chargerFichesSansCompte();
   if (tab === 'fiches') fichesAdmin.ouvrir();
@@ -217,7 +217,7 @@ function peindreAFaireCarres(f) {
     [(f.fiches_refs || []).length, `fiche${s((f.fiches_refs || []).length)} à modifier ou effacer`, 'action', (f.fiches_refs || []).length ? `data-voir-ref="${esc(f.fiches_refs[0])}"` : 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
     [f.agence || 0, `rendez-vous agence à fixer`, 'action', 'data-go="agence"'],
-    [(f.coachings || []).length, `coaching${s((f.coachings || []).length)} cette semaine`, 'info', 'data-go="coaching"'],
+    [(f.coachings || []).length, `séance${s((f.coachings || []).length)} visio cette semaine`, 'info', 'data-go="coaching"'],
   ].filter(([n]) => n > 0);
   box.dataset.valider = JSON.stringify(aValider);
   box.innerHTML = carres.length
@@ -1538,7 +1538,7 @@ async function demarrer() {
   if (!admin) return;
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'coaching', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
+  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
   if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
@@ -1663,7 +1663,7 @@ function peindreCoaching(d) {
   const proche = (d.creneaux || []).filter((c) => c.user_id && !passe(c) && new Date(c.debut).getTime() - Date.now() < 3600e3);
   const bandeau = proche.map((c) => `<div class="tdb-carte" style="border:2px solid #273b80"><h2>${new Date(c.debut) <= Date.now() ? 'Séance en cours' : 'Prochaine séance'} · ${esc(date(c.debut, { hour: '2-digit', minute: '2-digit' }))}${typeDe(c)}</h2><p><b>${esc(c.prenom || c.email || '')}</b></p><p><button class="btn btn-ink" type="button" data-coaching-entrer="${esc(c.id)}">Entrer dans la salle</button> <button class="btn btn-line" type="button" data-coaching-attend="${esc(c.id)}">Prévenir : Lamia t’attend</button></p></div>`).join('');
   $('[data-coaching-planning]').innerHTML = bandeau + (aVenir.length ? `<div class="planning-grille">${aVenir.map(([k, l]) => `<section><h3>${esc(k)}</h3><ul>${l.map(cellule).join('')}</ul></section>`).join('')}</div>` : '<p>Aucun créneau ouvert à venir.</p>');
-  $('[data-coaching-abonnes]').innerHTML = (d.abonnes || []).map((a) => `<li><span><b>${esc(a.nom || a.email)}</b> <small>${a.reserve ? `Visio du mois : ${esc(date(a.reserve))}` : 'Pas encore de visio ce mois-ci'}</small></span></li>`).join('') || '<li>Pas encore d’abonné Prestige actif.</li>';
+  if ($('[data-coaching-abonnes]')) $('[data-coaching-abonnes]').innerHTML = (d.abonnes || []).map((a) => `<li><span><b>${esc(a.nom || a.email)}</b> <small>${a.reserve ? `Visio du mois : ${esc(date(a.reserve))}` : 'Pas encore de visio ce mois-ci'}</small></span></li>`).join('') || '<li>Pas encore d’abonné Prestige actif.</li>';
 }
 async function chargerAlertes() {
   const z = $('[data-alertes-membres]');
@@ -1692,7 +1692,6 @@ document.addEventListener('click', async (e) => {
   catch { b.disabled = false; b.textContent = 'Réessayer'; }
 });
 async function chargerCoaching(corps = { action: 'annonce_coaching_planning' }) {
-  if (corps.action === 'annonce_coaching_planning') chargerAlertes();
   const st = $('[data-coaching-statut]');
   try { peindreCoaching(await conf(corps)); st.textContent = ''; }
   catch (e) { st.textContent = ERR_COACHING[e.message] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; }

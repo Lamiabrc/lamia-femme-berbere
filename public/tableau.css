@@ -712,3 +712,4 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
   .tdb-menu > :first-child { grid-column: 1 / -1; }
   .tdb-menu :is(button, a.tdb-lien) { min-height: 46px; padding: 8px 10px; border: 1px solid #e3e8f2; border-radius: 12px; background: #fff; white-space: normal; text-align: left; font-size: 14px; }
 }
+.tdb-sous-titre { margin: 28px 0 4px; font-size: 20px; color: #273b80; }

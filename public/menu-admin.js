@@ -7,7 +7,7 @@
     [null, [[T + 'accueil', 'Aujourd’hui', 'house']]],
     ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Profils et matchs', 'shield'], [T + 'comptes', 'Tous les membres', 'user']]],
     ['Live', [[T + 'match-direct', 'Match en direct', 'live'], [T + 'creer-profil', 'Créer un profil', 'pencil']]],
-    ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card'], [T + 'produits', 'Boutique', 'gift'], [T + 'coaching', 'Coaching', 'video'], [T + 'agence', 'Agence matrimoniale', 'handshake']]],
+    ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card'], [T + 'produits', 'Boutique', 'gift'], [T + 'agence', 'Agence matrimoniale', 'handshake']]],
     ['Soirées', [[T + 'soirees', 'Soirées speed dating', 'ticket']]],
     ['Suivi', [[T + 'activite', 'Activité', 'chart-column'], [T + 'application', 'Application', 'smartphone'], [T + 'alertes', 'Alertes', 'triangle-alert']]],
   ];
