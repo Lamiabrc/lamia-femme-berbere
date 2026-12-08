@@ -26,6 +26,7 @@ const ERR = {
   medias_requis: 'Ajoute 2 photos de toi, visage visible.',
   annonce_en_pause: 'Ton annonce est en pause. Reprends-la dans « Mon espace ».',
   photos_requises: 'Ajoute d’abord 2 photos de toi, dans « Mon espace ».',
+  profil_incomplet: 'Complète d’abord ton profil (présentation, ce que tu recherches, religion, études, situation, âge recherché) dans « Mon espace ».',
   medias_trop: 'Deux photos au maximum.',
   identite_requise: 'Ajoute la photo de ta pièce d’identité, le numéro caché par ta main.',
   file_type: 'Ce type de fichier n’est pas accepté : photos (JPG, PNG, HEIC), ou PDF pour la pièce d’identité.',

@@ -6,6 +6,8 @@ import { handleAnnonces, pseudoTikTok, normLien, empreinteLien, lienContact, age
 function monde({ compte = true, tiktok = {} } = {}) {
   let medias = true;
   const db = { annonces: [], annonce_interets: [], annonce_files: [], annonce_passes: [] }, alertes = [];
+  // Profils de test complets par défaut (règle du 8 déc. 2026 : un profil incomplet n'envoie pas de cœur).
+  db.annonces.push = function (...rows) { for (const r of rows) { if (r.status === 'publiee' && !r.complet_teste) { r.profil ??= 'Je suis sérieuse.'; r.recherche ??= 'Un homme sérieux.'; r.age_min ??= 18; r.age_max ??= 99; r.matching = { religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire', ...(r.matching || {}) }; } } return Array.prototype.push.apply(this, rows); };
   const json = async (x) => ({ ok: true, json: async () => x });
   const call = async (u, o = {}) => {
     if (u.startsWith('/rest/v1/annonce_interets?on_conflict=') && o.method === 'POST') {
@@ -279,6 +281,7 @@ test('la personne choisie est prévenue par email (sans savoir qui), au plus une
   const SAM = { id: 'u-sam', email: 'sam@example.com' };
   await handleAnnonces('annonce_deposer', { ...complet, prenom: 'Sam', genre: 'homme', email: 'sam@example.com', matching: { origineTags: ['Kabyle (Algerie)'], contactReseau: 'https://www.tiktok.com/@sam.kab' } }, c(SAM));
   const [nina, sam] = db.annonces; nina.status = 'publiee'; sam.status = 'publiee';
+  for (const x of [nina, sam]) { x.matching = { ...x.matching, religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire' }; x.age_min ??= 18; x.age_max ??= 99; x.profil ||= 'Sérieux.'; x.recherche ||= 'Sérieuse.'; }
   mails.length = 0;
   await handleAnnonces('annonce_swipe', { ref: nina.ref, choix: 'oui' }, c(SAM));
   assert.deepEqual(mails.map((m) => m[0]), ['nina@example.com']);

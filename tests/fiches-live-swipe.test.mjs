@@ -72,7 +72,7 @@ const FICHE = (ref, user_id, genre, extra = {}) => ({ ref, outil_id: `o-${ref}`,
 const UUID_NINA = '00000000-0000-4000-8000-000000000011';
 const NINA = { id: 'u-nina', email: 'nina@example.com', user_metadata: { first_name: 'Nina' } };
 const RACHID = { id: 'u-rachid', email: 'rachid@example.com', user_metadata: { first_name: 'Rachid' } };
-const annonceNina = () => ({ id: 'a-nina', ref: 11, user_id: 'u-nina', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false, test: false, visible_anonyme: true, anonyme_ok: true, birth_date: '1990-01-01', pays: 'France', matching: {}, profil: 'p', recherche: 'r' });
+const annonceNina = () => ({ id: 'a-nina', ref: 11, user_id: 'u-nina', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false, test: false, visible_anonyme: true, anonyme_ok: true, birth_date: '1990-01-01', pays: 'France', matching: { religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire' }, age_min: 25, age_max: 60, profil: 'p', recherche: 'r' });
 const lire = async (r) => ({ status: r.status, ...(await r.json()) });
 
 test('accord pour plusieurs matchs : un échec de sauvegarde ne confirme ni ne déclenche de mise en relation',async()=>{
@@ -672,4 +672,14 @@ test('Prestige mode discret : invisible dans le swipe, sauf pour la personne qu�
   db.annonce_interets = [];
   const fin = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   assert.ok(fin.profils.some((p) => p.ref === 11));
+});
+
+test('profil incomplet : swipe possible, mais pas de cœur tant que présentation et essentiel manquent', async () => {
+  const nina = { ...annonceNina(), profil: '', recherche: '', matching: {} };
+  const { ctx } = base({ annonces: [nina], profils_outil: [FICHE(100001, 'u-rachid', 'homme')] }, { valides: true });
+  const r = await lire(await handleAnnonces('annonce_swipe', { ref: 100001, choix: 'oui' }, ctx(NINA)));
+  assert.equal(r.error, 'profil_incomplet');
+  assert.ok(r.manques.includes('présentation') && r.manques.includes('religion'));
+  const non = await lire(await handleAnnonces('annonce_swipe', { ref: 100001, choix: 'non' }, ctx(NINA)));
+  assert.equal(non.ok, true);
 });
