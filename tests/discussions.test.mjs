@@ -308,3 +308,14 @@ test('premier échange réciproque : la discussion est engagée et la place se p
   assert.ok(db.discussions[0].engagee_at);
   assert.deepEqual(engages, [D]);
 });
+
+test('deux demandes réciproques : une seule discussion pour le couple (8 déc. 2026)', async () => {
+  const { db, ctx } = base();
+  const read = async (p) => (p.includes('and(a_user.eq.') ? db.discussions.filter((d) => !d.close_raison && !d.dematch_at) : ctx.read(p));
+  const c = { ...ctx, read };
+  const d1 = await ouvrirDiscussion(c, { interetId: 'i-a', a: { user_id: A, ref: 3 }, b: { user_id: B, ref: 27 } });
+  const d2 = await ouvrirDiscussion(c, { interetId: 'i-b', a: { user_id: B, ref: 27 }, b: { user_id: A, ref: 3 } });
+  assert.equal(db.discussions.length, 1);
+  assert.equal(d2.id, d1.id);
+  assert.equal(d2.cree, false);
+});
