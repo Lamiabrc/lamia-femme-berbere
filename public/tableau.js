@@ -1174,8 +1174,8 @@ function rendreDetail(d) {
   const box = $('[data-compte-detail]'), c = d.compte;
   const correction = $('[data-compte-fiche-correction]');
   $('[data-fiche-aller="bloquer"]').hidden = Boolean(d.sans_compte);
-  // « Copier le lien de l'annonce » : le lien personnel de la fiche (parcours en 4 étapes), à envoyer sur TikTok (1er déc. 2026).
-  { const fl = (d.fiches || [])[0], bt = $('[data-copier-lien-fiche]'); if (bt) { bt.hidden = !fl || Boolean(fl.retiree); bt.dataset.ref = fl ? fl.ref : ''; bt.textContent = 'Copier le lien de l’annonce'; } }
+  // « Copier le profil » : l'annonce entière et le lien personnel de la fiche (parcours en 4 étapes), à envoyer sur TikTok.
+  { const fl = (d.fiches || [])[0], bt = $('[data-copier-lien-fiche]'); if (bt) { bt.hidden = !fl || Boolean(fl.retiree); bt.dataset.ref = fl ? fl.ref : ''; bt.textContent = 'Copier le profil'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
   correction.querySelectorAll('details').forEach(x => { x.open = true; });
@@ -1243,16 +1243,34 @@ document.addEventListener('click', async (e) => {
     b.disabled = false;
   }
 });
+// « Copier le profil » (8 déc. 2026) : toute l'annonce, prête à coller sur TikTok, avec le lien pour la valider.
+const joli = (v) => String(v ?? '').replace(/_/g, ' ').trim().replace(/^./, (c) => c.toUpperCase());
+function texteFicheTiktok(f) {
+  const ligne = (...x) => x.map(joli).filter(Boolean).join(' · ');
+  const ages = f.age_min && f.age_max ? ` (${f.age_min} à ${f.age_max} ans)` : '';
+  const valide = Boolean(f.confirme_at);
+  return [
+    valide ? 'Salam, voici ton annonce TAYRI 🌸' : 'Salam, voici ton annonce TAYRI, préparée en live 🌸',
+    '',
+    `👤 ${ligne(f.genre === 'femme' ? 'Femme' : 'Homme', f.age ? `${f.age} ans` : '', [f.ville, f.pays].filter(Boolean).join(', '))}`,
+    ligne(f.situation, f.enfants, f.etudes, f.metier, f.religion) && `💍 ${ligne(f.situation, f.enfants, f.etudes, f.metier, f.religion)}`,
+    f.profil && `✍️ ${String(f.profil).trim()}`,
+    f.recherche && `💞 Ce que tu recherches : ${String(f.recherche).trim()}${ages}`,
+    '',
+    valide ? `Ton annonce : ${f.lien}` : `Vérifie-la et valide-la ici, ça prend 2 minutes : ${f.lien}\nTant qu’elle n’est pas validée, personne ne peut te répondre dans l’appli.`,
+  ].filter((x) => x !== false && x !== undefined && x !== null).join('\n').replace(/\n{3,}/g, '\n\n');
+}
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copier-lien-fiche]'); if (!b || b.disabled || !b.dataset.ref) return;
   b.disabled = true; b.textContent = 'Un instant…';
   try {
     const r = await conf({ action: 'annonce_lien_fiche_admin', ref: Number(b.dataset.ref) });
     if (!r.fiche?.lien) throw new Error('sans_lien');
-    try { await navigator.clipboard.writeText(r.fiche.lien); b.textContent = '✓ Lien copié'; }
-    catch { prompt('Copie ce lien :', r.fiche.lien); b.textContent = 'Copier le lien de l’annonce'; }
-  } catch { b.textContent = 'Lien indisponible, réessaie'; }
-  b.disabled = false; setTimeout(() => { if (b.textContent === '✓ Lien copié') b.textContent = 'Copier le lien de l’annonce'; }, 3000);
+    const t = texteFicheTiktok(r.fiche);
+    try { await navigator.clipboard.writeText(t); b.textContent = '✓ Profil copié'; }
+    catch { prompt('Copie ce texte :', t); b.textContent = 'Copier le profil'; }
+  } catch { b.textContent = 'Profil indisponible, réessaie'; }
+  b.disabled = false; setTimeout(() => { if (b.textContent === '✓ Profil copié') b.textContent = 'Copier le profil'; }, 3000);
 });
 // Réseau social de chaque profil et fiche : bouton pour l'ouvrir, ou « Lien manquant » avec de quoi l'ajouter (1er déc. 2026).
 function urlReseau(v) {
