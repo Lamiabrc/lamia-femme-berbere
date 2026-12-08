@@ -1178,6 +1178,8 @@ function rendreDetail(d) {
   // Sans fiche du live : on copie son profil du site (8 déc. 2026), avec le lien vers son espace pour le terminer.
   { const fl = (d.fiches || []).find((f) => !f.retiree), an = (d.annonces || []).find((a) => ['publiee', 'a_verifier', 'brouillon'].includes(a.status)), bt = $('[data-copier-lien-fiche]');
     copieAnnonce = !fl && an ? an : null;
+    // Matcher directement depuis le profil (8 déc. 2026) : avec son profil du site, sinon sa fiche du live.
+    const fm = $('[data-detail-matcher]'); if (fm) { const r = an?.ref || fl?.ref; fm.hidden = !r; fm.dataset.ref = r || ''; $('[data-detail-matcher-statut]').textContent = 'Les deux sont prévenus et une discussion de 14 jours s’ouvre.'; }
     if (bt) { bt.hidden = !fl && !an; bt.dataset.ref = fl ? fl.ref : copieAnnonce ? 'annonce' : ''; bt.textContent = 'Copier le profil'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
@@ -2046,4 +2048,20 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-afaire-relances]')) return;
   ouvrir('comptes');
   const d = $('[data-relancer]'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100); }
+});
+
+document.addEventListener('submit', async (e) => {
+  if (!e.target.matches('[data-detail-matcher]')) return;
+  e.preventDefault();
+  const f = e.target, st = $('[data-detail-matcher-statut]'), bt = f.querySelector('button');
+  if (bt.disabled || !f.dataset.ref) return;
+  bt.disabled = true; st.textContent = 'Vérification et ouverture de la discussion…';
+  try {
+    const d = await conf({ action: 'outil_matcher', a: Number(f.dataset.ref), b: Number(f.b.value) });
+    const suivi = suiviMatch(d.notifications);
+    st.textContent = `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`;
+    f.reset();
+    if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
+  } catch (err) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; }
+  bt.disabled = false;
 });
