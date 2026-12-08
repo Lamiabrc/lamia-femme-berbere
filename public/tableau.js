@@ -197,6 +197,8 @@ async function aFaire() {
     const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'annonce_a_faire' }) });
     const { a_faire: f } = await r.json();
     dernierAFaire = f;
+    // Les fiches du live sans compte qui ont reçu des cœurs : c'est une vraie action (8 déc. 2026).
+    try { const r = await conf({ action: 'annonce_fiches_a_relancer', page: 0 }); f.relances = { n: r.a_faire || 0, coeurs: r.coeurs || 0 }; } catch { /* */ }
     peindreAFaireCarres(f);
     peindreCarte(f);
     peindreSignalements(f.signalements || [], f.securite || []);
@@ -218,6 +220,7 @@ function peindreAFaireCarres(f) {
     [(f.fiches_refs || []).length, `fiche${s((f.fiches_refs || []).length)} à modifier ou effacer`, 'action', (f.fiches_refs || []).length ? `data-voir-ref="${esc(f.fiches_refs[0])}"` : 'data-go="fiches"'],
     [(f.soirees || []).length, `soirée${s((f.soirees || []).length)} dans les 48 h`, 'info', 'data-go="soirees"'],
     [f.agence || 0, `rendez-vous agence à fixer`, 'action', 'data-go="agence"'],
+    [f.relances?.n || 0, `fiche${s(f.relances?.n)} du live à inviter${f.relances?.coeurs ? ` (${f.relances.coeurs} cœurs les attendent)` : ''}`, 'action', 'data-afaire-relances'],
     [(f.coachings || []).length, `séance${s((f.coachings || []).length)} visio cette semaine`, 'info', 'data-go="coaching"'],
   ].filter(([n]) => n > 0);
   box.dataset.valider = JSON.stringify(aValider);
@@ -1998,4 +2001,10 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-prestige-montrer]'); if (!b) return;
   b.disabled = true;
   try { await conf({ action: 'live_outil_annonce_choisir', ref: Number(b.dataset.prestigeMontrer), ecran: true }); prestigeLive(); } catch { b.disabled = false; message('Ce profil ne peut pas être montré pour le moment.', true); }
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-afaire-relances]')) return;
+  ouvrir('comptes');
+  const d = $('[data-relancer]'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100); }
 });
