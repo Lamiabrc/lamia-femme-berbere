@@ -68,6 +68,7 @@ function ouvrir(tab) {
   if (tab === 'comptes' && !comptes) chargerComptes();
   if (tab === 'comptes') chargerFichesSansCompte();
   if (tab === 'fiches') fichesAdmin.ouvrir();
+  if (tab === 'match-direct') monLive();
   if (tab === 'match-direct') { matchDirect.ouvrir(aller); aller = ''; }
   if (tab === 'rencontres') { const f = $('[data-rencontres]'); if (f && !f.src) f.src = `/confidences-lamia/?integre=1#${aller || 'annonces'}`; aller = ''; }
   scrollTo({ top: 0 });
@@ -1940,4 +1941,27 @@ document.addEventListener('click', async (e) => {
     fermerCompte();
     aFaire();
   } catch { st.textContent = 'Ça n’a pas marché. Réessaie dans un instant.'; b.disabled = false; }
+});
+
+// ---------------------------------------------------------------- mon live dans l'appli (Facebook + YouTube)
+async function monLive(d) {
+  try {
+    d ||= await conf({ action: 'live_etat' });
+    const f = $('[data-mon-live-form]');
+    $('[data-mon-live-etat]').textContent = d.actif ? `en direct${d.facebook_page ? ' sur Facebook et YouTube' : ' sur YouTube'}` : 'pas en direct';
+    if (f && d.facebook_page && document.activeElement !== f.facebook) f.facebook.value = d.facebook_page;
+    $('[data-mon-live-fin]').hidden = !d.actif;
+  } catch { /* */ }
+}
+$('[data-mon-live-form]')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const st = $('[data-mon-live-statut]');
+  try {
+    const d = await conf({ action: 'live_outil_ouvrir', facebook: e.target.facebook.value.trim() });
+    st.textContent = d.deja ? 'Lien mis à jour : il s’affiche déjà dans l’appli.' : `Live ouvert dans l’appli${d.envoyes ? ` : ${d.envoyes} membre${d.envoyes > 1 ? 's' : ''} prévenu${d.envoyes > 1 ? 's' : ''}` : ''}.`;
+    monLive(d);
+  } catch (err) { st.textContent = err.code === 'lien_facebook' ? 'Ce lien n’est pas un lien Facebook. Copie le lien de ta vidéo en direct depuis Facebook.' : 'Ça n’a pas marché, réessaie.'; }
+});
+$('[data-mon-live-fin]')?.addEventListener('click', async () => {
+  try { await conf({ action: 'live_outil_fermer' }); $('[data-mon-live-statut]').textContent = 'Live fermé dans l’appli.'; monLive(); } catch { $('[data-mon-live-statut]').textContent = 'Ça n’a pas marché, réessaie.'; }
 });

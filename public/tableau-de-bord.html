@@ -484,6 +484,12 @@
 
   <section data-panel="match-direct" hidden>
     <div class="tdb-entete"><h1 class="tdb-titre">Match en direct</h1><button class="btn btn-line" type="button" data-go="creer-profil">Créer un profil</button></div>
+    <details class="tdb-carte tdb-bilan-pli tdb-mon-live" data-mon-live>
+      <summary><h2>Mon live dans l’appli</h2> <span class="aide" data-mon-live-etat>…</span></summary>
+      <p class="aide">Colle le lien de ton live Facebook : les membres le regardent dans la rubrique Live de l’appli et t’envoient leurs questions (elles arrivent dans ta console). YouTube s’affiche tout seul.</p>
+      <form data-mon-live-form class="tdb-coaching-form"><label>Lien du live Facebook<input name="facebook" type="url" placeholder="https://www.facebook.com/…/videos/…"></label><button class="btn btn-ink" type="submit">Je suis en direct</button><button class="btn btn-line" type="button" data-mon-live-fin>Fin du live</button></form>
+      <p class="aide" role="status" data-mon-live-statut></p>
+    </details>
     <p class="lead">Choisis un profil : le moteur de ton outil Quick Pair Pro te donne ses compatibles, les abonnés en premier.</p>
     <div class="tdb-carte md-recherche">
       <input type="search" data-md-q placeholder="Prénom, ville, pays ou n°" aria-label="Rechercher un profil" autocomplete="off">

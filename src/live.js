@@ -1,4 +1,4 @@
-// Rubrique Live : quand Lamia est en direct, son live YouTube s'affiche ici avec la boîte à questions.
+// Rubrique Live : quand Lamia est en direct, son live (Facebook ou YouTube) s'affiche ici avec la boîte à questions.
 // Seule Lamia voit les questions ; à l'antenne, elle les lit sans le nom. Il faut un compte pour en poser une.
 import { api, esc, PUBLIC_KEY } from './confidences-commun.js';
 import { createClient } from '/vendor/supabase.mjs';
@@ -38,16 +38,41 @@ function boite() {
     ${questionsHtml(mes)}`;
 }
 
+// Facebook ou YouTube (8 déc. 2026) : quand Lamia a donné le lien de son live Facebook, on le montre d'abord,
+// avec un bouton pour passer sur YouTube. Pour écrire à Lamia : la boîte à questions, ou le chat de la plateforme.
+let source = '';
+function lecteur(video) {
+  const fb = source === 'facebook';
+  const src = fb ? etat.facebook : etat.youtube;
+  if (video.dataset.src === src) return;
+  video.dataset.src = src;
+  video.innerHTML = `<iframe src="${esc(src)}" title="Le live de Lamia sur ${fb ? 'Facebook' : 'YouTube'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"${fb ? ' scrolling="no"' : ''}></iframe>`;
+}
 function afficher() {
   if (!etat?.actif) { zone.hidden = true; return; }
   zone.hidden = false;
   zone.querySelector('[data-live-titre]').textContent = etat.titre ? ` : ${etat.titre}` : '';
-  const video = zone.querySelector('[data-live-video]');
-  // La vidéo n'est chargée qu'une fois (sinon elle repartirait du début à chaque mise à jour).
-  if (!video.firstChild) video.innerHTML = `<iframe src="${esc(etat.youtube)}" title="Le live de Lamia sur YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
-  const yt = zone.querySelector('[data-live-youtube]'); if (yt && etat.youtube_page) yt.href = etat.youtube_page;
+  if (!source || (source === 'facebook' && !etat.facebook)) source = etat.facebook ? 'facebook' : 'youtube';
+  // La vidéo n'est rechargée que si la source change (sinon elle repartirait du début à chaque mise à jour).
+  lecteur(zone.querySelector('[data-live-video]'));
+  const choix = zone.querySelector('[data-live-choix]');
+  if (choix) {
+    choix.hidden = !etat.facebook;
+    choix.querySelectorAll('[data-live-source]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.liveSource === source)));
+  }
+  const note = zone.querySelector('[data-live-note]');
+  if (note) {
+    const fb = source === 'facebook';
+    note.innerHTML = `Pour commenter avec tout le monde : <a href="${esc(fb ? etat.facebook_page : etat.youtube_page)}" rel="noopener" target="_blank">ouvrir le live sur ${fb ? 'Facebook' : 'YouTube'}</a>. Pour écrire à Lamia directement : la boîte « Pose ta question ».`;
+  }
   if (!zone.querySelector('[data-live-form] textarea:focus')) boite();
 }
+zone?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-live-source]');
+  if (!b) return;
+  source = b.dataset.liveSource;
+  afficher();
+});
 
 async function charger() {
   const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }));

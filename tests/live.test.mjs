@@ -276,3 +276,20 @@ test('erreurs de l’appli : une erreur sans compte n’empêche pas d’affiche
   assert.equal(deNadia.prenom, 'Nadia');
   assert.equal(deNadia.ref, 41);
 });
+
+test('live Facebook : Lamia colle le lien, le public voit la vidéo ; un lien hors Facebook est refusé', async () => {
+  const be = monde();
+  assert.equal((await appel(be, { action: 'live_outil_ouvrir', facebook: 'https://evil.example/x' }, 'tl')).status, 400);
+  const o = await appel(be, { action: 'live_outil_ouvrir', facebook: 'https://www.facebook.com/lamiafemmeberbere/videos/123/' }, 'tl');
+  assert.equal(o.body.actif, true);
+  assert.equal(be.db.nouveautes.length, 1);
+  const e = await appel(be, { action: 'live_etat' });
+  assert.equal(e.body.facebook_page, 'https://www.facebook.com/lamiafemmeberbere/videos/123/');
+  assert.match(e.body.facebook, /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=/);
+  // Lien changé en cours de live : pas de nouvelle notification.
+  const bis = await appel(be, { action: 'live_outil_ouvrir', facebook: 'https://fb.watch/abc/' }, 'tl');
+  assert.equal(bis.body.facebook_page, 'https://fb.watch/abc/');
+  assert.equal(be.db.nouveautes.length, 1);
+  await appel(be, { action: 'live_outil_fermer' }, 'tl');
+  assert.equal((await appel(be, { action: 'live_etat' })).body.facebook, '');
+});

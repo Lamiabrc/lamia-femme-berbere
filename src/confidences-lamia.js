@@ -28,7 +28,7 @@ async function demarrer() {
   if (session?.user?.app_metadata?.role !== 'admin') { vue('login'); if (session) say($('[data-login-statut]'), 'Ce compte n’a pas le rôle administratrice.', true); return; }
   await chargerListe();
   compterTesteurs();
-  api({ action: 'annonces_admin' }, await jetonFrais()).then(({ annonces }) => { const n = annonces.filter((a) => a.status === 'a_verifier').length; $('[data-n-annonces]').textContent = n || ''; const nav = $('[data-n-annonces-nav]'); if (nav) nav.textContent = n ? `(${n})` : ''; }).catch(() => {});
+  api({ action: 'annonces_admin' }, await jetonFrais()).then(({ annonces }) => { const n = annonces.filter((a) => a.status === 'a_verifier').length; const ni = $('[data-n-annonces]'); if (ni) ni.textContent = n || ''; const nav = $('[data-n-annonces-nav]'); if (nav) nav.textContent = n ? `(${n})` : ''; }).catch(() => {});
   router();
   clearInterval(minuteur);
   minuteur = setInterval(() => { if (document.visibilityState === 'visible') (courant ? rafraichirFil() : chargerListe()); }, 30000);
@@ -229,7 +229,8 @@ async function etatPush() {
   else if (Notification.permission === 'denied') msg = 'Les notifications ont été refusées pour ce site. Autorise-les dans les réglages du navigateur ou du téléphone.';
   else msg = sub ? 'Activées sur cet appareil : tu reçois « Nouvelle confidence » ou « Nouveau message », sans le contenu.' : 'Pas encore activées sur cet appareil.';
   etat.textContent = msg;
-  alerte.hidden = Boolean(sub);
+  // Sur ordinateur, ce rappel ne sert à rien : il ne s'affiche que sur téléphone.
+  alerte.hidden = Boolean(sub) || !matchMedia('(pointer: coarse)').matches;
   alerte.innerHTML = sub ? '' : 'Pour être prévenue sur ce téléphone, <a href="#reglages">active les notifications</a>.';
 }
 $('[data-push-activer]').addEventListener('click', async () => {
@@ -354,7 +355,7 @@ async function chargerAnnonces() {
   try {
     const { annonces } = await api({ action: 'annonces_admin' }, await jetonFrais());
     const n = annonces.filter((a) => a.status === 'a_verifier').length;
-    $('[data-n-annonces]').textContent = n || '';
+    { const ni = $('[data-n-annonces]'); if (ni) ni.textContent = n || ''; }
     if (!annonces.length) { box.innerHTML = '<p class="cl-vide">Aucune annonce pour le moment.</p>'; return; }
     liensStables(annonces);
     dernieresAnnonces = annonces;

@@ -434,8 +434,9 @@ page(
   <p class="live-badge"><span aria-hidden="true"></span> En direct</p>
   <h2 id="live-direct-titre">Lamia est en live<span data-live-titre></span></h2>
   <div class="live-grille">
-    <div><div class="live-video" data-live-video></div>
-    <p class="live-note">Le live est diffusé sur YouTube. Pour écrire dans le chat : <a data-live-youtube href="https://www.youtube.com/channel/UCw9wm85Fnv7gpzDLtgYsCfQ/live" rel="noopener" target="_blank">ouvrir le live sur YouTube</a>.</p></div>
+    <div><p class="live-choix" data-live-choix hidden><button type="button" data-live-source="facebook" aria-pressed="true">Facebook</button><button type="button" data-live-source="youtube" aria-pressed="false">YouTube</button></p>
+    <div class="live-video" data-live-video></div>
+    <p class="live-note" data-live-note>Pour écrire dans le chat : <a href="https://www.youtube.com/channel/UCw9wm85Fnv7gpzDLtgYsCfQ/live" rel="noopener" target="_blank">ouvrir le live sur YouTube</a>.</p></div>
     <div class="live-boite" data-live-question></div>
   </div>
 </section>
@@ -1439,7 +1440,6 @@ page(
       <button type="button" data-filtre="en_cours" aria-pressed="false">En cours <b data-n="en_cours"></b></button>
       <button type="button" data-filtre="termine" aria-pressed="false">Terminé <b data-n="termine"></b></button>
       <button type="button" data-filtre="tous" aria-pressed="false">Tout</button>
-      <button type="button" data-ouvrir-annonces><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils <b data-n-annonces></b></button>
       <button type="button" data-ouvrir-testeurs><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Testeurs Play <b data-n-testeurs></b></button>
       <button type="button" data-ouvrir-ecrire-a><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Écrire à un membre</button>
     </nav>
