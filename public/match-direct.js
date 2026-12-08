@@ -98,7 +98,16 @@ export function monterMatchDirect({ appel, voirProfil }) {
   async function ouvrir(ref) {
     {
       try {
-        const d = await appel({ action: 'match_direct_liste' }); profils = d.profils; charge = true;
+        // À l'ouverture directe de la page, la session peut ne pas être prête : on réessaie (8 déc. 2026, « 0 profil »).
+        let d = null;
+        for (let essai = 0; essai < 3; essai += 1) {
+          try { d = await appel({ action: 'match_direct_liste' }); } catch { d = null; }
+          if (d?.profils?.length) break;
+          $('[data-md-etat]').textContent = 'Chargement des profils…';
+          await new Promise((r) => setTimeout(r, 1500 * (essai + 1)));
+        }
+        if (!d?.profils?.length) throw new Error('vide');
+        profils = d.profils; charge = true;
         remplir($('[data-md-pays]'), uniques('pays')); remplir($('[data-md-religion]'), uniques('religion'));
       } catch { $('[data-md-etat]').textContent = 'La liste n’a pas pu être chargée. Réessaie dans un instant.'; return; }
     }
