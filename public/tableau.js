@@ -1182,7 +1182,7 @@ function rendreDetail(d) {
   { const fl = (d.fiches || []).find((f) => !f.retiree), an = (d.annonces || []).find((a) => ['publiee', 'a_verifier', 'brouillon'].includes(a.status)), bt = $('[data-copier-lien-fiche]');
     copieAnnonce = !fl && an ? an : null;
     // Matcher directement depuis le profil (8 déc. 2026) : avec son profil du site, sinon sa fiche du live.
-    const fm = $('[data-detail-matcher]'); if (fm) { const r = an?.ref || fl?.ref; fm.hidden = !r; fm.dataset.ref = r || ''; $('[data-detail-matcher-statut]').textContent = 'Les deux sont prévenus et une discussion de 14 jours s’ouvre.'; }
+    const fm = $('[data-detail-matcher]'); if (fm) { const r = an?.ref || fl?.ref; fm.hidden = !r; fm.dataset.ref = r || ''; $('[data-detail-matcher-statut]').textContent = 'Les deux sont prévenus et une discussion de 14 jours s’ouvre.'; const li = $('[data-detail-compatibles-liste]'); if (li) li.innerHTML = ''; }
     if (bt) { bt.hidden = !fl && !an; bt.dataset.ref = fl ? fl.ref : copieAnnonce ? 'annonce' : ''; bt.textContent = 'Copier le profil'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
@@ -2067,4 +2067,22 @@ document.addEventListener('submit', async (e) => {
     if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
   } catch (err) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; }
   bt.disabled = false;
+});
+
+// Ses compatibles selon l'algorithme (moteur de Match en direct), avec « Matcher » en un geste (8 déc. 2026).
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-detail-compatibles]');
+  const m = e.target.closest('[data-detail-matcher-avec]');
+  const f = $('[data-detail-matcher]'), ul = $('[data-detail-compatibles-liste]');
+  if (m && f) { f.b.value = m.dataset.detailMatcherAvec; f.requestSubmit(); return; }
+  if (!b || !f?.dataset.ref || !ul) return;
+  b.disabled = true; ul.innerHTML = '<li>Calcul en cours…</li>';
+  try {
+    const d = await conf({ action: 'match_direct_compatibles', ref: Number(f.dataset.ref) });
+    const DEJA_TXT = { match: 'déjà en match ensemble', refus: 'a déjà dit non', propose: 'déjà proposé' };
+    const ligne = (x, un) => `<li><span><a href="#profil-${esc(x.ref)}">n° ${esc(x.ref)}</a> · ${esc(x.prenom || '')}, ${esc(x.age ?? '?')} ans · <strong>${esc(x.score)} %</strong>${x.payant ? ' · abonné' : ''}${x.placesPleines ? ' · en match' : ''}${x.deja ? ` · ${esc(DEJA_TXT[x.deja] || 'déjà matché')}` : ''}<br><small>${esc([x.ville, x.pays].filter(Boolean).join(', '))}${un && x.blocages?.length ? ` · bloque : ${esc(x.blocages.join(', '))}` : ''}</small></span><button type="button" class="btn btn-ink" data-detail-matcher-avec="${esc(x.ref)}">Matcher</button></li>`;
+    const liste = [...(d.compatibles || []).slice(0, 8).map((x) => ligne(x, false)), ...(d.unCritere || []).slice(0, 4).map((x) => ligne(x, true))];
+    ul.innerHTML = liste.join('') || '<li>Personne de compatible pour le moment.</li>';
+  } catch (err) { ul.innerHTML = `<li>${err.code === 'not_found' ? 'Ce profil n’est pas dans le moteur (retiré ou pas encore validé).' : 'Le calcul n’a pas abouti. Réessaie dans un instant.'}</li>`; }
+  b.disabled = false;
 });
