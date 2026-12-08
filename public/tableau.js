@@ -304,16 +304,34 @@ async function chargerSalons() {
   let d;
   try { d = await conf({ action: 'salon_admin' }); } catch { box.innerHTML = '<p>Les salons ne s’affichent pas pour le moment.</p>'; return; }
   const aValider = d.a_valider.length ? d.a_valider.map((e) => `<form class="salon-valider" data-salon-confirmer="${esc(e.id)}"><h3>${esc(e.nom)}</h3><p>${e.femmes} femmes et ${e.hommes} hommes attendent : <b>${e.retenus} + ${e.retenus}</b> seront invités.</p>${e.sondage ? `<p class="aide">Sondage : <b>${e.sondage.weekend}</b> week-end · <b>${e.sondage.semaine}</b> semaine · <b>${e.sondage.indifferent}</b> peu importe</p>` : ''}<label>Date et heure (heure de Paris)<input type="datetime-local" name="date" value="${esc(e.date)}" required></label><label class="salon-gratuit-case"><input type="checkbox" name="gratuit"${e.gratuit ? ' checked' : ''}> Soirée gratuite</label><button class="btn btn-ink" type="submit">Confirmer le salon</button><p class="aide" data-salon-msg></p></form>`).join('') : `<p>Aucun salon à confirmer. Une proposition arrive dès ${d.seuil} femmes et ${d.seuil} hommes dans un même secteur.</p>`;
+  // Soirée mélangée (8 déc. 2026) : les deux salons le même soir, tous secteurs, sans attendre 6 + 6 par secteur.
+  const m = d.mixte, totalMixte = m ? m.salons.reduce((t, x) => t + x.n, 0) : 0;
+  const mixteForm = m ? `<form class="salon-valider" data-salon-mixte><h3>Soirée mélangée : les deux salons, tous secteurs</h3><p>${m.salons.map((x) => `${esc(x.nom)} : <b>${x.n} + ${x.n}</b>`).join(' · ')} seront invités.</p><p class="aide">Chacun coche s’il est ouvert hors de sa catégorie (autre âge ou autre secteur) : les tête-à-tête suivent ce choix.</p><label>Date et heure (heure de Paris)<input type="datetime-local" name="date" value="${esc(m.date)}" required></label><label class="salon-gratuit-case"><input type="checkbox" name="gratuit"${m.gratuit ? ' checked' : ''}> Soirée gratuite</label><button class="btn btn-ink" type="submit"${totalMixte < 3 ? ' disabled' : ''}>Lancer la soirée mélangée</button><p class="aide" data-salon-msg></p></form>` : '';
   const conf2 = d.confirmes.map((e) => `<p class="ligne"><span><b>${esc(e.nom)}</b><br><small>${esc(e.quand)}${e.gratuit ? ' · gratuite' : ''}</small></span><span>${e.femmes} F + ${e.hommes} H<br><small>en attente de validation : ${e.attente_f} F, ${e.attente_h} H</small></span></p>${(e.a_offrir || []).map((x) => `<p class="ligne"><span>${esc(x.prenom)}, en Algérie : pas de paiement en ligne</span><button type="button" class="btn btn-line" data-salon-offrir="${esc(x.id)}">Offrir sa place</button></p>`).join('')}`).join('');
   const lignes = d.options.filter((o) => o.femmes || o.hommes).map((o) => `<tr><td>${esc(o.salon)}</td><td>${esc(o.secteur)}</td><td>${o.femmes}</td><td>${o.hommes}</td></tr>`).join('');
   const parSalon = (d.salons || []).map((x) => `<p class="ligne"><span><b>${esc(x.nom)}</b><br><small>Places restantes : ${x.places.femmes} femmes · ${x.places.hommes} hommes</small></span><span>Sondage<br><small>${x.sondage.weekend} week-end · ${x.sondage.semaine} semaine · ${x.sondage.indifferent} peu importe</small></span></p>`).join('');
-  box.innerHTML = `${parSalon ? `<h2>Places et sondage</h2>${parSalon}` : ''}<h2>Salons à confirmer</h2>${aValider}${conf2 ? `<h2>Salons confirmés</h2>${conf2}` : ''}<h2>Inscrits en attente</h2>${lignes ? `<div class="tdb-table"><table><thead><tr><th>Salon</th><th>Secteur</th><th>Femmes</th><th>Hommes</th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p>Personne pour le moment.</p>'}<p class="aide">Lien à partager, toujours actif : <b>lamia-femme-berbere.com/speed-dating/inscription/</b></p><h2>Toutes les soirées</h2>`;
+  box.innerHTML = `${parSalon ? `<h2>Places et sondage</h2>${parSalon}` : ''}<h2>Salons à confirmer</h2>${aValider}${mixteForm}${conf2 ? `<h2>Salons confirmés</h2>${conf2}` : ''}<h2>Inscrits en attente</h2>${lignes ? `<div class="tdb-table"><table><thead><tr><th>Salon</th><th>Secteur</th><th>Femmes</th><th>Hommes</th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p>Personne pour le moment.</p>'}<p class="aide">Lien à partager, toujours actif : <b>lamia-femme-berbere.com/speed-dating/inscription/</b></p><h2>Toutes les soirées</h2>`;
 }
 document.addEventListener('click', async (e) => {
   const o = e.target.closest('[data-salon-offrir]');
   if (!o) return;
   o.disabled = true;
   try { await conf({ action: 'salon_offrir', id: o.dataset.salonOffrir }); chargerSalons(); } catch { o.disabled = false; o.textContent = 'Réessayer'; }
+});
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-salon-mixte]');
+  if (!f) return;
+  e.preventDefault();
+  const msg = f.querySelector('[data-salon-msg]'), b = f.querySelector('button');
+  b.disabled = true; msg.textContent = 'Envoi des invitations…';
+  try {
+    const r = await conf({ action: 'salon_soiree_mixte', date: f.elements.date.value, gratuit: f.elements.gratuit.checked });
+    msg.textContent = `Soirée confirmée : ${r.convoques} personnes prévenues.`;
+    chargerSalons();
+  } catch (err) {
+    b.disabled = false;
+    msg.textContent = err.message === 'date_trop_proche' ? 'Choisis une date à au moins 3 jours : chacun a besoin de temps pour valider sa place.' : err.message === 'plus_assez' ? 'Il n’y a pas assez d’inscrits pour une soirée.' : 'La confirmation n’a pas abouti. Réessaie.';
+  }
 });
 document.addEventListener('submit', async (e) => {
   const f = e.target.closest('[data-salon-confirmer]');
