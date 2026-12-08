@@ -2074,7 +2074,22 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-detail-compatibles]');
   const m = e.target.closest('[data-detail-matcher-avec]');
   const f = $('[data-detail-matcher]'), ul = $('[data-detail-compatibles-liste]');
-  if (m && f) { f.b.value = m.dataset.detailMatcherAvec; f.requestSubmit(); return; }
+  // Le résultat s'affiche sur la ligne même (8 déc. 2026) : avant, il partait en haut du bloc, hors de vue.
+  if (m && f) {
+    if (m.disabled) return;
+    const li = m.closest('li'), note = li.querySelector('.tdb-md-res') || li.appendChild(Object.assign(document.createElement('small'), { className: 'tdb-md-res' }));
+    m.disabled = true; m.textContent = 'Un instant…'; note.textContent = '';
+    try {
+      const d = await conf({ action: 'outil_matcher', a: Number(f.dataset.ref), b: Number(m.dataset.detailMatcherAvec) });
+      m.textContent = '✓ Matché';
+      note.textContent = d.hors_appli ? d.message : d.discussion ? (d.discussion.cree ? 'Discussion ouverte, les deux sont prévenus.' : 'Ils avaient déjà une discussion ouverte.') : 'Mise en relation enregistrée.';
+      if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
+    } catch (err) {
+      m.disabled = false; m.textContent = 'Matcher';
+      note.textContent = err.texte || ERR_MEMBRE[err.code] || `Ça n’a pas marché (${err.code || 'erreur'}). Réessaie dans un instant.`;
+    }
+    return;
+  }
   if (!b || !f?.dataset.ref || !ul) return;
   b.disabled = true; ul.innerHTML = '<li>Calcul en cours…</li>';
   try {
