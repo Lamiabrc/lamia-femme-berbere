@@ -190,6 +190,7 @@ document.addEventListener('click', (e) => { const plus = $('[data-menu-plus]'); 
 // ---------------------------------------------------------------- Accueil : la carte (15 nov. 2026, Lamia : plus de « À faire aujourd'hui »).
 // Cinq branches : signalements, membres, personnes sous formule, matchs en cours, confidences. Un bouton pour chacune.
 let dernierAFaire = null;
+let relancesCache = null;
 async function aFaire() {
   const box = $('[data-carte-actions]');
   if (!box) return;
@@ -198,7 +199,9 @@ async function aFaire() {
     const { a_faire: f } = await r.json();
     dernierAFaire = f;
     // Les fiches du live sans compte qui ont reçu des cœurs : c'est une vraie action (8 déc. 2026).
-    try { const r = await conf({ action: 'annonce_fiches_a_relancer', page: 0 }); f.relances = { n: r.a_faire || 0, coeurs: r.coeurs || 0 }; } catch { /* */ }
+    // Calcul lourd : une fois toutes les 15 minutes au plus, jamais à chaque rafraîchissement (incident du 8 déc. au soir).
+    if (!relancesCache || Date.now() - relancesCache.t > 15 * 60e3) { relancesCache = { t: Date.now(), v: relancesCache?.v || null }; conf({ action: 'annonce_fiches_a_relancer', page: 0 }).then((r) => { relancesCache = { t: Date.now(), v: { n: r.a_faire || 0, coeurs: r.coeurs || 0 } }; if (dernierAFaire) { dernierAFaire.relances = relancesCache.v; peindreAFaireCarres(dernierAFaire); } }).catch(() => {}); }
+    f.relances = relancesCache?.v || null;
     peindreAFaireCarres(f);
     peindreCarte(f);
     peindreSignalements(f.signalements || [], f.securite || []);
