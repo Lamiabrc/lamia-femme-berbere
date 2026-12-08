@@ -1251,7 +1251,7 @@ const joli = (v) => String(v ?? '').replace(/_/g, ' ').trim().replace(/^./, (c) 
 function texteFicheTiktok(f) {
   const ligne = (...x) => x.map(joli).filter(Boolean).join(' · ');
   const ages = f.age_min && f.age_max ? ` (${f.age_min} à ${f.age_max} ans)` : '';
-  f = { ...f, situation: String(f.situation || '').replace(/divorce/i, 'divorcé').replace(/veuf\(ve\)|veuve?/i, (m) => m).replace(/celibataire/i, 'célibataire'),
+  f = { ...f, situation: String(f.situation || '').replace(/divorce/i, 'divorcé').replace(/veuf\(ve\)|veuve?/i, (m) => m).replace(/celibataire/i, 'célibataire').replace(/marie\(e\)/i, 'marié(e)'),
     enfants: /^non$/i.test(f.enfants || '') ? 'sans enfant' : /^oui$/i.test(f.enfants || '') ? 'avec enfant(s)' : f.enfants };
   const valide = f.confirmation === 'confirmee';
   return [
