@@ -1175,7 +1175,10 @@ function rendreDetail(d) {
   const correction = $('[data-compte-fiche-correction]');
   $('[data-fiche-aller="bloquer"]').hidden = Boolean(d.sans_compte);
   // « Copier le profil » : l'annonce entière et le lien personnel de la fiche (parcours en 4 étapes), à envoyer sur TikTok.
-  { const fl = (d.fiches || [])[0], bt = $('[data-copier-lien-fiche]'); if (bt) { bt.hidden = !fl || Boolean(fl.retiree); bt.dataset.ref = fl ? fl.ref : ''; bt.textContent = 'Copier le profil'; } }
+  // Sans fiche du live : on copie son profil du site (8 déc. 2026), avec le lien vers son espace pour le terminer.
+  { const fl = (d.fiches || []).find((f) => !f.retiree), an = (d.annonces || []).find((a) => ['publiee', 'a_verifier', 'brouillon'].includes(a.status)), bt = $('[data-copier-lien-fiche]');
+    copieAnnonce = !fl && an ? an : null;
+    if (bt) { bt.hidden = !fl && !an; bt.dataset.ref = fl ? fl.ref : copieAnnonce ? 'annonce' : ''; bt.textContent = 'Copier le profil'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
   correction.querySelectorAll('details').forEach(x => { x.open = true; });
@@ -1262,10 +1265,26 @@ function texteFicheTiktok(f) {
     valide ? `Ton annonce : ${f.lien}` : `Vérifie-la et valide-la ici, ça prend 2 minutes : ${f.lien}\nTant qu’elle n’est pas validée, personne ne peut te répondre dans l’appli.`,
   ].filter((x) => x !== false && x !== undefined && x !== null).join('\n').replace(/\n{3,}/g, '\n\n');
 }
+let copieAnnonce = null;
+function texteAnnonceTiktok(a) {
+  const m = a.matching || {};
+  const pret = a.status === 'publiee';
+  return texteFicheTiktok({ genre: a.genre, age: a.age, ville: a.ville, pays: a.pays, situation: m.situation || a.situation, enfants: m.enfants, etudes: m.niveauEtudeCategorie || m.niveauEtudeDetail, metier: m.metier, religion: m.religion,
+    profil: a.profil, recherche: a.recherche, age_min: a.age_min, age_max: a.age_max, confirmation: pret ? 'confirmee' : 'en_attente', lien: 'https://lamia-femme-berbere.com/mon-espace/' })
+    .replace('préparée en live', 'sur l’appli')
+    .replace('Vérifie-la et valide-la ici, ça prend 2 minutes', 'Termine-la ici, ça prend 2 minutes (connecte-toi avec ton email)')
+    .replace('Ton annonce : ', 'Ton espace : ');
+}
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copier-lien-fiche]'); if (!b || b.disabled || !b.dataset.ref) return;
   b.disabled = true; b.textContent = 'Un instant…';
   try {
+    if (b.dataset.ref === 'annonce' && copieAnnonce) {
+      const t = texteAnnonceTiktok(copieAnnonce);
+      try { await navigator.clipboard.writeText(t); b.textContent = '✓ Profil copié'; } catch { prompt('Copie ce texte :', t); b.textContent = 'Copier le profil'; }
+      b.disabled = false; setTimeout(() => { if (b.textContent === '✓ Profil copié') b.textContent = 'Copier le profil'; }, 3000);
+      return;
+    }
     const r = await conf({ action: 'annonce_lien_fiche_admin', ref: Number(b.dataset.ref) });
     if (!r.fiche?.lien) throw new Error('sans_lien');
     const t = texteFicheTiktok(r.fiche);
