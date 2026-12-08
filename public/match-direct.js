@@ -18,9 +18,11 @@ export function monterMatchDirect({ appel, voirProfil }) {
     <span class="md-actions"><button type="button" class="btn btn-line" data-md-profil="${esc(p.ref)}">Profil</button><button type="button" class="btn" data-md-matcher="${esc(p.ref)}">Matcher</button></span></article>`;
 
   const filtrer = () => {
-    const q = norm($('[data-md-q]').value), sexe = $('[data-md-sexe]').value, pays = $('[data-md-pays]').value, rel = $('[data-md-religion]').value, enf = $('[data-md-enfants]').value;
+    const q = norm($('[data-md-q]').value), sexe = $('[data-md-sexe]').value, src = $('[data-md-source]')?.value || '', pays = $('[data-md-pays]').value, rel = $('[data-md-religion]').value, enf = $('[data-md-enfants]').value;
     const mn = Number($('[data-md-age-min]').value) || 0, mx = Number($('[data-md-age-max]').value) || 200, pay = $('[data-md-payants]').checked;
-    const r = profils.filter((p) => (!q || norm(`${p.prenom} ${p.ville} ${p.pays} ${p.ref}`).includes(q)) && (!sexe || p.sexe === sexe) && (!pays || p.pays === pays) && (!rel || p.religion === rel)
+    const mots = q.split(/\s+/).filter(Boolean);
+    // Chaque mot doit se retrouver quelque part : « karim j » trouve Karim de Juvisy ou @karim.j.
+    const r = profils.filter((p) => (!mots.length || mots.every((m) => norm(`${p.prenom} ${p.ville} ${p.pays} ${p.ref} ${p.mots || ''} ${p.ref < 5001 ? 'appli site' : 'live fiche'}`).includes(m))) && (!sexe || p.sexe === sexe) && (!src || (src === 'appli') === (p.ref < 5001)) && (!pays || p.pays === pays) && (!rel || p.religion === rel)
       && (!enf || p.enfants === enf) && (p.age == null || (p.age >= mn && p.age <= mx)) && (!pay || p.payant))
       .sort((a, b) => Number(b.payant) - Number(a.payant) || Number(b.live) - Number(a.live) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
     $('[data-md-etat]').textContent = `${r.length} profil${r.length > 1 ? 's' : ''}${r.length > 60 ? ' (les 60 premiers affichés : précise ta recherche)' : ''}`;
