@@ -704,7 +704,7 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
   .tdb-barre { display: contents; }
   .tdb-barre > :is(button, a.tdb-lien), .tdb-plus > summary { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; width: 100%; box-sizing: border-box; padding: 6px 1px; font-size: 11px; line-height: 1.2; text-align: center; white-space: normal; }
   .tdb-barre .ico { width: 19px; height: 19px; }
-  .tdb-plus > summary::after { content: none; }
+  .tdb-plus > summary::after, .tdb-plus[open] > summary::after { content: none; }
   .tdb-plus > summary::before { content: '☰'; font-size: 18px; line-height: 1; color: #6b43a8; }
   .tdb-plus[open] > summary { background: #e6edfa; color: #273b80; }
   .tdb-menu { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); z-index: 31; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 72vh; overflow-y: auto; padding: 6px 12px 14px; background: #fff; border-top: 1px solid #d8e1ef; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 28px rgba(39, 59, 128, .16); }
