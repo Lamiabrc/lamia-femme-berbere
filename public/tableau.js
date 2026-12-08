@@ -92,10 +92,10 @@ async function charger() {
   $('[data-k="inscrits-detail"]').textContent = `+${i.nouveaux_7j} cette semaine`;
   $('[data-k="alertes"]').textContent = a.nouvelles;
   $('[data-k="visiteurs"]').textContent = vis ? vis.aujourdhui.visiteurs : '—';
-  $('[data-k="visiteurs-detail"]').textContent = vis ? `${vis.periode?.visiteurs ?? 0} sur 30 jours · ${(vis.pays || []).length} pays` : 'Compteur en route';
+  $('[data-k="visiteurs-detail"]').textContent = vis ? `hier : ${vis.hier ?? 0} · le détail est dans Google Analytics` : 'Compteur en route';
   barres($('[data-barres-accueil]'), vis?.jours || []);
   $('[data-dernieres]').innerHTML = v.orders.slice(0, 5).map((o) => `<p class="ligne"><span>n° ${esc(o.order_number)} · ${esc(o.customer_name || o.customer_email || '')}<br><small>${esc((o.order_items || []).map((x) => x.product_name).join(', '))}</small></span><strong>${money(o.amount_total_cents, o.currency)}</strong></p>`).join('') || '<p>Pas encore de commande.</p>';
-  ventes(); soirees(); alertes(); visites();
+  ventes(); soirees(); alertes();
 }
 
 // ---------------------------------------------------------------- chiffres clés et graphiques de l'accueil
