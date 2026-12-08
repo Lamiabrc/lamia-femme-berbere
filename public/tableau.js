@@ -2081,7 +2081,8 @@ document.addEventListener('click', async (e) => {
     const d = await conf({ action: 'match_direct_compatibles', ref: Number(f.dataset.ref) });
     const DEJA_TXT = { match: 'déjà en match ensemble', refus: 'a déjà dit non', propose: 'déjà proposé' };
     const ligne = (x, un) => `<li><span><a href="#profil-${esc(x.ref)}">n° ${esc(x.ref)}</a> · ${esc(x.prenom || '')}, ${esc(x.age ?? '?')} ans · <strong>${esc(x.score)} %</strong>${x.payant ? ' · abonné' : ''}${x.placesPleines ? ' · en match' : ''}${x.deja ? ` · ${esc(DEJA_TXT[x.deja] || 'déjà matché')}` : ''}<br><small>${esc([x.ville, x.pays].filter(Boolean).join(', '))}${un && x.blocages?.length ? ` · bloque : ${esc(x.blocages.join(', '))}` : ''}</small></span><button type="button" class="btn btn-ink" data-detail-matcher-avec="${esc(x.ref)}">Matcher</button></li>`;
-    const liste = [...(d.compatibles || []).slice(0, 8).map((x) => ligne(x, false)), ...(d.unCritere || []).slice(0, 4).map((x) => ligne(x, true))];
+    const uns = (d.unCritere || []).slice(0, 4);
+    const liste = [...(d.compatibles || []).slice(0, 8).map((x) => ligne(x, false)), ...(uns.length ? ['<li><small><strong>À un critère près</strong> (à toi de juger)</small></li>'] : []), ...uns.map((x) => ligne(x, true).replace(/ · <strong>0 %<\/strong>/, ''))];
     ul.innerHTML = liste.join('') || '<li>Personne de compatible pour le moment.</li>';
   } catch (err) { ul.innerHTML = `<li>${err.code === 'not_found' ? 'Ce profil n’est pas dans le moteur (retiré ou pas encore validé).' : 'Le calcul n’a pas abouti. Réessaie dans un instant.'}</li>`; }
   b.disabled = false;
