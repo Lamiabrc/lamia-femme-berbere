@@ -95,7 +95,7 @@ async function charger() {
   $('[data-k="visiteurs-detail"]').textContent = vis ? `hier : ${vis.hier ?? 0} · le détail est dans Google Analytics` : 'Compteur en route';
   barres($('[data-barres-accueil]'), vis?.jours || []);
   $('[data-dernieres]').innerHTML = v.orders.slice(0, 5).map((o) => `<p class="ligne"><span>n° ${esc(o.order_number)} · ${esc(o.customer_name || o.customer_email || '')}<br><small>${esc((o.order_items || []).map((x) => x.product_name).join(', '))}</small></span><strong>${money(o.amount_total_cents, o.currency)}</strong></p>`).join('') || '<p>Pas encore de commande.</p>';
-  ventes(); soirees(); alertes();
+  ventes(); soirees(); alertes(); peindreVentesActivite();
 }
 
 // ---------------------------------------------------------------- chiffres clés et graphiques de l'accueil
@@ -124,6 +124,21 @@ const hbarres = (lignes, avecPart = false) => {
   const max = Math.max(1, ...lignes.map((l) => Number(l.n))), base = Number(lignes[0]?.n) || 1;
   return `<div class="hbarres">${lignes.map((l) => `<div><div class="hbarre-tete"><span>${esc(l.nom)}</span><b>${nb(l.n)}${avecPart ? ` · ${Math.round((Number(l.n) / base) * 100)} %` : ''}</b></div><div class="hbarre-fond"><i style="width:${(Number(l.n) / max) * 100}%"></i></div></div>`).join('')}</div>`;
 };
+// Ventes de l'appli (abonnements, achats à l'unité, soirées) : par jour sur 30 jours, et ce qui se vend le mieux (8 déc. 2026).
+let cockpitJours = null;
+function peindreVentesActivite() {
+  const lignes = data?.ventes?.app?.lignes, box = $('[data-ventes-jours]');
+  if (!lignes || !cockpitJours || !box) return;
+  const jourDe = (d) => new Date(d).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
+  const debut = cockpitJours[0], recentes = lignes.filter((l) => (l.montant || 0) > 0 && jourDe(l.date) >= debut);
+  const parJour = new Map(); for (const l of recentes) parJour.set(jourDe(l.date), (parJour.get(jourDe(l.date)) || 0) + (l.montant || 0));
+  const valeurs = cockpitJours.map((j) => Math.round((parJour.get(j) || 0) / 100));
+  box.innerHTML = graphe('', { valeurs, sept: valeurs.slice(-7).reduce((a, b) => a + b, 0) }, cockpitJours).replace('<h2></h2>', '').replace(/sur 30 jours/, '€ sur 30 jours').replace(/ces 7 derniers jours/, '€ ces 7 derniers jours');
+  const parService = new Map();
+  for (const l of recentes) { const k = l.service || l.type || 'Autre'; const x = parService.get(k) || { nom: k, n: 0, ca: 0 }; x.n += 1; x.ca += l.montant || 0; parService.set(k, x); }
+  const top = [...parService.values()].sort((a, b) => b.ca - a.ca).slice(0, 8);
+  $('[data-meilleures-ventes]').innerHTML = top.length ? hbarres(top.map((x) => ({ nom: `${x.nom} · ${x.n} vente${x.n > 1 ? 's' : ''}`, n: Math.round(x.ca / 100) }))).replace(/<b>([\d\s ]+)<\/b>/g, '<b>$1 €</b>') : '<p class="aide">Pas encore de vente ces 30 jours.</p>';
+}
 async function chargerCockpit() {
   const box = $('[data-tuiles]');
   if (!box) return;
@@ -141,7 +156,8 @@ async function chargerCockpit() {
       tuile('Messages en 7 jours', s.series.messages?.sept, `${nb(s.totaux.discussions_ouvertes)} discussion(s) ouverte(s)`),
       tuile('Abonnés actifs', s.totaux.abonnes, Object.entries(s.formules || {}).map(([f, n]) => `${f} : ${n}`).join(' · ') || 'Aucun pour l’instant'),
     ].join('');
-    $('[data-graphes]').innerHTML = graphe('Swipes par jour', s.series.swipes, s.jours) + graphe('Matchs demandés par jour', s.series.demandes, s.jours) + graphe('Nouveaux comptes par jour', s.series.comptes, s.jours);
+    $('[data-graphes]').innerHTML = graphe('Swipes par jour', s.series.swipes, s.jours) + graphe('Matchs demandés par jour', s.series.demandes, s.jours) + graphe('Mises en relation par jour', s.series.relations, s.jours) + graphe('Messages par jour', s.series.messages, s.jours) + graphe('Nouveaux comptes par jour', s.series.comptes, s.jours);
+    cockpitJours = s.jours; peindreVentesActivite();
     $('[data-parcours]').innerHTML = hbarres(s.parcours, true);
     const f = Number(s.genres.femmes), h = Number(s.genres.hommes), t = Math.max(1, f + h);
     $('[data-genres]').innerHTML = `<div class="repartition" role="img" aria-label="${f} femmes, ${h} hommes"><i style="width:${(f / t) * 100}%;background:#D2482C"></i><i style="width:${(h / t) * 100}%;background:#6C5BA7"></i></div><div class="repartition-legende"><span style="--c:#D2482C">Femmes : ${nb(f)} (${Math.round((f / t) * 100)} %)</span><span style="--c:#6C5BA7">Hommes : ${nb(h)} (${Math.round((h / t) * 100)} %)</span></div>`;
