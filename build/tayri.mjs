@@ -94,7 +94,9 @@ export function accueilTayri() {
         </div>
         <h2>Faire une rencontre</h2>
         <p>Découvrir les profils et avancer vers une relation sérieuse, avec Lamia.</p>
-        <a class="tayri-action" href="/rencontres/">Découvrir les Rencontres <span aria-hidden="true">›</span></a>
+        <a class="tayri-action tayri-seul-visiteur" href="/rencontres/#confier">Créer mon profil, c’est gratuit <span aria-hidden="true">›</span></a>
+        <a class="tayri-lien-doux tayri-seul-visiteur" href="/rencontres/">Voir comment ça marche</a>
+        <a class="tayri-action tayri-seul-membre" href="/rencontres/swipe/">Voir mes profils <span aria-hidden="true">›</span></a>
       </article>
       <article class="tayri-parcours-carte tayri-parcours-couple">
         <div class="tayri-parcours-visuel" aria-hidden="true"><img src="/images/couple/meteo.webp" width="286" height="286" alt="" decoding="async"></div>

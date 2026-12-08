@@ -55,11 +55,11 @@ test('droits de numéro indisponibles : pas de partage ni de faux refus de formu
   assert.equal(status,503);assert.equal(erreur.error,'numero_indisponible');assert.equal(db.discussions[0].a_numero,undefined);
 });
 
-test('discussion : ouverte 7 jours, contacts masqués, numéros montrés quand les deux les ont donnés', async () => {
+test('discussion : ouverte 14 jours, contacts masqués, numéros montrés quand les deux les ont donnés', async () => {
   const { db, pushes, ctx } = base();
   await ouvrirDiscussion(ctx, { interetId: 'i1', a: { user_id: A, ref: 3, prenom: 'Melina' }, b: { user_id: B, ref: 27, prenom: 'Rachid' } });
   assert.equal(db.discussions.length, 1);
-  assert.equal(db.discussions[0].ferme_at, '2026-11-08T10:00:00.000Z');
+  assert.equal(db.discussions[0].ferme_at, '2026-11-15T10:00:00.000Z');
   // Pas de discussion si l'un n'a pas de compte.
   assert.equal(await ouvrirDiscussion(ctx, { interetId: 'i2', a: { user_id: A }, b: {} }), null);
 

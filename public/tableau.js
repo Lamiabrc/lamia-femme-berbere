@@ -695,7 +695,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-relation-matcher]');
   if (!b) return;
   const { a, b: cible } = b.dataset;
-  if (!confirm(`Mettre en relation n° ${a} et n° ${cible} ?\n\nLes deux sont prévenus et une discussion de 7 jours s’ouvre. Cela passe avant la limite de leur formule.`)) return;
+  if (!confirm(`Mettre en relation n° ${a} et n° ${cible} ?\n\nLes deux sont prévenus et une discussion de 14 jours s’ouvre. Cela passe avant la limite de leur formule.`)) return;
   b.disabled = true;
   try {
     await conf({ action: 'annonce_pilote', op: 'matcher', a, b: cible });
@@ -1700,7 +1700,7 @@ const refStatut = () => { const v = $('[data-statut-cherche]')?.ref.value.trim()
 $('[data-matcher-main]')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, st = $('[data-matcher-statut]'), a = f.a.value.trim(), b = f.b.value.trim();
-  if (!confirm(`Mettre en relation n° ${a} et n° ${b} ?\n\nLes deux sont prévenus et une discussion de 7 jours s’ouvre (si les deux ont un compte). Cela passe avant la limite de leur formule.`)) return;
+  if (!confirm(`Mettre en relation n° ${a} et n° ${b} ?\n\nLes deux sont prévenus et une discussion de 14 jours s’ouvre (si les deux ont un compte). Cela passe avant la limite de leur formule.`)) return;
   f.querySelector('button').disabled = true; st.textContent = 'Mise en relation…'; st.classList.remove('is-erreur');
   try {
     const d = await conf({ action: 'annonce_pilote', op: 'matcher', a, b });
