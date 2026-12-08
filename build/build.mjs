@@ -393,59 +393,13 @@ page(
     scripts: ['/assets/annonces.js', '/assets/swipe-accueil.js'],
     body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', '@id': SITE_URL + '/#organisation', name: 'Lamia Femme Berbère', url: SITE_URL + '/', logo: SITE_URL + '/images/lamia/lamia-portrait-tatouages-rond-480.webp', founder: { '@type': 'Person', name: 'Lamia Bréchet Ighil', url: SITE_URL + '/lamia-brechet/' }, sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/femmeberberes/'] }, { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: 'Lamia Femme Berbère', alternateName: 'TAYRI', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organisation' }, inLanguage: ['fr', 'en'] }, TAYRI_LD] })}</script>
 ${accueilTayri()}
+<!-- Accueil allégé (Lamia, 8 déc. 2026) : les deux portes, l'agence, la boutique et le live.
+     Le swipe, les rubriques, « Comment ça marche », les formules et le speed dating sont sur la page Rencontres. -->
 <div class="po-app accueil">
-${SWIPE_INVITE}
-<details class="tayri-detail"><summary>Être accompagné par Lamia</summary>
-<section class="po-hero accueil-hero" aria-labelledby="accueil-titre">
-  <div class="po-fond" aria-hidden="true"></div>
-  <div class="po-hero-grid">
-    <div class="po-hero-texte">
-      <p class="lfb-azul lfb-azul-hero" lang="ber">ⴰⵣⵓⵍ</p>
-      <p class="po-eyebrow">${esc(T('accueil.surtitre', 'Accueil', 'Petite ligne au-dessus du titre', 'La marieuse kabyle · rencontres sérieuses'))}</p>
-      <h2 id="accueil-titre">${esc(T('accueil.titre', 'Accueil', 'Grand titre', 'Trouve ton âme sœur kabyle et amazigh'))}</h2>
-      <p class="po-sub">${esc(T('accueil.sous-titre', 'Accueil', 'Phrase sous le titre', 'Profils vérifiés. En vue du mariage.'))}</p>
-      <p class="po-actions"><a class="po-btn" data-cta-profil href="/rencontres/#confier"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lettre"/></svg> <span>Créer mon profil ou connexion</span></a><a class="po-btn-verre" href="/rencontres/#profils-anonymes">Voir les profils</a></p>
-      <p class="accueil-couple"><a href="/espace-couple/"><strong>${esc(T('accueil.couple-titre', 'Accueil', 'Encadré couple : la question', 'Déjà en couple ? TAYRI continue avec vous'))}</strong><span>${esc(T('accueil.couple-action', 'Accueil', 'Encadré couple : le bouton', 'Votre espace à deux : jeux d’amour, mots doux, « Et si on se mariait ? »'))}</span><small><b>Gratuit à deux</b><i> · à découvrir sans compte</i></small></a></p>
-      <ul class="accueil-preuves">
-        <li>✓ Chaque profil vérifié</li>
-        <li>✓ Matchs gratuits, 1 à la fois</li>
-        <li>✓ Live du lundi au vendredi, 20 h</li>
-        <li>✓ France, Algérie, Maghreb, Canada, Europe</li>
-      </ul>
-    </div>
-    <figure class="po-lamia">
-      <img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère, marieuse kabyle" width="240" height="240" fetchpriority="high">
-      <figcaption>Lamia · ta marieuse</figcaption>
-    </figure>
-  </div>
-</section>
-
-</details>
 <section class="po-corps accueil-corps">
-  <div class="patio-etapes">
-    <h2>Comment ça marche</h2>
-    <ol>
-      <li><strong>Tu crées ton profil</strong><span>En 5 minutes : qui tu es, qui tu cherches, 2 photos. Rien n’est publié avec ton nom.</span></li>
-      <li><strong>Ton profil est vérifié</strong><span>Les faux profils n’entrent pas. Pièce d’identité facultative : elle donne le badge « vérifié ».</span></li>
-      <li><strong>Tu swipes</strong><span>Un cœur pour qui te plaît. Ceux qui te correspondent passent en premier.</span></li>
-      <li><strong>Deux oui, c’est un match</strong><span>Une discussion privée s’ouvre. C’est gratuit.</span></li>
-    </ol>
-    ${guideTroisBoutons()}
-    <p class="po-actions"><a class="po-btn" data-cta-profil href="/rencontres/#confier"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lettre"/></svg> <span>Créer mon profil ou connexion</span></a></p>
-  </div>
-
-  <div class="accueil-bloc">
-    <h2 class="annonces-titre">Les formules</h2>
-    <p class="annonces-sous">Sans engagement. En gratuit, un match à la fois, renouvelé dès qu’il se termine.</p>
-    <div class="abo-grille">${FORMULES.map((f) => `<a class="abo-carte abo-mini${f.vedette ? ' is-vedette' : ''}" href="${f.mois ? `/abonnement/?formule=${f.id}` : '/rencontres/#confier'}">${f.vedette ? '<span class="abo-ruban">Le plus choisi</span>' : ''}<h3>${esc(f.nom)}</h3><p class="abo-prix">${f.mois ? `<span${f.lancement ? ' data-prestige-prix="mois"' : ''}>${eurosAbo(prixMensuel(f, 0))}<small> / mois</small></span>` : 'Gratuit'}</p>${placesLancement(f)}<ul>${f.avantages.slice(0, 2).map((a) => `<li>${esc(a)}</li>`).join('')}</ul><span class="po-btn">${f.mois ? `Choisir ${esc(f.nom)}` : 'Commencer'}</span></a>`).join('')}</div>
-  </div>
-
+  <h2 class="annonces-titre">${esc(T('accueil.titre', 'Accueil', 'Grand titre', 'Trouve ton âme sœur kabyle et amazigh'))}</h2>
+  <p class="annonces-sous">${esc(T('accueil.sous-titre', 'Accueil', 'Phrase sous le titre', 'Profils vérifiés. En vue du mariage.'))}</p>
   <div class="accueil-duo">
-    <a class="abo-carte accueil-carte" href="/speed-dating/">
-      <h3>Speed dating en ligne</h3>
-      <p data-prochaine-soiree>Des soirées en visio par tranche d’âge : quelques minutes de tête-à-tête, caméra allumée, Lamia qui veille.</p>
-      <span class="po-btn-verre">Voir les prochaines soirées</span>
-    </a>
     <a class="abo-carte accueil-carte" href="/salon/">
       <h3>Le live, du lundi au vendredi à 20 h</h3>
       <p>Débats, invités et annonces de mariage en direct, sur TikTok, YouTube, Facebook, Instagram et Twitch.</p>
@@ -454,14 +408,6 @@ ${SWIPE_INVITE}
   </div>
 </section>
 </div>
-
-<section class="accueil-univers" aria-labelledby="univers-titre">
-  <h2 id="univers-titre">L’univers de Lamia</h2>
-  <div class="accueil-univers-grille">
-    <a class="accueil-univers-carte" href="/ecrin/"><img src="/images/collier/collier-kabyle-15g-hero-320.webp" width="320" height="400" alt="Collier kabyle en argent émaillé d’Ath Yenni" loading="lazy"><span><strong>Bijoux kabyles d’Ath Yenni</strong>Argent émaillé et corail, faits main par les artisans du village.</span></a>
-    <a class="accueil-univers-carte" href="/werdi-ouvre-les-yeux/"><img src="/images/marque/lamia-illu-banquette-560.webp" width="560" height="678" alt="Werdi, ouvre les yeux !, le livre de Lamia" loading="lazy"><span><strong>Le livre Werdi, ouvre les yeux !</strong>Les conseils d’une maman kabyle pour aimer avec les yeux ouverts.</span></a>
-  </div>
-</section>
 
 <section class="story story-lamia" aria-labelledby="story-title">
   <figure class="story-lamia-portrait">${IMGT('image.hall.histoire', 'Le Hall', 'Portrait à côté de mon histoire', `<img src="/images/lamia/lamia-portrait-carnet-480.webp" width="480" height="600" loading="lazy" alt="Lamia Femme Berbère">`)}</figure>
@@ -1751,6 +1697,9 @@ const tableauFormules = () => {
   </table></div>
 `;
 };
+// Page des formules allégée (Lamia, 8 déc. 2026) : 4 offres célibataires visibles. Les autres restent achetables
+// par leur lien direct (#unite-…) depuis l'endroit où elles servent : discussion, swipe, Notre couple, speed dating.
+const SUR_LA_PAGE = ['mini', 'match_lamia', 'profil_avant', 'coaching_30'];
 const carteFormule = (f) => `<article class="abo-carte${f.vedette ? ' is-vedette' : ''}" data-formule="${f.id}">
   ${f.vedette ? '<p class="abo-ruban">Le plus choisi</p>' : ''}
   <h3>${esc(f.nom)}</h3>
@@ -1791,7 +1740,7 @@ page(
   <div class="abo-grille">${FORMULES.map(carteFormule).join('')}</div>
   ${tableauFormules()}
   <h2 class="annonces-titre" id="unites">Sans abonnement, à l’unité</h2>
-  <div class="abo-unites">${UNITES.filter((u) => !u.horsVente).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}">${FONDS_COACHING[u.id] ? `<img class="abo-coaching-img" src="/images/coaching/${FONDS_COACHING[u.id][0]}.webp" alt="${esc(FONDS_COACHING[u.id][1])}" width="720" height="720" loading="lazy">` : ''}<h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
+  <div class="abo-unites">${[...UNITES.filter((u) => !u.horsVente)].sort((a, b) => (SUR_LA_PAGE.indexOf(a.id) + 1 || 99) - (SUR_LA_PAGE.indexOf(b.id) + 1 || 99)).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}"${SUR_LA_PAGE.includes(u.id) ? '' : ' hidden data-unite-ailleurs'}>${FONDS_COACHING[u.id] ? `<img class="abo-coaching-img" src="/images/coaching/${FONDS_COACHING[u.id][0]}.webp" alt="${esc(FONDS_COACHING[u.id][1])}" width="720" height="720" loading="lazy">` : ''}<h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
   <h2 class="annonces-titre" id="agence">Être accompagné·e jusqu’au mariage</h2>
   <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne à chaque rencontre. Contrat clair, sans renouvellement automatique, rien à payer pendant ${RETRACTATION_JOURS} jours.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
   <form class="abo-form annonce-form" data-abo-form hidden>

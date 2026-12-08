@@ -60,5 +60,7 @@ if (new URLSearchParams(location.search).get('paiement') === 'annule') {
 
 // Arrivée sur un service précis (depuis l'accueil) : on l'amène à l'écran une fois la page en place.
 if (location.hash.startsWith('#unite-')) {
+  // Une offre rangée ailleurs (couple, speed dating…) s'affiche quand on arrive par son lien.
+  const cible = document.querySelector(location.hash); if (cible?.hasAttribute('data-unite-ailleurs')) cible.hidden = false;
   window.addEventListener('load', () => document.querySelector(location.hash)?.scrollIntoView({ block: 'start' }));
 }

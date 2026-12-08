@@ -52,9 +52,11 @@ test('toutes les pages HTML partagent le socle TAYRI, y compris produits et outi
   }
 });
 
-test('accueil TAYRI : accès directs, boutique complète et profils conservés sans porte à franchir', () => {
+test('accueil TAYRI : accès directs et boutique ; les profils sont sur la page Rencontres', () => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('class="tayri-accueil"') < html.indexOf('data-swipe-accueil'));
+  // Accueil allégé (8 déc. 2026) : le swipe et les rubriques sont sur la page Rencontres, plus sur l'accueil.
+  assert.ok(!html.includes('data-swipe-accueil'));
+  assert.ok(readFileSync(join(DIST, 'rencontres/index.html'), 'utf8').includes('data-swipe-accueil'));
   for (const route of ['/rencontres/', '/espace-couple/', '/boutique/', '/ecrin/', '/bibliotheque/', '/grenier/', '/mon-espace/']) assert.ok(html.includes(`href="${route}"`), route);
   assert.match(html, /src="\/images\/marque\/tayri-coeur.webp"/);
   assert.doesNotMatch(html, /data-entree(?:\s|>)/);
