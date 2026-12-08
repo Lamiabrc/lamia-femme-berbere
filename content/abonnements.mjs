@@ -42,7 +42,7 @@ export const UNITES = [
   // La Mini (Lamia, 2 déc. 2026) : petite formule d'essai de 7 jours, un seul paiement. Pas un paiement par message (règle Stripe) :
   // un accès limité dans le temps qui contient 1 cœur avec ton petit mot et « Qui m'a choisi·e » pendant 7 jours.
   // Ouverte le 2 déc. 2026 à la demande de Lamia (message envoyé à Stripe en parallèle).
-  { id: 'mini', nom: 'Découvre ton match', prix: 299, jours: 7, horsVente: false, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Tu as un coup de cœur ? Avec « Découvre ton match », envoie-lui ton cœur TAYRI avec un mot doux ; si vous matchez, vois sa photo (s’il ou elle l’accepte) et échangez vos numéros. Pendant 7 jours, un seul paiement, sans abonnement.' },
+  { id: 'mini', nom: 'Découvre ton match', prix: 500, jours: 7, horsVente: false, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Tu as un coup de cœur ? Avec « Découvre ton match », envoie-lui ton cœur TAYRI avec un mot doux ; si vous matchez, vois sa photo (s’il ou elle l’accepte) et échangez vos numéros. Pendant 7 jours, un seul paiement, sans abonnement.' },
   // Inviter Lamia dans sa discussion de match, comme une wali (Lamia, 16 nov. 2026).
   { id: 'inviter_lamia', nom: 'Inviter Lamia dans votre discussion', prix: 2000, horsVente: true, depuisEspace: true, texte: 'Lamia rejoint votre discussion, comme une wali : elle vous lit et vous conseille, tous les deux. Depuis ta discussion, dans Mon espace.' },
   // Lamia met en relation à la main, ou un membre lui demande de le faire : 8 € payés par celui qui demande (Lamia, 26 nov. 2026).
