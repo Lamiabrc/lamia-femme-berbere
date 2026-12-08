@@ -396,8 +396,9 @@ async function chargerAnnonces() {
     const attendentPhotos = annonces.filter((a) => a.status === 'a_verifier' && !deuxPhotos(a)).length;
     const haut = $('[data-annonces-a-valider]'), blocHaut = $('[data-a-valider-bloc]');
     if (haut && blocHaut) {
-      haut.innerHTML = aValider.map(carte).join('') + (attendentPhotos ? `<p class="cl-aide">${attendentPhotos} profil${attendentPhotos > 1 ? 's attendent' : ' attend'} encore ses 2 photos : rien à faire, ${attendentPhotos > 1 ? 'ils se valident' : 'il se valide'} tout seul dès l’envoi.</p>` : '');
-      blocHaut.hidden = !aValider.length && !attendentPhotos; $('[data-n-a-valider]').textContent = aValider.length ? `(${aValider.length})` : '';
+      // Rien à faire = rien affiché (8 déc. 2026) : le bloc n'apparaît que s'il y a un profil à valider.
+      haut.innerHTML = aValider.map(carte).join('');
+      blocHaut.hidden = !aValider.length; $('[data-n-a-valider]').textContent = aValider.length ? `(${aValider.length})` : '';
     }
     box.innerHTML = annonces.filter((a) => !(haut && a.status === 'a_verifier')).map(carte).join('');
     // Lien direct vers une annonce (depuis la fiche de l'outil).
@@ -496,8 +497,8 @@ async function chargerAbonnes() {
     $('[data-n-abonnes]').textContent = actifs.length ? `(${actifs.length})` : '';
     const d = (x) => x ? new Date(x).toLocaleDateString('fr-FR') : '';
     box.innerHTML = (abonnes.length || unites.length ? '' : '<p class="cl-vide">Pas encore d’abonné.</p>')
-      + abonnes.map((a) => `<p class="cl-coord"><b>${esc(FORMULES_NOMS[a.formule] || a.formule)}</b>${a.periode === 'an' ? ' (annuel)' : ''} · ${esc(a.nom || '')} · ${esc(a.email)} · ${esc(ETATS[a.statut] || a.statut)}${a.resiliation_prevue ? ' · se termine' : ''}${a.fin_periode ? ` le ${d(a.fin_periode)}` : ''}</p>`).join('')
-      + unites.map((u) => `<p class="cl-coord">${({ speed_dating: 'Speed dating', photo_match: 'Photo du match (1 h)', mise_en_relation: 'Place de match en plus', coaching: 'Visio de 15 minutes', coaching_30: 'Coaching de 30 minutes', sauver_couple: 'Sauver mon couple', live_priorite: 'Priorité en live', prolonger_discussion: 'Discussion prolongée', profil_avant: 'Profil mis en avant', qui_choisi: 'Qui m’a choisi·e (24 h)' })[u.type] || u.type} · ${esc(u.nom || '')} · ${esc(u.email)} · ${u.quantite - u.utilisees}/${u.quantite} restant(es) · ${d(u.created_at)} ${u.utilisees < u.quantite ? `<button type="button" class="cl-btn cl-petit" data-unite-utiliser="${u.id}">Utiliser 1</button>` : ''}</p>`).join('');
+      + abonnes.map((a) => `<p class="cl-coord">${a.ref ? `<a class="cl-lien" href="/tableau-de-bord#profil-${a.ref}" target="_top">n° ${a.ref}</a> · ` : ''}<b>${esc(FORMULES_NOMS[a.formule] || a.formule)}</b>${a.periode === 'an' ? ' (annuel)' : ''} · ${esc(a.nom || '')} · ${esc(a.email)} · ${esc(ETATS[a.statut] || a.statut)}${a.resiliation_prevue ? ' · se termine' : ''}${a.fin_periode ? ` le ${d(a.fin_periode)}` : ''}</p>`).join('')
+      + unites.map((u) => `<p class="cl-coord">${u.ref ? `<a class="cl-lien" href="/tableau-de-bord#profil-${u.ref}" target="_top">n° ${u.ref}</a> · ` : ''}${({ speed_dating: 'Speed dating', photo_match: 'Photo du match (1 h)', mise_en_relation: 'Place de match en plus', coeur_message: 'Cœur avec message', mini: 'Découvre ton match', match_lamia: 'Match par Lamia', coaching: 'Visio de 15 minutes', coaching_30: 'Coaching de 30 minutes', sauver_couple: 'Sauver mon couple', live_priorite: 'Priorité en live', prolonger_discussion: 'Discussion prolongée', profil_avant: 'Profil mis en avant', qui_choisi: 'Qui m’a choisi·e (24 h)' })[u.type] || u.type} · ${esc(u.nom || '')} · ${esc(u.email)} · ${u.quantite - u.utilisees}/${u.quantite} restant(es) · ${d(u.created_at)} ${u.utilisees < u.quantite && ['speed_dating', 'match_lamia', 'mise_en_relation', 'live_priorite'].includes(u.type) ? `<button type="button" class="cl-btn cl-petit" data-unite-utiliser="${u.id}">Utiliser 1</button>` : ''}</p>`).join('');
     box.querySelectorAll('[data-unite-utiliser]').forEach((b) => b.addEventListener('click', async () => {
       b.disabled = true;
       try { await api({ action: 'annonce_unite_utiliser', id: b.dataset.uniteUtiliser }, await jetonFrais()); } catch { /* */ }
@@ -597,3 +598,10 @@ document.addEventListener('click', async (e) => {
 
 // Photos reçues par TikTok ou Facebook : Lamia les ajoute à la place de la personne depuis la carte du profil.
 monterAjoutPhotos({ appel: async (b) => api(b, await jetonFrais()), apres: () => chargerAnnonces(), cle: PUBLIC_KEY });
+
+// Matchs en cours : liste repliée, avec une recherche par numéro (8 déc. 2026).
+document.addEventListener('input', (e) => {
+  const q = e.target.closest('[data-demandes-chercher]'); if (!q) return;
+  const t = q.value.trim();
+  document.querySelectorAll('[data-demandes] > *').forEach((el) => { el.hidden = Boolean(t) && !el.textContent.includes(t); });
+});

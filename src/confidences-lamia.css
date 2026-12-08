@@ -206,3 +206,9 @@ legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
 /* Menu (8 déc. 2026) : sur ordinateur, le menu de gauche commun suffit ; sur téléphone, cette barre courte. */
 .cl-nav a[aria-current] { background: #e6edfa; border-color: #c9d6ee; color: #273b80; }
 @media (min-width: 1100px) { .cl-nav { display: none; } }
+/* Profils et matchs, plus calme (8 déc. 2026) */
+.cl-pli { margin-top: 10px; }
+.cl-pli > summary { cursor: pointer; font-weight: 600; color: #273b80; }
+.cl-pli [data-demandes-chercher] { display: block; width: 100%; max-width: 260px; margin: 10px 0; padding: 8px 10px; border: 1px solid #d8e1ef; border-radius: 10px; font: inherit; }
+.cl-sous-bloc + .cl-sous-bloc { margin-top: 14px; padding-top: 12px; border-top: 1px solid #ece6f5; }
+.cl-sous-bloc h3 { font-size: 15px; }

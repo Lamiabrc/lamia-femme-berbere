@@ -457,7 +457,7 @@ test('plus de question sur la différence : l’espace n’affiche plus aucun av
   assert.deepEqual(d.avis, []);
 });
 
-test('Prestige : chaque mois, 10 cœurs avec message et 7 jours de mise en avant, accordés une seule fois', async () => {
+test('Prestige : chaque mois, 10 cœurs avec message et le mois entier de mise en avant, accordés une seule fois', async () => {
   const { ctx, db } = monde();
   db.annonces.push({ id: 'p1', ref: 41, user_id: 'u-pres', email: 'pres@example.com', status: 'publiee', prenom: 'Sara', genre: 'femme', en_match: false, pays: 'France', matching: {} });
   db.achats_unite ||= [];
@@ -470,7 +470,7 @@ test('Prestige : chaque mois, 10 cœurs avec message et 7 jours de mise en avant
   await handleAnnonces('annonce_swipe_liste', {}, c);
   const dons = db.achats_unite.filter((x) => String(x.stripe_session_id).startsWith('offert-prestige-'));
   assert.deepEqual(dons.map((x) => [x.type, x.quantite]).sort(), [['coeur_message', 10], ['profil_avant', 1]]);
-  assert.equal(db.annonces.find((x) => x.id === 'p1').avant_jusqu_a, '2026-11-05T20:00:00.000Z');
+  assert.equal(db.annonces.find((x) => x.id === 'p1').avant_jusqu_a, '2026-11-29T20:00:00.000Z');
   // Passion : 3 cœurs avec message par mois (28 nov. 2026), pas de mise en avant.
   const { ctx: ctx2, db: db2 } = monde();
   db2.annonces.push({ id: 'p2', ref: 42, user_id: 'u-pas', email: 'pas@example.com', status: 'publiee', prenom: 'Lina', genre: 'femme', en_match: false, pays: 'France', matching: {} });

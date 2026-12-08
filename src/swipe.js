@@ -194,6 +194,8 @@ function infos() {
   // Les mots doux du mois s'affichent sous leur bouton (la carte « Offrir un cœur avec message » faisait doublon, retirée le 2 déc. 2026).
   const nomMot = document.querySelector('[data-swipe-mot-nom]');
   if (nomMot) nomMot.textContent = creditsCoeur > 1 ? `${creditsCoeur} mots doux` : creditsCoeur === 1 ? '1 mot doux' : 'Mot doux';
+  // Abonné·e sans match : les photos ne s'affichent pas pendant le swipe (profils anonymes), mais une fois le match fait (8 déc. 2026).
+  if (['passion', 'prestige'].includes(matchs.formule) && !matchs.actifs) lignes.push('<p class="swipe-info"><svg class="ico" aria-hidden="true"><use href="/icones.svg#image"/></svg> Ici les profils restent anonymes, pour tout le monde. <strong>Ta formule te montre la photo de tes matchs</strong> : swipe à droite ou envoie un cœur ; dès que vous matchez et qu’il ou elle accepte, sa photo s’affiche dans votre discussion.</p>');
   if (quota.limite) lignes.push(`<p class="swipe-info">Il te reste <strong>${quota.restants}</strong> profil${quota.restants > 1 ? 's' : ''} à swiper aujourd’hui (${quota.limite} par jour avec ta formule). <a href="/abonnement/">Plus de profils</a></p>`);
   if (profilInvisible) {
     const QUOI = { photos: 'ajoute tes 2 photos', photos_refusees: 'envoie 2 photos valides', contact: 'indique un contact valable', email: 'corrige ton adresse email', essentiel: 'complète ton profil (religion, études, situation, âge recherché)', textes: 'écris ta présentation' };

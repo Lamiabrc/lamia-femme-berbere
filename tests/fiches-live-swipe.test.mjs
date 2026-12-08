@@ -656,3 +656,20 @@ test('règle du 4 déc. 2026 : un match silencieux ne bloque pas la place ; le p
   const ok = await lire(await handleAnnonces('annonce_swipe', { ref: 100002, choix: 'oui' }, ctx(RACHID)));
   assert.notEqual(ok.error, 'limite_matchs');
 });
+
+test('Prestige mode discret : invisible dans le swipe, sauf pour la personne qu’elle a choisie ; ses cœurs passent en tête', async () => {
+  const nina = { ...annonceNina(), discret_at: '2026-11-02T00:00:00Z', matching: { religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire' }, situation: 'celibataire', age_min: 25, age_max: 50 };
+  const { db, ctx } = base({ annonces: [nina], profils_outil: [FICHE(100001, 'u-rachid', 'homme')], abonnements: [{ email: 'nina@example.com', formule: 'prestige', statut: 'actif' }] }, { valides: true });
+  const avant = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
+  assert.equal(avant.status, 200);
+  assert.ok(!avant.profils.some((p) => p.ref === 11));
+  const rachid = db.annonces.find((a) => a.user_id === 'u-rachid');
+  db.annonce_interets.push({ id: 'i-1', demandeur_id: 'a-nina', cible_ref: rachid.ref, statut: 'a_traiter', reciproque: false, reponse: null });
+  const apres = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
+  assert.equal(apres.profils[0]?.ref, 11);
+  // Plus Prestige : le mode discret ne compte plus.
+  db.abonnements = [];
+  db.annonce_interets = [];
+  const fin = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
+  assert.ok(fin.profils.some((p) => p.ref === 11));
+});

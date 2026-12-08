@@ -68,7 +68,7 @@ function ouvrir(tab) {
   if (tab === 'comptes' && !comptes) chargerComptes();
   if (tab === 'comptes') chargerFichesSansCompte();
   if (tab === 'fiches') fichesAdmin.ouvrir();
-  if (tab === 'match-direct') monLive();
+  if (tab === 'match-direct') { monLive(); prestigeLive(); }
   if (tab === 'match-direct') { matchDirect.ouvrir(aller); aller = ''; }
   if (tab === 'rencontres') { const f = $('[data-rencontres]'); if (f && !f.src) f.src = `/confidences-lamia/?integre=1#${aller || 'annonces'}`; aller = ''; }
   scrollTo({ top: 0 });
@@ -383,6 +383,20 @@ async function pastilleJournal() {
 const NOM_FORMULE = { passion: 'Passion', prestige: 'Prestige', coeur: 'Cœur' };
 const ERR_MEMBRE = { not_found: 'Aucun profil avec ce numéro.', injoignable: 'Cette personne n’a pas de compte sur le site : impossible d’ici.', offre_moderateur: 'Sa formule vient de son rôle de modérateur : elle se gère dans « Mes modérateurs » (page Application).', empty: 'Écris un message ou choisis un bouton.' };
 let membreVu = null;
+// Ses demandes en attente (8 déc. 2026) : ce qui bloque, et les cœurs partis vers des fiches du live sans compte.
+function demandesMembre(m) {
+  const d = m.demandes; if (!d) return '';
+  const raison = (r) => { const [t, ref] = String(r || '').split(':'); return t === 'plein' ? (Number(ref) === m.ref || Number(ref) === m.autre_ref ? 'ses matchs sont au complet' : `n° ${ref} a ses matchs au complet`) : t === 'pause' ? (Number(ref) === m.ref ? 'ses rencontres sont en pause' : `n° ${ref} est en pause`) : 'en attente de l’ouverture automatique'; };
+  const bl = d.bloquees.map((x) => `<li><span>Réciproque avec <a href="#profil-${esc(x.autre)}">n° ${esc(x.autre)}</a> · <small>${esc(raison(x.raison))}</small></span> <button type="button" class="btn btn-ink" data-membre-forcer="${esc(x.autre)}">Les mettre en relation</button></li>`).join('');
+  const fs = d.fiches_sans_compte.map((r) => `<button type="button" class="btn btn-line" data-voir-ref="${esc(r)}">n° ${esc(r)}</button>`).join(' ');
+  if (!bl && !fs) return d.envoyees ? `<p class="aide">${d.envoyees} cœur${d.envoyees > 1 ? 's' : ''} envoyé${d.envoyees > 1 ? 's' : ''}, en attente de réponse. Rien de bloqué.</p>` : '';
+  return `<div class="tdb-membre-demandes">${bl ? `<h4>Demandes bloquées</h4><ul class="tdb-retraits">${bl}</ul>` : ''}${fs ? `<h4>Cœurs envoyés à des fiches du live sans compte</h4><p class="aide">Ces personnes ne peuvent pas répondre dans l’appli : ouvre la fiche, puis « Ouvrir son TikTok » pour les prévenir.</p><p>${fs}</p>` : ''}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-membre-forcer]'); if (!b) return;
+  const f = $('[data-membre-matcher]'); if (!f) return;
+  f.b.value = b.dataset.membreForcer; f.requestSubmit();
+});
 function dessinerMembre() {
   const box = $('[data-membre-fiche]'), m = membreVu;
   if (!box) return;
@@ -402,6 +416,7 @@ function dessinerMembre() {
     ${m.joignable ? `<label>Lui écrire<textarea data-membre-texte rows="3" placeholder="Ton message (il arrive dans sa conversation privée avec toi)"></textarea></label>
     <div class="tdb-filtres-journal"><button type="button" data-membre-envoyer="">Envoyer le message</button><button type="button" data-membre-envoyer="abonnement">Envoyer avec le bouton « Abonnement »</button><button type="button" data-membre-envoyer="profil">Envoyer avec le bouton « Compléter mon profil »</button></div>
     <div class="tdb-filtres-journal"><span>Offrir une formule :</span>${offre('passion')}${offre('prestige')}${m.formule_offerte ? '<button type="button" data-membre-offrir="">Reprendre</button>' : ''}${m.formule && !m.formule_offerte ? `<span class="aide">il paie déjà ${esc(NOM_FORMULE[m.formule] || m.formule)} : son abonnement reste prioritaire</span>` : ''}</div>` : '<p class="aide">Cette personne n’a pas de compte sur le site : on ne peut ni lui écrire ni lui offrir une formule d’ici.</p>'}
+    ${demandesMembre(m)}
     <form data-membre-matcher class="tdb-filtres-journal"><span>Mettre en relation avec le n°</span><input name="b" inputmode="numeric" pattern="[0-9]+" required aria-label="Numéro de l’autre personne"> <button type="submit">Matcher</button></form>
   </div>`;
 }
@@ -1321,6 +1336,7 @@ function suivreHashProfil() {
   ouvrir('comptes');
   try { history.replaceState(null, '', `#profil-${m[1]}`); } catch { /* */ }
   ouvrirParRef(m[1]);
+  voirMembre(m[1]).catch(() => {});
   return true;
 }
 addEventListener('hashchange', () => { if (token) suivreHashProfil(); });
@@ -1964,4 +1980,22 @@ $('[data-mon-live-form]')?.addEventListener('submit', async (e) => {
 });
 $('[data-mon-live-fin]')?.addEventListener('click', async () => {
   try { await conf({ action: 'live_outil_fermer' }); $('[data-mon-live-statut]').textContent = 'Live fermé dans l’appli.'; monLive(); } catch { $('[data-mon-live-statut]').textContent = 'Ça n’a pas marché, réessaie.'; }
+});
+
+// ---------------------------------------------------------------- Prestige : une présentation en live par mois (8 déc. 2026)
+async function prestigeLive() {
+  const z = $('[data-prestige-live]'), ul = $('[data-prestige-liste]'); if (!z || !ul) return;
+  try {
+    const d = await conf({ action: 'live_outil_annonces' });
+    const mois = new Date().toISOString().slice(0, 7);
+    const tous = [...(d.candidats || []), ...(d.a_completer || [])].filter((c) => c.formule === 'prestige');
+    const aFaire = tous.filter((c) => String(c.passe_le || '').slice(0, 7) !== mois);
+    z.hidden = !tous.length;
+    ul.innerHTML = aFaire.map((c) => `<li><span><a href="#profil-${esc(c.ref)}">n° ${esc(c.ref)}</a> · ${esc([c.genre === 'femme' ? 'Femme' : 'Homme', c.age ? `${c.age} ans` : '', c.pays].filter(Boolean).join(', '))}${c.complet ? '' : ' · <small>il manque sa photo ou son texte</small>'}</span>${c.complet ? `<button type="button" class="btn btn-ink" data-prestige-montrer="${esc(c.ref)}">Montrer à l’écran</button>` : ''}</li>`).join('') || '<li>Tous les Prestige ont été présentés ce mois-ci ✓</li>';
+  } catch { z.hidden = true; }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-prestige-montrer]'); if (!b) return;
+  b.disabled = true;
+  try { await conf({ action: 'live_outil_annonce_choisir', ref: Number(b.dataset.prestigeMontrer), ecran: true }); prestigeLive(); } catch { b.disabled = false; message('Ce profil ne peut pas être montré pour le moment.', true); }
 });

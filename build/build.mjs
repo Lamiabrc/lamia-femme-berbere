@@ -1497,7 +1497,7 @@ page(
     </div>
     <div class="cl-carte cl-export">
       <h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs en cours <span data-n-demandes></span></h3>
-      <p class="cl-aide">Le reste se fait tout seul : rien à traiter ici. Tu peux seulement dématcher un match en cours (il ne compte pas), ou matcher toi-même deux profils.</p>
+      <p class="cl-aide">Tout se fait seul. Ici : mettre deux profils en relation, ou dématcher un match depuis la liste.</p>
       <form class="cl-matcher" data-matcher-main>
         <input name="a" inputmode="numeric" pattern="[0-9]+" placeholder="N° profil" required aria-label="Premier numéro">
         <span aria-hidden="true">↔</span>
@@ -1505,25 +1505,31 @@ page(
         <button class="cl-btn cl-plein" type="submit"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matcher</button>
       </form>
       <p class="cl-statut" role="status" data-matcher-statut></p>
-      <div data-demandes></div>
+      <details class="cl-pli"><summary>Voir la liste des matchs en cours</summary>
+        <input type="search" data-demandes-chercher placeholder="Chercher un n°" aria-label="Chercher un numéro de profil" inputmode="numeric">
+        <div data-demandes></div>
+      </details>
     </div>
-        <div class="cl-carte cl-export">
+    <details class="cl-carte cl-export cl-replie">
+      <summary><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#bell"/></svg> Relances aux membres <span class="cl-aide">bonne foi, photos manquantes</span></h3></summary>
+        <div class="cl-sous-bloc">
       <h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Déclaration de bonne foi <span data-n-sincerite></span></h3>
       <p class="cl-aide">Chaque membre s’engage, dans sa langue : rencontre sérieuse, informations vraies, ni papiers ni argent, respect du non. Sans cet engagement, il ne peut ni envoyer de cœur ni répondre oui. Le bouton prévient ceux qui ne l’ont pas encore fait, une seule fois, s’ils ont activé les notifications ; les autres le verront en ouvrant l’application.</p>
       <div class="cl-outils"><button class="cl-btn cl-plein" type="button" data-relance-sincerite disabled>…</button></div>
       <p class="cl-statut" role="status" data-sincerite-statut-lamia></p>
     </div>
-    <div class="cl-carte cl-export">
+    <div class="cl-sous-bloc">
       <h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> Profils sans leurs photos <span data-n-sans-photos></span></h3>
       <p class="cl-aide">Tant qu’il manque 2 photos, la personne voit une demande dans l’application et ne peut ni swiper ni répondre. Le bouton lui envoie aussi une notification sur son téléphone, une seule fois, si elle les a activées.</p>
       <button class="cl-btn cl-plein" type="button" data-relance-medias>Envoyer la notification</button>
       <p class="cl-statut" data-relance-statut></p>
     </div>
-        <div class="cl-carte cl-export">
-      <h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Abonnés et achats à l’unité <span data-n-abonnes></span></h3>
-      <p class="cl-aide">Les formules payées sur la page Abonnement. Quand tu fais une mise en relation ou inscris quelqu’un à un speed dating payé à l’unité, clique « Utiliser 1 » pour le décompter. Les résiliations se font par la personne depuis son espace.</p>
+    </details>
+    <details class="cl-carte cl-export cl-replie">
+      <summary><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Abonnés et achats à l’unité <span data-n-abonnes></span></h3></summary>
+      <p class="cl-aide">Les formules payées sur la page Abonnement. Touche un n° pour ouvrir sa fiche (ses demandes en attente, lui écrire, le mettre en relation). « Utiliser 1 » ne sert que pour ce que tu décomptes à la main (speed dating, match par Lamia). Les résiliations se font par la personne depuis son espace.</p>
       <div data-abonnes></div>
-    </div>
+    </details>
     <div class="cl-carte cl-export">
       <h3>↪ Vers mon outil de matching</h3>
       <p class="cl-aide">Les réponses du formulaire suivent exactement les champs de ton outil. Télécharge le fichier, puis dans l’outil : la liste des profils, bouton « Import CSV/JSON », et choisis ce fichier. Les profils déjà importés ne sont pas dupliqués.</p>

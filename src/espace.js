@@ -575,6 +575,7 @@ async function monProfil(session) {
       ${rendreAvisPhotos(p.photos_moderation)}
       ${p.medias_ok === false ? `<section class="espace-photos" ${p.photos_moderation ? '' : 'id="photos"'}><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> ${p.photos_moderation ? 'Envoyer les photos de remplacement' : 'Il manque tes photos'}</h3><p>${p.photos_moderation ? 'Ajoute les photos manquantes. La photo conservée reste en place.' : 'Ajoute <strong>2 photos de toi, visage visible,</strong> pour swiper et répondre aux personnes intéressées.'} Elles restent privées.</p><div data-profil-medias></div></section>` : ''}
       ${p.demander_affichage ? `<section class="espace-photos" id="affichage" data-affichage><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Veux-tu que ton annonce soit visible ?</h3><p>Ton annonce n° ${esc(p.ref)} est validée. Si tu es d’accord, elle apparaît sur le site de façon anonyme : sans prénom, photo, ville ni contact.</p><p><button class="btn btn-ink" type="button" data-affichage-oui>Oui, je veux qu’elle soit visible</button> <button class="link-button" type="button" data-affichage-non>Non</button></p></section>` : ''}
+      ${p.matchs?.formule === 'prestige' && !p.en_pause ? `<div class="espace-pause espace-discret"><label class="cl-case"><input type="checkbox" data-profil-discret${p.discret ? ' checked' : ''}> <strong>Mode discret</strong> : mon profil n’est visible que par les personnes que je choisis</label><p class="aide">Personne d’autre ne te voit dans le swipe. Tu swipes et tu envoies tes cœurs comme d’habitude.</p></div>` : ''}
       ${p.en_pause
         ? `<section class="espace-photos espace-pause"><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#pause"/></svg> Tu as mis les rencontres en pause</h3><p>Personne ne voit ton profil et tu ne reçois plus de nouveau match. Rien n’est effacé, et tes discussions en cours continuent.</p>
           <p><strong>Lamia reste dans ta poche :</strong></p>${LIENS_LAMIA}
@@ -597,6 +598,11 @@ async function monProfil(session) {
         const message=box.querySelector('[data-matchs-preference-statut]');if(message)message.textContent=choix==='oui'?'Ton accord est enregistré. D’autres matchs pourront s’ouvrir quand l’intérêt est réciproque.':choix==='24h'?'Ton choix est enregistré : pas de nouveau match pendant les premières 24 heures.':'Ton choix est enregistré : tu restes avec ton match.';
         if(choix==='oui')await discussions(session);
       }catch{boutons.forEach(x=>x.disabled=false);const message=box.querySelector('[data-matchs-preference-statut]');if(message)message.textContent='Ton choix n’a pas pu être enregistré. Réessaie.';}
+    });
+    box.querySelector('[data-profil-discret]')?.addEventListener('change', async (e) => {
+      e.target.disabled = true;
+      try { await appelProfil({ action: 'annonce_discret', oui: e.target.checked }, session); } catch { e.target.checked = !e.target.checked; }
+      e.target.disabled = false;
     });
     box.querySelector('[data-pause-ouvrir]')?.addEventListener('click', () => { box.querySelector('[data-pause-choix]').hidden = false; });
     box.querySelector('[data-pause-annuler]')?.addEventListener('click', () => { box.querySelector('[data-pause-choix]').hidden = true; });
