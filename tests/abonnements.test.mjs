@@ -279,3 +279,11 @@ test('demander à Lamia une mise en relation : 8 €, payé par celui qui demand
   assert.equal(s.appels[0].metadata.cible, '12');
   assert.equal(s.appels[0].metadata.demandeur_ref, '5');
 });
+
+test('une adresse avec « _ » retrouve bien son abonnement (Samia, 9 déc. 2026)', async () => {
+  const urls = [];
+  const fetcher = async (url) => { urls.push(String(url)); return new Response(JSON.stringify(String(url).includes('/abonnements?') ? [{ formule: 'passion', periode: 'mois', statut: 'actif' }] : []), { status: 200 }); };
+  const r = await etatAbonnement('Samia_Niched@yahoo.fr', { env: { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' }, fetcher });
+  assert.equal(r.abonnement?.formule, 'passion');
+  assert.ok(urls.some((u) => u.includes('samia_niched%40yahoo.fr')));
+});
