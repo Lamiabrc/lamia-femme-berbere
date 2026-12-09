@@ -40,7 +40,7 @@ let recovering = false;
 
 // Mon espace en mode application : un accueil avec des lignes à toucher, puis un écran par sujet.
 // L'écran affiché vient de l'ancre de l'adresse (#discussion, #interets…), donc tous les anciens liens marchent encore.
-const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
+const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', completer: 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
 function vueDuHash() {
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* adresse illisible : accueil */ }
@@ -680,13 +680,20 @@ async function monProfil(session) {
       const haut = document.querySelector('[data-profil-modifier-haut]');
       if (haut) { haut.hidden = false; haut.querySelector('button').onclick = () => { const b = box.querySelector('[data-profil-modifier]'); if (b) b.click(); else if (window.lfbModifierFiche) location.href = window.lfbModifierFiche; else document.querySelector('#mes-fiches')?.scrollIntoView({ behavior: 'smooth' }); }; }
     }
-    box.querySelector('[data-profil-modifier]')?.addEventListener('click', async () => {
+    // Tous les boutons « Modifier / Compléter mon profil » ouvrent le formulaire (9 déc. 2026 : seul le premier marchait).
+    const ouvrirEdition = async () => {
       const zone = box.querySelector('[data-profil-edition]');
+      if (!zone) return;
       zone.hidden = false;
       const { monterFormulaire } = await import('/assets/annonces.js');
-      monterFormulaire(zone, { existant: p, token: session.access_token });
+      if (!zone.dataset.monte) { monterFormulaire(zone, { existant: p, token: session.access_token }); zone.dataset.monte = '1'; }
       zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    };
+    box.querySelectorAll('[data-profil-modifier]').forEach((b) => b.addEventListener('click', ouvrirEdition));
+    // Arrivée par le lien « Compléter mon profil » (notification, swipe) : le formulaire s'ouvre tout seul.
+    if (location.hash === '#completer' && (p.incomplet || []).length) {
+      if (p.fiche_live) document.querySelector('#mes-fiches')?.scrollIntoView({ behavior: 'smooth' }); else setTimeout(ouvrirEdition, 300);
+    }
     box.querySelectorAll('[data-voir-match]').forEach((b) => b.addEventListener('click', () => voirProfilMatch(Number(b.dataset.voirMatch), session)));
     // Arrivée depuis « C’est réciproque ! » (?voir=123) : le profil complet s’ouvre tout de suite.
     photosMatch.clear(); for (const m of p.matchs_lies || []) if (m.url) photosMatch.set(Number(m.ref), m.url);
