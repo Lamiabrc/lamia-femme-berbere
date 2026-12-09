@@ -40,7 +40,7 @@ let recovering = false;
 
 // Mon espace en mode application : un accueil avec des lignes à toucher, puis un écran par sujet.
 // L'écran affiché vient de l'ancre de l'adresse (#discussion, #interets…), donc tous les anciens liens marchent encore.
-const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', completer: 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
+const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', completer: 'profil', modifier: 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
 function vueDuHash() {
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* adresse illisible : accueil */ }
@@ -691,7 +691,7 @@ async function monProfil(session) {
     };
     box.querySelectorAll('[data-profil-modifier]').forEach((b) => b.addEventListener('click', ouvrirEdition));
     // Arrivée par le lien « Compléter mon profil » (notification, swipe) : le formulaire s'ouvre tout seul.
-    if (location.hash === '#completer' && (p.incomplet || []).length) {
+    if (location.hash === '#modifier' || (location.hash === '#completer' && (p.incomplet || []).length)) {
       if (p.fiche_live) document.querySelector('#mes-fiches')?.scrollIntoView({ behavior: 'smooth' }); else setTimeout(ouvrirEdition, 300);
     }
     box.querySelectorAll('[data-voir-match]').forEach((b) => b.addEventListener('click', () => voirProfilMatch(Number(b.dataset.voirMatch), session)));
