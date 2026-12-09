@@ -709,11 +709,19 @@ async function monProfil(session) {
         // Ma photo, directement en haut de mon profil (Lamia, 17 nov. 2026). Visible par moi seul·e.
         const av = box.querySelector('[data-mon-avatar]'); if (av && lisibles[0]) { av.innerHTML = `<img src="${esc(lisibles[0])}" alt="Ma photo" draggable="false"><span>Ma photo · visible par moi seul·e</span>`; av.hidden = false; }
         z.innerHTML = `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> Mes photos</h3>
-          <p class="espace-mes-photos-grille">${medias.length ? medias.map((m) => (illisible(m.url) ? `<span class="photo-illisible"><strong>Photo bien reçue</strong> mais ton téléphone ne sait pas l’afficher (format iPhone). <button class="link-button" type="button" data-photo-illisible="${esc(m.id)}">La remplacer</button></span>` : `<img src="${esc(m.url)}" alt="Ma photo" loading="lazy" data-photo-img="${esc(m.id)}">`)).join('') : photos.map((u) => `<img src="${esc(u)}" alt="Ma photo" loading="lazy">`).join('')}</p>
+          <p class="espace-mes-photos-grille">${medias.length ? medias.map((m) => (illisible(m.url) ? `<span class="photo-illisible"><strong>Photo bien reçue</strong> mais ton téléphone ne sait pas l’afficher (format iPhone). <button class="link-button" type="button" data-photo-illisible="${esc(m.id)}">La remplacer</button></span>` : `<span class="photo-a-changer"><img src="${esc(m.url)}" alt="Ma photo" loading="lazy" data-photo-img="${esc(m.id)}"><button class="link-button" type="button" data-photo-changer="${esc(m.id)}">Changer cette photo</button></span>`)).join('') : photos.map((u) => `<img src="${esc(u)}" alt="Ma photo" loading="lazy">`).join('')}</p>
           <p class="aide"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Elles sont privées : personne ne les voit dans le swipe ni sur le site. Seule la modération les voit pour vérifier ton profil${partage ? ', et ton match si vous êtes en relation et que tu as accepté de la transmettre' : ''}.</p><p role="status" data-photo-illisible-statut></p>`;
         // Image qui ne s'affiche pas (lien de 10 minutes expiré, format, réseau) : une phrase claire au lieu d'une image cassée.
         z.querySelectorAll('[data-photo-img]').forEach((img) => img.addEventListener('error', () => { const id = img.dataset.photoImg; img.outerHTML = `<span class="photo-illisible"><strong>Photo reçue</strong> mais elle ne s’affiche pas. Recharge la page ; sinon <button class="link-button" type="button" data-photo-illisible="${esc(id)}">remplace-la</button>.</span>`; }));
         z.addEventListener('click', async (e) => {
+          const ch = e.target.closest('[data-photo-changer]');
+          if (ch && !ch.disabled) {
+            if (!confirm('Retirer cette photo pour en envoyer une autre ? Ton autre photo est conservée. Tu choisis la nouvelle juste après.')) return;
+            ch.disabled = true;
+            try { await appelProfil({ action: 'annonce_photo_changer', photo_id: ch.dataset.photoChanger }, session); location.hash = 'photos'; await monProfil(session); setTimeout(() => document.querySelector('[data-profil-medias]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400); }
+            catch { ch.disabled = false; z.querySelector('[data-photo-illisible-statut]').textContent = 'La photo n’a pas pu être retirée. Réessaie dans un instant.'; }
+            return;
+          }
           const b = e.target.closest('[data-photo-illisible]'); if (!b || b.disabled) return;
           if (!confirm('Retirer cette photo pour en envoyer une autre ? Ton autre photo est conservée.')) return;
           b.disabled = true;

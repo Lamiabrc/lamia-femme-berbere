@@ -5058,3 +5058,7 @@ body.tayri-homme .tayri-celib :is(.swipe-compteur, .swipe-aide, .swipe-adresse, 
 .live-choix { display: flex; gap: 6px; margin: 0 0 8px; }
 .live-choix button { padding: 6px 14px; border: 1px solid rgba(233, 223, 250, .5); border-radius: 999px; background: none; color: #E9DFFA; font: 600 14px var(--sans, system-ui); cursor: pointer; }
 .live-choix button[aria-pressed="true"] { background: #E9DFFA; color: #2F2B3D; }
+
+/* Changer une de ses photos (9 déc. 2026) */
+.photo-a-changer { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.photo-a-changer .link-button { font-size: 13px; }
