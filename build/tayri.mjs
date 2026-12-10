@@ -2,6 +2,7 @@
 export const NAVIGATION_TAYRI = [
   { id: 'accueil', href: '/', label: 'Accueil', icon: 'house' },
   { id: 'rencontres', href: '/rencontres/', label: 'Rencontres', icon: 'profils' },
+  { id: 'agence', href: '/agence-matrimoniale/', label: 'Agence matrimoniale', icon: 'handshake' },
   { id: 'couple', href: '/espace-couple/', label: 'Notre couple', icon: 'heart' },
   { id: 'boutique', href: '/boutique/', label: 'Boutique', icon: 'gem' },
   { id: 'compte', href: '/mon-espace/', label: 'Mon espace', icon: 'compte' },
@@ -11,6 +12,7 @@ export function rubriqueTayri(path) {
   const p = String(path || '/').replace(/^\/(en|ar|kab)(?=\/)/, '') || '/';
   if (p === '/') return 'accueil';
   if (/^\/(notre-couple|espace-couple)(\/|$)/.test(p)) return 'couple';
+  if (/^\/agence-matrimoniale(\/|$)/.test(p)) return 'agence';
   if (/^\/(boutique|ecrin|bibliotheque|grenier|produit|werdi-ouvre-les-yeux)(\/|$)/.test(p)) return 'boutique';
   if (/^\/(rencontres|speed-dating|salon|abonnement)(\/|$)/.test(p)) return 'rencontres';
   return /^\/mon-espace(\/|$)/.test(p) ? 'compte' : null;
@@ -27,6 +29,7 @@ export function universTayri(path, room) {
   if (/^\/(bibliotheque|werdi-ouvre-les-yeux)(\/|$)/.test(p)) return 'bibliotheque';
   if (/^\/(ecrin|galerie)(\/|$)/.test(p)) return 'ecrin';
   if (/^\/grenier(\/|$)/.test(p)) return 'grenier';
+  if (/^\/agence-matrimoniale(\/|$)/.test(p)) return 'agence';
   if (/^\/produit(\/|$)/.test(p)) return ({ bibliotheque: 'bibliotheque', ecrin: 'ecrin', grenier: 'grenier' })[room?.slug] || 'boutique';
   if (/^\/boutique(\/|$)/.test(p)) return 'boutique';
   if (/^\/(rencontres|abonnement|salon)(\/|$)/.test(p)) return 'rencontres';
@@ -40,7 +43,7 @@ export function entreeTayri(path, room) {
   // Découvrir a déjà ses onglets (Découvrir, Mes matchs, Discussions, Lives, Mon profil) et la barre du bas :
   // la ligne « Les Rencontres · Découvrir les profils · … » en faisait un troisième menu (Lamia, 2 déc. 2026).
   if (/^\/rencontres\/swipe\/?$/.test(p)) return '';
-  const labels = { couple: 'Notre couple', boudoir: 'Le Boudoir des Rencontres', confidences: 'Les Confidences avec Lamia', compte: 'Mon espace', bibliotheque: 'La Bibliothèque de Yemma', ecrin: 'L’Écrin', grenier: 'Le Grenier', boutique: 'La boutique de Lamia', rencontres: 'Les Rencontres', maison: 'La Maison' };
+  const labels = { agence: 'L’agence matrimoniale', couple: 'Notre couple', boudoir: 'Le Boudoir des Rencontres', confidences: 'Les Confidences avec Lamia', compte: 'Mon espace', bibliotheque: 'La Bibliothèque de Yemma', ecrin: 'L’Écrin', grenier: 'Le Grenier', boutique: 'La boutique de Lamia', rencontres: 'Les Rencontres', maison: 'La Maison' };
   const boutique = ['boutique', 'bibliotheque', 'ecrin', 'grenier'].includes(univers);
   const liens = boutique ? [['/boutique/', 'Toute la boutique'], ['/ecrin/', 'L’Écrin'], ['/bibliotheque/', 'La Bibliothèque'], ['/grenier/', 'Le Grenier']]
     : ['rencontres', 'boudoir'].includes(univers) ? [['/rencontres/', 'Les Rencontres'], ['/rencontres/swipe/', 'Découvrir les profils'], ['/speed-dating/', 'Le Boudoir'], ['/abonnement/', 'Les formules'], ['/salon/', 'Les lives']] : [];
