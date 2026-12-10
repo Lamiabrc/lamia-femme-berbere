@@ -1968,5 +1968,9 @@
  "Tes cœurs passent en premier : ton profil arrive en tête chez les personnes que tu choisis": "Your hearts come first: your profile goes to the top for the people you choose",
  "Ton profil mis en avant tout le mois, et en priorité dans le matching": "Your profile featured all month long, and first in matching",
  "Présenté·e en live par Lamia, une fois par mois": "Introduced live by Lamia, once a month",
- "Mode discret : ton profil n’est visible que par les personnes que tu choisis": "Discreet mode: only the people you choose can see your profile"
+ "Mode discret : ton profil n’est visible que par les personnes que tu choisis": "Discreet mode: only the people you choose can see your profile",
+ "Toutes tes données sont supprimées": "All your data is deleted",
+ ": ton profil, tes photos, tes conversations (avec tes matchs et avec Lamia), tes demandes et tes notifications.": ": your profile, your photos, your conversations (with your matches and with Lamia), your requests and your notifications.",
+ "Cette action est irréversible": "This action cannot be undone",
+ ": rien ne peut être récupéré ensuite. Seules tes factures sont gardées, comme la loi l’exige. Si tu as un abonnement, résilie-le d’abord (bloc « Mon abonnement »).": ": nothing can be recovered afterwards. Only your invoices are kept, as the law requires. If you have a subscription, cancel it first (“My subscription” section)."
 }

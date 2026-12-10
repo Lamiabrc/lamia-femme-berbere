@@ -973,7 +973,7 @@ page(
     <details class="espace-mdp espace-supprimer">
       <summary>Supprimer mon compte</summary>
       <form data-espace-supprimer>
-        <p>Ton profil, tes photos, tes demandes, tes discussions et tes notifications sont effacés pour de bon, et Lamia est prévenue pour effacer ta fiche de son outil. Tes factures sont gardées, comme la loi l’exige. Si tu as un abonnement, résilie-le d’abord (bloc « Mon abonnement »).</p>
+        <p><strong>Toutes tes données sont supprimées</strong> : ton profil, tes photos, tes conversations (avec tes matchs et avec Lamia), tes demandes et tes notifications. <strong>Cette action est irréversible</strong> : rien ne peut être récupéré ensuite. Seules tes factures sont gardées, comme la loi l’exige. Si tu as un abonnement, résilie-le d’abord (bloc « Mon abonnement »).</p>
         <label>Écris SUPPRIMER pour confirmer<input name="confirmation" autocomplete="off" required></label>
         <button class="btn btn-line" type="submit">Supprimer définitivement mon compte</button>
         <p class="form-status" role="status" data-supprimer-status></p>
