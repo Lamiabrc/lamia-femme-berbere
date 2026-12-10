@@ -204,7 +204,8 @@
     <p class="aide">Une carte par personne. Clique sur une carte pour ouvrir sa fiche.</p>
     <div class="tdb-kpis" data-comptes-kpis></div>
     <div class="tdb-filtres">
-      <label>Chercher<input type="search" data-comptes-cherche placeholder="Prénom, email, ville, n°, lien réseau ou @pseudo…" autocomplete="off"></label>
+      <form class="tdb-cherche" data-comptes-form role="search"><label>Chercher<input type="search" data-comptes-cherche placeholder="Prénom, n°, email, téléphone, ville ou @pseudo…" autocomplete="off" enterkeyhint="search"></label><button type="submit" class="btn">Chercher</button></form>
+      <div class="tdb-partout" data-partout aria-live="polite"></div>
       <div data-reseau-resultats aria-live="polite"></div>
       <div class="tdb-filtres-journal" data-comptes-criteres><label>Sexe<select data-crit-sexe><option value="">Tous</option><option value="femme">Femmes</option><option value="homme">Hommes</option></select></label><label>Âge de<input type="number" min="18" max="99" inputmode="numeric" data-crit-agemin style="width:5em"></label><label>à<input type="number" min="18" max="99" inputmode="numeric" data-crit-agemax style="width:5em"></label><label>Secteur, ville ou pays<input type="search" data-crit-secteur placeholder="Paris, Algérie, Bejaia…" style="width:12em"></label><label>Statut<select data-crit-statut><option value="">Tous</option><option value="vip">VIP</option><option value="prestige">VIP ★ Prestige</option><option value="ami">Amis</option></select></label><button type="button" class="btn btn-line" data-crit-effacer>Effacer</button></div>
       <div class="tdb-filtres-journal" data-comptes-filtres>

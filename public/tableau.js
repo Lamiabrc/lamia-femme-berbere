@@ -1075,7 +1075,14 @@ function listeComptes() {
     if (cst === 'prestige' && (c.formule_offerte || c.formule !== 'prestige')) return false;
     return true;
   };
-  const l = comptes.comptes.filter(garde).filter(critere).filter((c) => !q || [nomDe(c), c.email, c.profil?.city, c.profil?.display_name, ...c.annonces.map((a) => a.ref), ...c.annonces.map((a) => a.prenom), ...c.fiches.map((f) => f.ref), ...c.fiches.map((f) => f.pseudo)].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
+  // Une recherche porte sur tout le monde, quel que soit le filtre choisi (Lamia, 10 déc. 2026).
+  const chiffres = q.replace(/\D/g, '').replace(/^33/, '0');
+  const trouve = (c) => {
+    const t = sans([nomDe(c), c.email, c.profil?.city, c.profil?.display_name, c.profil?.phone, ...c.annonces.map((a) => `${a.ref} ${a.prenom || ''} ${a.email || ''} ${a.phone || ''}`), ...c.fiches.map((f) => `${f.ref} ${f.pseudo || ''} ${f.prenom || ''}`)].join(' '));
+    if (t.includes(q)) return true;
+    return chiffres.length >= 6 && t.replace(/[^\d ]/g, '').replace(/ (?=\d)/g, '').replace(/\b33(?=\d{9})/g, '0').includes(chiffres);
+  };
+  const l = q ? comptes.comptes.filter(trouve) : comptes.comptes.filter(garde).filter(critere);
   ordreComptes = l.map((c) => c.id);
   // Des cartes, pas une liste sans fin : 24 à la fois, puis « Afficher plus ».
   const ETAT = { publiee: ['Profil validé', 'is-ok'], a_verifier: ['À vérifier', 'is-alerte'], brouillon: ['Profil pas terminé', 'is-alerte'] };
@@ -1462,6 +1469,32 @@ $('[data-comptes-cherche]').addEventListener('input', (e) => {
   if(/@|(?:tiktok|instagram|facebook|fb)\.com/i.test(valeur)) attenteRechercheReseau=setTimeout(()=>chercherReseau(valeur,zone,conf),350);
 });
 $('[data-comptes-plus]').addEventListener('click', () => { limiteComptes += 24; listeComptes(); });
+// Chercher partout (10 déc. 2026) : aussi les profils sans compte (fiches du live, annonces), par prénom, n°, email, téléphone, ville ou pseudo.
+let tousProfils = null, tousProfilsLe = 0;
+async function chercherPartout() {
+  const zone = $('[data-partout]'), brut = $('[data-comptes-cherche]').value.trim();
+  const q = brut.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (q.length < 2) { zone.innerHTML = ''; return; }
+  zone.innerHTML = '<p class="aide">Recherche dans tous les profils…</p>';
+  try {
+    if (!tousProfils || Date.now() - tousProfilsLe > 5 * 60e3) { tousProfils = (await conf({ action: 'match_direct_liste' })).profils || []; tousProfilsLe = Date.now(); }
+  } catch { zone.innerHTML = '<p class="aide">La recherche dans tous les profils n’a pas marché. Réessaie.</p>'; return; }
+  const chiffres = q.replace(/\D/g, '').replace(/^33/, '0');
+  const enCompte = new Set((comptes?.comptes || []).flatMap((c) => [...c.annonces.map((a) => a.ref), ...c.fiches.map((f) => f.ref)]).map(Number));
+  const res = tousProfils.filter((p) => {
+    const t = [p.prenom, p.ref, p.ville, p.pays, p.mots].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/^\d{1,5}$/.test(q)) return String(p.ref) === q || t.includes(q);
+    if (t.includes(q)) return true;
+    return chiffres.length >= 6 && String(p.mots || '').replace(/[^\d+]/g, ' ').replace(/\+33/g, '0').replace(/ /g, '').includes(chiffres);
+  }).filter((p) => !enCompte.has(Number(p.ref)) || /^\d{1,5}$/.test(q)).slice(0, 12);
+  zone.innerHTML = res.length
+    ? `<p class="aide"><strong>Dans tous les profils</strong> (${res.length}${res.length === 12 ? '+' : ''}) : touche pour ouvrir la fiche.</p><div class="tdb-partout-liste">${res.map((p) => `<button type="button" class="btn btn-line" data-partout-ref="${esc(p.ref)}">${esc(p.prenom || '?')} · n° ${esc(p.ref)}${p.age ? ` · ${esc(p.age)} ans` : ''}${p.ville ? ` · ${esc(p.ville)}` : ''}</button>`).join('')}</div>`
+    : '';
+}
+$('[data-comptes-form]').addEventListener('submit', (e) => { e.preventDefault(); limiteComptes = 24; listeComptes(); chercherPartout(); });
+let attentePartout;
+$('[data-comptes-cherche]').addEventListener('input', () => { clearTimeout(attentePartout); attentePartout = setTimeout(chercherPartout, 500); });
+$('[data-partout]').addEventListener('click', (e) => { const b = e.target.closest('[data-partout-ref]'); if (!b) return; const h = `#profil-${b.dataset.partoutRef}`; if (location.hash === h) voirMembre(Number(b.dataset.partoutRef)); else location.hash = h; });
 // ---- Comptes sans profil : un compte sans profil ne sert à rien. Relancer ou supprimer, un par un ou tous ensemble.
 const SEPT_JOURS = 7 * 864e5;
 const aSoiree = (c) => c.inscriptions.some((i) => i.statut !== 'cancelled');
