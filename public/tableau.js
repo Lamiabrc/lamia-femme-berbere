@@ -1481,13 +1481,13 @@ async function chercherPartout() {
     if (!tousProfils || Date.now() - tousProfilsLe > 5 * 60e3) { tousProfils = (await conf({ action: 'match_direct_liste' })).profils || []; tousProfilsLe = Date.now(); }
   } catch { zone.innerHTML = '<p class="aide">La recherche dans tous les profils n’a pas marché. Réessaie.</p>'; return; }
   const chiffres = q.replace(/\D/g, '').replace(/^33/, '0');
-  const enCompte = new Set((comptes?.comptes || []).flatMap((c) => [...c.annonces.map((a) => a.ref), ...c.fiches.map((f) => f.ref)]).map(Number));
+  const affiches = new Set(ordreComptes); const enCompte = new Set((comptes?.comptes || []).filter((c) => affiches.has(c.id)).flatMap((c) => [...c.annonces.map((a) => a.ref), ...c.fiches.map((f) => f.ref)]).map(Number));
   const res = tousProfils.filter((p) => {
     const t = [p.prenom, p.ref, p.ville, p.pays, p.mots].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (/^\d{1,5}$/.test(q)) return String(p.ref) === q || t.includes(q);
     if (t.includes(q)) return true;
     return chiffres.length >= 6 && String(p.mots || '').replace(/[^\d+]/g, ' ').replace(/\+33/g, '0').replace(/ /g, '').includes(chiffres);
-  }).filter((p) => !enCompte.has(Number(p.ref)) || /^\d{1,5}$/.test(q)).slice(0, 12);
+  }).filter((p) => !enCompte.has(Number(p.ref))).slice(0, 12);
   zone.innerHTML = res.length
     ? `<p class="aide"><strong>Dans tous les profils</strong> (${res.length}${res.length === 12 ? '+' : ''}) : touche pour ouvrir la fiche.</p><div class="tdb-partout-liste">${res.map((p) => `<button type="button" class="btn btn-line" data-partout-ref="${esc(p.ref)}">${esc(p.prenom || '?')} · n° ${esc(p.ref)}${p.age ? ` · ${esc(p.age)} ans` : ''}${p.ville ? ` · ${esc(p.ville)}` : ''}</button>`).join('')}</div>`
     : '';
