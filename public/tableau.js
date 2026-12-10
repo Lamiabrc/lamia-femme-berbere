@@ -1078,6 +1078,7 @@ function listeComptes() {
   // Une recherche porte sur tout le monde, quel que soit le filtre choisi (Lamia, 10 déc. 2026).
   const chiffres = q.replace(/\D/g, '').replace(/^33/, '0');
   const trouve = (c) => {
+    if (/^\d{1,5}$/.test(q)) return [...c.annonces.map((a) => a.ref), ...c.fiches.map((f) => f.ref)].map(String).includes(q);
     const t = sans([nomDe(c), c.email, c.profil?.city, c.profil?.display_name, c.profil?.phone, ...c.annonces.map((a) => `${a.ref} ${a.prenom || ''} ${a.email || ''} ${a.phone || ''}`), ...c.fiches.map((f) => `${f.ref} ${f.pseudo || ''} ${f.prenom || ''}`)].join(' '));
     if (t.includes(q)) return true;
     return chiffres.length >= 6 && t.replace(/[^\d ]/g, '').replace(/ (?=\d)/g, '').replace(/\b33(?=\d{9})/g, '0').includes(chiffres);
