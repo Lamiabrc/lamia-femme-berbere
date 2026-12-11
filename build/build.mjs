@@ -1212,7 +1212,7 @@ page(
         <label class="salons-option"><input type="radio" name="prefere_jour" value="indifferent"><span><strong>Peu importe</strong><small>Je m’adapte</small></span></label>
       </div>
     </fieldset>
-    <fieldset class="salons-etape" data-salon-autre hidden><legend>3. L’autre tranche d’âge</legend>
+    <fieldset class="salons-etape" data-salon-autre hidden><legend>3. Hors de ma catégorie</legend>
       <label class="salons-option"><input type="checkbox" name="accepte_autre"><span><strong data-salon-autre-titre></strong><small data-salon-autre-aide></small></span></label>
     </fieldset>
     <label class="salons-accord"><input name="rules" type="checkbox" required><span>Je viens pour une rencontre sérieuse, caméra allumée, et j’accepte le cadre de la soirée et les <a class="text-link" href="/conditions-utilisation/">conditions d’utilisation</a>.</span></label>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionSalons, selection, salonPourAge, salonAutorise, compatibles, samediPropose, parisVersUTC, gratuitParDefaut, dateLimite, SEUIL } from '../lib/salons.mjs';
+import { actionSalons, selection, salonPourAge, salonAutorise, compatibles, samediPropose, dimanchePropose, parisVersUTC, gratuitParDefaut, dateLimite, SEUIL, MIXTE } from '../lib/salons.mjs';
 
 test('âge → salon : 20-39, puis 40 et plus', () => {
   assert.equal(salonPourAge(19), null); assert.equal(salonPourAge(20), '20-39'); assert.equal(salonPourAge(39), '20-39'); assert.equal(salonPourAge(40), '40+');
@@ -199,4 +199,58 @@ test('Algérie : Lamia offre la place, et elle seule', async () => {
   assert.equal(b.db.salon_inscriptions[0].statut, 'place');
   assert.equal(b.db.event_registrations[0].payment_status, 'waived');
   assert.equal(b.notifs[0][1], '{A}, Lamia t’offre ta place !');
+});
+
+// ---------------------------------------------------------------- soirée mélangée et coche « hors de ma catégorie » (8 déc. 2026)
+test('hors de sa catégorie (autre âge ou autre secteur) : seulement si les deux sont ouverts', () => {
+  const a = { tranche: '20-39', secteurs: ['europe'], accepte_autre: false };
+  assert.equal(compatibles(a, { tranche: '20-39', secteurs: ['europe', 'algerie'], accepte_autre: false }), true);
+  assert.equal(compatibles(a, { tranche: '20-39', secteurs: ['algerie'], accepte_autre: true }), false);
+  assert.equal(compatibles({ ...a, accepte_autre: true }, { tranche: '20-39', secteurs: ['algerie'], accepte_autre: true }), true);
+  assert.equal(compatibles({ ...a, accepte_autre: true }, { tranche: '40+', secteurs: ['canada_usa'], accepte_autre: true }), true);
+  assert.equal(compatibles(a, { tranche: '20-39' }), true);
+});
+test('dimanche proposé à 20 h 30, au moins 3 jours plus tard', () => {
+  assert.equal(dimanchePropose(new Date('2026-12-08T09:00:00Z')), '2026-12-13T20:30');
+  assert.equal(dimanchePropose(new Date('2026-12-11T09:00:00Z')), '2026-12-20T20:30');
+});
+test('soirée mélangée : les deux salons le même soir, tous secteurs, parité dans chaque salon', async () => {
+  const jeunes = gens(3, 9, ['europe']).concat(gens(3, 9, ['algerie']).map((x) => ({ ...x, id: `a${x.id}`, user_id: `a${x.user_id}`, email: `a${x.email}` })));
+  const vieux = gens(7, 8, ['algerie_france']).map((x) => ({ ...x, id: `v${x.id}`, user_id: `v${x.user_id}`, email: `v${x.email}`, salon: '40+', tranche: '40+' }));
+  const b = base([...jeunes, ...vieux], new Date('2026-12-08T09:00:00Z'));
+  // Aucun secteur n'atteint 6 + 6 : pas de proposition classique.
+  assert.equal(selection(jeunes, 'europe').pret, false);
+  assert.equal(selection(jeunes, MIXTE).n, 6);
+  const [, adm] = await rep(await actionSalons('salon_admin', {}, b.ctx({ admin: true })));
+  assert.deepEqual(adm.mixte.salons.map((x) => x.n), [6, 7]);
+  assert.equal(adm.mixte.date, '2026-12-13T20:30'); assert.equal(adm.mixte.gratuit, true);
+  assert.equal((await actionSalons('salon_soiree_mixte', { date: '2026-12-13T20:30' }, b.ctx())).status, 403);
+  assert.equal((await actionSalons('salon_soiree_mixte', { date: '2026-12-09T20:30' }, b.ctx({ admin: true }))).status, 400);
+  const [s1, r1] = await rep(await actionSalons('salon_soiree_mixte', { date: '2026-12-13T20:30' }, b.ctx({ admin: true })));
+  assert.equal(s1, 200); assert.equal(r1.gratuit, true); assert.equal(r1.convoques, 26);
+  assert.equal(b.db.salon_editions.length, 2);
+  assert.ok(b.db.salon_editions.every((e) => e.secteur === MIXTE && e.statut === 'confirme' && e.gratuit));
+  // Même titre, même heure : la salle du bal réunit les deux salons.
+  const [e1, e2] = b.db.speed_dating_events;
+  assert.equal(e1.title, e2.title); assert.equal(e1.starts_at, e2.starts_at); assert.equal(e1.starts_at, '2026-12-13T19:30:00.000Z');
+  assert.match(e1.audience, /tous secteurs/);
+  assert.equal(b.db.event_registrations.length, 26);
+  assert.ok(b.notifs.every((n) => /gratuite/.test(n[2])));
+  // Les hommes en plus restent sur la liste d'attente.
+  assert.equal(b.db.salon_inscriptions.filter((x) => x.statut === 'attente' && x.genre === 'homme').length, 13);
+  const [, mes] = await rep(await actionSalons('salon_mes', {}, b.ctx({ user: { id: 'f0' } })));
+  assert.equal(mes.inscription.mixte, true); assert.equal(mes.inscription.secteur, 'tous secteurs');
+});
+test('la coche « hors de ma catégorie » se change avant la soirée et suit dans la salle du bal', async () => {
+  const b = base(gens(6, 6), new Date('2026-12-08T09:00:00Z'));
+  await actionSalons('salon_soiree_mixte', { date: '2026-12-13T20:30' }, b.ctx({ admin: true }));
+  assert.equal((await actionSalons('salon_preference', {}, b.ctx({ user: { id: 'f1' } }))).status, 400);
+  const [s, r] = await rep(await actionSalons('salon_preference', { accepte_autre: true }, b.ctx({ user: { id: 'f1' } })));
+  assert.equal(s, 200); assert.equal(r.accepte_autre, true);
+  assert.equal(b.db.salon_inscriptions.find((x) => x.id === 'f1').accepte_autre, true);
+  assert.equal(b.db.event_registrations.find((x) => x.user_id === 'f1').accepte_autre, true);
+  // Qui a choisi l'autre salon reste ouvert à l'autre tranche d'âge.
+  Object.assign(b.db.salon_inscriptions.find((x) => x.id === 'h1'), { tranche: '40+', accepte_autre: true });
+  const [, r2] = await rep(await actionSalons('salon_preference', { accepte_autre: false }, b.ctx({ user: { id: 'h1' } })));
+  assert.equal(r2.accepte_autre, true);
 });
