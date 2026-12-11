@@ -1011,6 +1011,9 @@ export function raisonEchecPhotos(e) {
     upload_reseau: 'Ta connexion internet a coupé pendant l’envoi. Vérifie le Wi-Fi ou la 4G/5G, puis appuie sur « Envoyer » : rien n’est perdu.',
     upload_serveur: 'Notre serveur n’a pas pu recevoir la photo pour le moment. Réessaie dans quelques minutes : ce n’est pas ta faute.',
     upload_incomplet: 'Les photos ne sont pas toutes arrivées. Appuie à nouveau sur « Envoyer » : on reprend là où ça s’est arrêté.',
+    photo_obsolete: 'Cette photo a déjà changé. Recharge ton espace avant de la remplacer à nouveau.',
+    photo_invalide: 'Ce remplacement n’est plus disponible. Choisis à nouveau ta photo puis réessaie.',
+    upload_failed: 'La nouvelle photo n’est pas encore arrivée. Réessaie : ta photo actuelle est conservée.',
   }[c] || ERR[c];
   if (m) return m;
   return `L’envoi n’a pas abouti${c ? ` (code : ${c})` : ''}. Réessaie ; si ça recommence, écris-moi ce code et ta marque de téléphone, je regarde tout de suite.`;
@@ -1039,41 +1042,78 @@ async function envoyerFichierPhoto(up, blob) {
 // Ajouter ses photos (espace membre, fiche du live) : 2 photos de soi. Elles restent privées.
 export async function monterAjoutMedias(box, { token, deja = 0, remplacement = false, apres = () => {} }) {
   const manque = Math.max(1, 2 - deja);
-  box.innerHTML = `<label class="annonce-depot">＋ ${remplacement ? (deja ? 'Choisir la photo de remplacement' : 'Choisir les 2 photos de remplacement') : deja ? 'Ajouter ma 2e photo' : 'Choisir mes 2 photos'}<input type="file" accept="image/*" multiple data-ajout-medias></label>
+  box.innerHTML = `<label class="annonce-depot">＋ ${remplacement ? (deja ? 'Choisir la photo de remplacement' : 'Choisir une ou deux photos de remplacement') : deja ? 'Ajouter ma 2e photo' : 'Choisir une ou deux photos'}<input type="file" accept="image/*" multiple data-ajout-medias></label>
     <ul class="annonce-apercu" data-ajout-liste></ul>
     <button type="button" class="po-btn" data-ajout-envoyer disabled>Envoyer</button>
     <p class="form-status" role="status" data-ajout-statut></p>`;
   const st = $('[data-ajout-statut]', box), bouton = $('[data-ajout-envoyer]', box);
-  let choix = [];
-  const pret = () => choix.length >= manque;
+  let choix = [], enCours = false;
+  const bloquer = (oui) => { enCours = oui; box.querySelectorAll('button,input').forEach((el) => { el.disabled = oui; }); };
+  const pret = () => choix.length > 0;
   const maj = () => { apercu($('[data-ajout-liste]', box), choix, (i) => { choix.splice(i, 1); maj(); }); bouton.disabled = !pret(); };
   $('[data-ajout-medias]', box).addEventListener('change', async (e) => {
+    if (enCours) return;
     const l = [...e.target.files]; e.target.value = '';
     if (!l.length) return;
-    say(st, 'Préparation…');
-    let nouveaux;
-    try { nouveaux = await copier(l, 1600); } catch { return say(st, 'Ce fichier ne peut pas être lu par ton téléphone (il est peut-être abîmé ou pas encore téléchargé). Choisis-en un autre, ou refais la photo.', true); }
-    // Chaque photo refusée est expliquée : format, poids ou vidéo.
-    const refus = nouveaux.map((f) => problemePhoto(f)).filter(Boolean);
-    const bonnes = nouveaux.filter((f) => !problemePhoto(f));
-    choix = [...choix, ...bonnes].slice(-manque);
-    say(st, refus[0] || '', Boolean(refus.length)); maj();
+    bloquer(true); say(st, 'Préparation…');
+    try {
+      const nouveaux = await copier(l, 1600);
+      const refus = nouveaux.map((f) => problemePhoto(f)).filter(Boolean);
+      const bonnes = nouveaux.filter((f) => !problemePhoto(f));
+      choix = [...choix, ...bonnes].slice(-manque);
+      say(st, refus[0] || '', Boolean(refus.length));
+    } catch { say(st, 'Ce fichier ne peut pas être lu par ton téléphone (il est peut-être abîmé ou pas encore téléchargé). Choisis-en un autre, ou refais la photo.', true); }
+    finally { bloquer(false); maj(); }
   });
   bouton.addEventListener('click', async () => {
-    bouton.disabled = true; say(st, 'Envoi en cours…');
+    if (enCours || !pret()) return;
+    bloquer(true); say(st, 'Envoi en cours…');
     try {
       const r = await api({ action: 'annonce_ajouter_medias', medias: choix.map((f) => ({ role: 'media', type: typeDe(f), size: f.size })) }, token);
       for (const [i, up] of (r.uploads || []).entries()) {
         await envoyerFichierPhoto(up, choix[i]);
       }
       const v = await api({ action: 'annonce_medias_verifier' }, token);
-      if (!v.medias_ok) throw Object.assign(new Error('upload_incomplet'), { code: 'upload_incomplet' });
-      say(st, '✓ Merci, c’est bon !'); apres();
+      if (v.photos < Math.min(2, deja + choix.length)) throw Object.assign(new Error('upload_incomplet'), { code: 'upload_incomplet' });
+      say(st, v.photos < 2 ? '✓ Ta première photo est reçue. Tu peux maintenant ajouter la seconde.' : '✓ Tes photos sont enregistrées.');
+      await apres(v);
     } catch (e) {
+      const etat = await api({ action: 'annonce_medias_verifier' }, token).catch(() => null);
       say(st, raisonEchecPhotos(e), true); bouton.disabled = !pret();
       if (await prevenirLamiaPhotos(e, choix, token)) say(st, `${raisonEchecPhotos(e)} Lamia a été prévenue automatiquement, avec le modèle de ton téléphone.`, true);
-    }
+      if (etat && etat.photos > deja) await apres({ ...etat, erreur: etat.photos >= 2 ? '' : 'Une photo est reçue. Choisis à nouveau la photo manquante pour terminer l’envoi.' });
+    } finally { bloquer(false); bouton.disabled = !pret(); }
   });
+}
+
+export async function monterRemplacementPhoto(box, { token, photoId, apres = () => {}, annuler = () => {} }) {
+  box.dataset.envoi = 'non';
+  box.innerHTML = `<h3>Remplacer cette photo</h3><p>Choisis une nouvelle photo de toi, visage visible. Ta photo actuelle reste en place pendant l’envoi.</p><label class="annonce-depot">＋ Choisir la nouvelle photo<input type="file" accept="image/*" data-remplacement-fichier></label><ul class="annonce-apercu" data-remplacement-apercu></ul><button class="btn btn-ink" type="button" data-remplacement-envoyer disabled>Enregistrer la nouvelle photo</button><button class="link-button" type="button" data-remplacement-annuler>Annuler</button><p class="form-status" role="status" aria-live="polite" data-remplacement-statut></p>`;
+  const input = $('[data-remplacement-fichier]', box), bouton = $('[data-remplacement-envoyer]', box), retour = $('[data-remplacement-annuler]', box), st = $('[data-remplacement-statut]', box);
+  let photo = null, envoi = null;
+  const maj = () => { apercu($('[data-remplacement-apercu]', box), photo ? [photo] : [], () => { photo = null; envoi = null; maj(); }); bouton.disabled = !photo; };
+  input.addEventListener('change', async () => {
+    const fichier = input.files[0]; input.value = ''; if (!fichier) return;
+    box.dataset.envoi = 'oui'; box.querySelectorAll('button,input').forEach(el => { el.disabled = true; }); say(st, 'Préparation de ta photo…');
+    try { const [copie] = await copier([fichier], 1600), refus = problemePhoto(copie); if (refus) { say(st, refus, true); return; } photo = copie; envoi = null; say(st, 'Ta nouvelle photo est prête. Tu peux l’enregistrer.'); }
+    catch { say(st, 'Ce fichier ne peut pas être lu par ton téléphone. Choisis-en un autre, ou refais la photo.', true); }
+    finally { box.dataset.envoi = 'non'; box.querySelectorAll('button,input').forEach(el => { el.disabled = false; }); maj(); }
+  });
+  retour.addEventListener('click', () => { box.innerHTML = ''; annuler(); });
+  bouton.addEventListener('click', async () => {
+    if (!photo || box.dataset.envoi === 'oui') return;
+    box.dataset.envoi = 'oui'; box.querySelectorAll('button,input').forEach(el => { el.disabled = true; }); say(st, 'Envoi de la nouvelle photo…');
+    try {
+      if (!envoi) envoi = { ...await api({ action: 'annonce_remplacer_photo', photo_id: photoId, type: typeDe(photo), size: photo.size }, token), envoye: false };
+      if (!envoi.envoye) { await envoyerFichierPhoto(envoi.upload, photo); envoi.envoye = true; }
+      const resultat = await api({ action: 'annonce_remplacer_photo_finir', remplacement: envoi.remplacement }, token);
+      say(st, '✓ Ta photo a été remplacée.'); await apres(resultat);
+    } catch (e) {
+      if (e.code === 'photo_invalide') envoi = null;
+      say(st, raisonEchecPhotos(e), true); await prevenirLamiaPhotos(e, [photo], token);
+    } finally { box.dataset.envoi = 'non'; box.querySelectorAll('button,input').forEach(el => { el.disabled = false; }); bouton.disabled = !photo; }
+  });
+  input.focus();
 }
 
 // Parcours guidé du lien de fiche (confirmer → email → photos → mot de passe, Lamia 1er déc. 2026) :

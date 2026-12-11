@@ -559,6 +559,7 @@ async function monProfil(session) {
     const { profil: p } = await appelProfil({ action: 'annonce_mon_profil' }, session);
     if (p?.mon_genre) themeCelib(p.mon_genre);
     if (!p) { await sansProfil(box, session); return; }
+    const photosManquantes = p.photos_disponibles !== false && (Number.isFinite(p.photos) ? p.photos < 2 : p.medias_ok === false);
     box.innerHTML = `<div class="espace-avatar" data-mon-avatar hidden></div>${p.test ? '<p class="espace-test"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flask-conical"/></svg> <strong>Compte de test.</strong> Il sert uniquement à essayer l’application : il ne voit que les profils de test et ne contacte aucun vrai membre.</p><p class="espace-test-mode"><span>Voir l’espace :</span> <a class="btn btn-ink" href="/mon-espace/" aria-current="page">Célibataire</a> <a class="btn btn-line" href="/notre-couple/?test=1">En couple</a></p>' : ''}<article class="espace-achat"><div><p class="event-date">Profil n° ${esc(p.ref)}</p><h3>${esc(ETAT_PROFIL[p.status] || p.status)}${p.status === 'publiee' && p.piece_identite ? ' · avec pièce d’identité' : ''}</h3>
       ${p.live ? `<p><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Profil créé en live${p.live_retrouve ? '' : ' (ta fiche est en vérification)'}.</p>` : ''}
       ${p.nb_compatibles !== null && p.nb_compatibles !== undefined ? `<p>D’après notre algorithme, tu pourrais correspondre à ${esc(p.nb_compatibles)} personne(s).</p>` : ''}
@@ -573,7 +574,7 @@ async function monProfil(session) {
       <div class="espace-achat-droite">${!window.LFB_PLAY && p.matchs && p.matchs.formule !== 'prestige' ? (p.algerie ? '<a class="btn btn-line" href="/salon/">Plus de matchs au live</a> ' : `<a class="btn btn-ink espace-abo-btn" href="${p.matchs.formule === 'passion' ? '/abonnement/?formule=prestige">Passer à Prestige' : '/abonnement/">S’abonner'}</a> `) : ''}${p.fiche_live ? '<a class="btn btn-ink" href="#mes-fiches">Modifier mon profil</a>' : '<button class="btn btn-ink" type="button" data-profil-modifier>Modifier mon profil</button>'}</div></article>
       ${(p.matchs_lies || []).length ? `<ul class="espace-matchs-liste">${p.matchs_lies.map((m) => `<li>${m.url ? `<img class="espace-match-avatar" src="${esc(m.url)}" alt="Photo de ton match" loading="lazy" draggable="false">` : ''}<span><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Match avec le profil n° ${esc(m.ref)}</span><button class="btn btn-ink" type="button" data-voir-match="${esc(m.ref)}">Voir son profil complet</button> <button class="btn btn-line" type="button" data-profil-dematcher="${esc(m.ref)}">Mettre fin à ce match</button></li>`).join('')}</ul>` : ''}
       ${rendreAvisPhotos(p.photos_moderation)}
-      ${p.medias_ok === false ? `<section class="espace-photos" ${p.photos_moderation ? '' : 'id="photos"'}><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> ${p.photos_moderation ? 'Envoyer les photos de remplacement' : 'Il manque tes photos'}</h3><p>${p.photos_moderation ? 'Ajoute les photos manquantes. La photo conservée reste en place.' : 'Ajoute <strong>2 photos de toi, visage visible,</strong> pour swiper et répondre aux personnes intéressées.'} Elles restent privées.</p><div data-profil-medias></div></section>` : ''}
+      ${photosManquantes ? `<section class="espace-photos" ${p.photos_moderation ? '' : 'id="photos"'}><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> ${p.photos_moderation ? 'Envoyer les photos de remplacement' : p.medias_ok ? 'Compléter mes photos' : 'Il manque tes photos'}</h3><p>${p.photos === 1 ? 'Ta première photo est reçue. Ajoute la seconde.' : 'Ajoute une ou deux photos de toi, visage visible. Tu peux les envoyer une à une.'} Elles restent privées.</p><div data-profil-medias></div></section>` : ''}
       ${p.demander_affichage ? `<section class="espace-photos" id="affichage" data-affichage><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Veux-tu que ton annonce soit visible ?</h3><p>Ton annonce n° ${esc(p.ref)} est validée. Si tu es d’accord, elle apparaît sur le site de façon anonyme : sans prénom, photo, ville ni contact.</p><p><button class="btn btn-ink" type="button" data-affichage-oui>Oui, je veux qu’elle soit visible</button> <button class="link-button" type="button" data-affichage-non>Non</button></p></section>` : ''}
       ${(p.incomplet || []).length ? `<section class="espace-photos" id="completer"><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Complète ton profil pour envoyer des cœurs</h3><p>Il te manque : <strong>${esc(p.incomplet.join(', '))}</strong>. Tant que ton profil n’est pas complet, tu peux swiper mais pas envoyer de cœur ni dire oui : les autres ont besoin de te connaître un peu.</p><p>${p.fiche_live ? '<a class="btn btn-ink" href="#mes-fiches">Compléter mon profil</a>' : '<button class="btn btn-ink" type="button" data-profil-modifier>Compléter mon profil</button>'}</p></section>` : ''}
       ${p.matchs?.formule === 'prestige' && !p.en_pause ? `<div class="espace-pause espace-discret"><label class="cl-case"><input type="checkbox" data-profil-discret${p.discret ? ' checked' : ''}> <strong>Mode discret</strong> : mon profil n’est visible que par les personnes que je choisis</label><p class="aide">Personne d’autre ne te voit dans le swipe. Tu swipes et tu envoies tes cœurs comme d’habitude.</p></div>` : ''}
@@ -584,10 +585,25 @@ async function monProfil(session) {
         : `<div class="espace-pause" data-pause-zone><div class="avec-aide"><button class="btn btn-line" type="button" data-pause-ouvrir><svg class="ico" aria-hidden="true"><use href="/icones.svg#pause"/></svg> Faire une pause dans les rencontres</button>${aideQ('Ton profil devient invisible, sans rien effacer. Tu gardes Lamia en poche : le live, le coaching de couple, la boutique, et tu peux lui écrire.')}</div>
           <div class="espace-pause-choix" data-pause-choix hidden><p><strong>Qu’est-ce qui se passe pour toi ?</strong></p><p class="espace-sans-liens"><button class="btn btn-ink" type="button" data-annonce-pause="oui" data-raison="pause">J’ai besoin de souffler</button> <button class="btn btn-ink" type="button" data-annonce-pause="oui" data-raison="couple">J’ai trouvé quelqu’un</button> <button class="link-button" type="button" data-pause-annuler>Annuler</button></p></div></div>`}
       <section class="espace-photos espace-mes-photos" data-mes-photos hidden></section>
+      <div class="espace-photos" data-photo-remplacement hidden></div>
+      ${p.photos_disponibles === false ? '<p>Les photos ne se chargent pas pour le moment. Recharge la page pour les retrouver.</p>' : ''}
       <div class="espace-suivi" data-profil-suivi></div>
       <label class="annonce-case espace-photo"><input type="checkbox" data-profil-photo${p.photo_partage ? ' checked' : ''}> <span>Si un match me convient, <strong>ma photo</strong> peut être transmise à la personne avec qui elle me met en relation (et à elle seule).</span></label>
       <p class="form-status" data-profil-statut></p><div data-profil-edition hidden></div>`;
     ecouter(box,'click',async e=>{
+      const changer = e.target.closest('[data-photo-changer],[data-photo-remplacer]');
+      if (changer) {
+        const zone = box.querySelector('[data-photo-remplacement]'); if (!zone || zone.dataset.envoi === 'oui') return;
+        zone.hidden = false;
+        try {
+          const { monterRemplacementPhoto } = await import('/assets/annonces.js');
+          await monterRemplacementPhoto(zone, { token: session.access_token, photoId: changer.dataset.photoChanger || changer.dataset.photoRemplacer,
+            apres: async () => { await monProfil(session); const st = box.querySelector('[data-profil-statut]'); if (st) st.textContent = '✓ Ta photo a été remplacée.'; },
+            annuler: () => { zone.hidden = true; changer.focus(); } });
+          zone.scrollIntoView({ behavior:'smooth', block:'center' });
+        } catch { zone.textContent = 'Le choix de la nouvelle photo ne s’ouvre pas. Réessaie dans un instant.'; }
+        return;
+      }
       const b=e.target.closest('[data-multiples-choix]');if(!b)return;
       const choix=b.dataset.multiplesChoix;
       if(choix==='oui'&&!confirm('D’autres matchs pourront s’ouvrir, et ton match actuel le verra. Tu confirmes ?'))return;
@@ -616,15 +632,9 @@ async function monProfil(session) {
     if (p.photos_moderation) {
       stylePhotos();
       if (location.hash === '#photos') box.querySelector('#photos')?.scrollIntoView({block:'start'});
-      box.querySelectorAll('[data-photo-remplacer]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('Retirer cette photo signalée pour envoyer sa remplaçante ? Tes autres photos seront conservées.')) return;
-        b.disabled = true;
-        try { await appelProfil({ action: 'annonce_photo_retirer', photo_id: b.dataset.photoRemplacer }, session); await monProfil(session); }
-        catch { b.disabled = false; box.querySelector('[data-photo-remplacer-statut]').textContent = 'La photo n’a pas pu être retirée. Réessaie.'; }
-      }));
     }
     { const zm = box.querySelector('[data-profil-medias]');
-      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); await monterAjoutMedias(zm, { token: session.access_token, deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: () => monProfil(session) }); if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
+      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); await monterAjoutMedias(zm, { token: session.access_token, deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: async (v) => { await monProfil(session); const st = box.querySelector('[data-ajout-statut]') || box.querySelector('[data-profil-statut]'); if (st) st.textContent = v.erreur || (v.photos < 2 ? '✓ Ta première photo est reçue. Ajoute la seconde quand tu veux.' : '✓ Tes photos sont enregistrées.'); } }); if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
     box.querySelector('[data-affichage]')?.addEventListener('click', async (e) => {
       const oui = e.target.closest('[data-affichage-oui]'), non = e.target.closest('[data-affichage-non]');
       if (!oui && !non) return;
@@ -709,25 +719,10 @@ async function monProfil(session) {
         // Ma photo, directement en haut de mon profil (Lamia, 17 nov. 2026). Visible par moi seul·e.
         const av = box.querySelector('[data-mon-avatar]'); if (av && lisibles[0]) { av.innerHTML = `<img src="${esc(lisibles[0])}" alt="Ma photo" draggable="false"><span>Ma photo · visible par moi seul·e</span>`; av.hidden = false; }
         z.innerHTML = `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#camera"/></svg> Mes photos</h3>
-          <p class="espace-mes-photos-grille">${medias.length ? medias.map((m) => (illisible(m.url) ? `<span class="photo-illisible"><strong>Photo bien reçue</strong> mais ton téléphone ne sait pas l’afficher (format iPhone). <button class="link-button" type="button" data-photo-illisible="${esc(m.id)}">La remplacer</button></span>` : `<span class="photo-a-changer"><img src="${esc(m.url)}" alt="Ma photo" loading="lazy" data-photo-img="${esc(m.id)}"><button class="link-button" type="button" data-photo-changer="${esc(m.id)}">Changer cette photo</button></span>`)).join('') : photos.map((u) => `<img src="${esc(u)}" alt="Ma photo" loading="lazy">`).join('')}</p>
+          <p class="espace-mes-photos-grille">${medias.length ? medias.map((m) => (illisible(m.url) ? `<span class="photo-illisible"><strong>Photo bien reçue</strong> mais ton téléphone ne sait pas l’afficher (format iPhone). <button class="link-button" type="button" data-photo-changer="${esc(m.id)}">La remplacer</button></span>` : `<span class="photo-a-changer"><img src="${esc(m.url)}" alt="Ma photo" loading="lazy" data-photo-img="${esc(m.id)}"><button class="link-button" type="button" data-photo-changer="${esc(m.id)}">Remplacer cette photo</button></span>`)).join('') : photos.map((u) => `<img src="${esc(u)}" alt="Ma photo" loading="lazy">`).join('')}</p>
           <p class="aide"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Elles sont privées : personne ne les voit dans le swipe ni sur le site. Seule la modération les voit pour vérifier ton profil${partage ? ', et ton match si vous êtes en relation et que tu as accepté de la transmettre' : ''}.</p><p role="status" data-photo-illisible-statut></p>`;
         // Image qui ne s'affiche pas (lien de 10 minutes expiré, format, réseau) : une phrase claire au lieu d'une image cassée.
-        z.querySelectorAll('[data-photo-img]').forEach((img) => img.addEventListener('error', () => { const id = img.dataset.photoImg; img.outerHTML = `<span class="photo-illisible"><strong>Photo reçue</strong> mais elle ne s’affiche pas. Recharge la page ; sinon <button class="link-button" type="button" data-photo-illisible="${esc(id)}">remplace-la</button>.</span>`; }));
-        z.addEventListener('click', async (e) => {
-          const ch = e.target.closest('[data-photo-changer]');
-          if (ch && !ch.disabled) {
-            if (!confirm('Retirer cette photo pour en envoyer une autre ? Ton autre photo est conservée. Tu choisis la nouvelle juste après.')) return;
-            ch.disabled = true;
-            try { await appelProfil({ action: 'annonce_photo_changer', photo_id: ch.dataset.photoChanger }, session); location.hash = 'photos'; await monProfil(session); setTimeout(() => document.querySelector('[data-profil-medias]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400); }
-            catch { ch.disabled = false; z.querySelector('[data-photo-illisible-statut]').textContent = 'La photo n’a pas pu être retirée. Réessaie dans un instant.'; }
-            return;
-          }
-          const b = e.target.closest('[data-photo-illisible]'); if (!b || b.disabled) return;
-          if (!confirm('Retirer cette photo pour en envoyer une autre ? Ton autre photo est conservée.')) return;
-          b.disabled = true;
-          try { await appelProfil({ action: 'annonce_photo_illisible', photo_id: b.dataset.photoIllisible }, session); await monProfil(session); }
-          catch { b.disabled = false; z.querySelector('[data-photo-illisible-statut]').textContent = 'La photo n’a pas pu être retirée. Réessaie dans un instant.'; }
-        });
+        z.querySelectorAll('[data-photo-img]').forEach((img) => img.addEventListener('error', () => { img.outerHTML = '<span class="photo-illisible"><strong>Photo reçue</strong> mais elle ne s’affiche pas. Recharge la page ou remplace cette photo.</span>'; }));
         z.hidden = false;
       }).catch(() => {}); }
     box.querySelectorAll('[data-profil-dematcher]').forEach((bouton) => bouton.addEventListener('click', async (e) => {

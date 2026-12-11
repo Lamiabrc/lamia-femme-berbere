@@ -9,7 +9,7 @@ export async function basePhotos() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated;
     create table annonces(id uuid primary key,ref integer unique,user_id uuid,status text,test boolean default false,email text,prenom text,genre text,photos_refusees_at timestamptz,bloque_at text,pause_at text,visible_anonyme boolean default true,published_at timestamptz,identite_verifiee_at timestamptz,note_lamia text);
-    create table annonce_files(id uuid primary key default gen_random_uuid(),annonce_id uuid,kind text,storage_path text,position integer,mime text,size_bytes integer);`);
+    create table annonce_files(id uuid primary key default gen_random_uuid(),annonce_id uuid,kind text,storage_path text,position integer,mime text,size_bytes integer,created_at timestamptz not null default '2026-11-19T10:00:00Z');`);
   const migration = await readFile(new URL('../../supabase/migrations/20261120101829_moderation_photos_progressive.sql',import.meta.url),'utf8');
   await db.exec(migration);
   const id=randomUUID(), p1=randomUUID(),p2=randomUUID(),identite=randomUUID(),video=randomUUID(), autre=randomUUID();
@@ -23,7 +23,7 @@ export async function basePhotos() {
     const out=[];
     for(const [k,v] of q) {
       if(['select','limit','order','offset','or'].includes(k))continue;
-      if(!/^(id|ref|user_id|annonce_id|kind|status|photos_moderation->>revision|photos_moderation->>terminee_at|photos_moderation->>notification_at|photos_moderation)$/.test(k))throw new Error(`Filtre de recette inconnu : ${k}`);
+      if(!/^(id|ref|user_id|annonce_id|kind|status|storage_path|photos_moderation->>revision|photos_moderation->>terminee_at|photos_moderation->>notification_at|photos_moderation)$/.test(k))throw new Error(`Filtre de recette inconnu : ${k}`);
       const col=k.includes('->>') ? `photos_moderation->>'${k.split('->>')[1]}'` : `"${k}"`;
       if(v==='is.null')out.push(`${col} is null`);
       else if(v.startsWith('eq.')){params.push(v.slice(3));out.push(`${col}=$${params.length}`);}
@@ -46,7 +46,7 @@ export async function basePhotos() {
       if(panneStorage)return Response.json({error:'panne'}, {status:503});
       body.prefixes.forEach((p)=>objets.delete(p)); return Response.json([]);
     }
-    if(path==='/storage/v1/object/list/annonces')return Response.json([...objets].filter((p)=>p.startsWith(body.prefix)).map((p)=>({name:p.slice(body.prefix.length)})));
+    if(path==='/storage/v1/object/list/annonces')return Response.json([...objets].filter((p)=>p.startsWith(body.prefix)).map((p)=>({name:p.slice(body.prefix.length)})).filter((o)=>!body.search||o.name.includes(body.search)).sort((a,b)=>a.name.localeCompare(b.name)).slice(body.offset||0,(body.offset||0)+(body.limit||100)));
     if(path.startsWith('/storage/v1/object/upload/sign/annonces/'))return Response.json({url:'/faux-upload/'+path.split('/annonces/')[1]});
     const table=u.pathname.split('/').at(-1);
     if(!['annonces','annonce_files'].includes(table))return Response.json([]);
@@ -67,11 +67,11 @@ export async function basePhotos() {
     const keys=Object.keys(row),r=await db.query(`insert into ${table}(${keys.join(',')}) values(${keys.map((_,i)=>'$'+(i+1)).join(',')}) returning *`,Object.values(row));return r.rows[0];
   };
   const ctx=(user=ADMIN)=>({admin:user?.app_metadata?.role==='admin',user,read,call,now:()=>new Date(Date.UTC(2026,10,20,11,0,temps++)),prevenir:async(...n)=>notifications.push(n),insert,
-    patch:(table,filter,row)=>call(`/rest/v1/${table}?${filter}`,{method:'PATCH',body:JSON.stringify(row)}),env:{},email:async()=>true,alerter:async()=>{}});
+    patch:(table,filter,row)=>call(`/rest/v1/${table}?${filter}`,{method:'PATCH',body:JSON.stringify(row)}),env:{SUPABASE_SECRET_KEY:'recette-photos-cle-fictive-sans-acces-externe'},email:async()=>true,alerter:async()=>{}});
   const a=async()=> rest((await db.query('select * from annonces where id=$1',[id])).rows)[0];
   const envoyer=async(body,user=ADMIN)=>{const r=await modererPhotos(body,ctx(user));return {status:r.status,...await r.json()};};
   const action=async(n,b={},user=MEMBRE)=>{const r=await handleAnnonces(n,b,ctx(user));return {status:r.status,...await r.json()};};
   const commande=(extra={})=>({ref:42,requete_id:randomUUID(),operation:'avertir',revision:null,commentaire:'Merci de corriger cette photo.',photos:[{id:p1,commentaire:'Ton visage doit être visible.',supprimer:false}],...extra});
   return {db,id,p1,p2,identite,video,autre,objets,notifications,appels,read,call,ctx,a,envoyer,action,commande,
-    panneStorage:(v)=>{panneStorage=v;},panneMetadata:(v)=>{panneMetadata=v;},perdreAck:()=>{panneAck=true;}};
+    panneStorage:(v)=>{panneStorage=v;},panneMetadata:(v)=>{panneMetadata=v;},avancer:(secondes)=>{temps+=secondes;},perdreAck:()=>{panneAck=true;}};
 }
