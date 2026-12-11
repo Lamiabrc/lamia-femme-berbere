@@ -184,6 +184,7 @@ function layout({ title, description, path, room, body, scripts = [], noindex = 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+<meta name="google-adsense-account" content="ca-pub-5154974143473189">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
 <meta property="og:site_name" content="La Maison Lamia Femme Berbère">
 <meta property="og:title" content="${esc(socialTitle)}">
