@@ -841,8 +841,10 @@ page(
   </form>
 
   <div data-espace-in hidden>
-    <p class="app-retour" data-vue-sub><a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg> Mon espace</a></p>
-    <p class="espace-sortie" data-vue-home><button class="btn btn-line" type="button" data-espace-logout>Se déconnecter</button></p>
+    <div class="espace-session">
+      <p class="app-retour" data-vue-sub><a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg> Mon espace</a></p>
+      <p class="espace-sortie"><button class="btn btn-deconnexion" type="button" data-espace-logout><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Se déconnecter</button></p>
+    </div>
     <p class="lfb-azul" lang="ber" data-vue-home>ⴰⵣⵓⵍ</p>
     <div class="tayri-celib tayri-espace-tete" data-vue-home><header class="swipe-tete"><p class="tayri-hero"><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire"><a href="/rencontres/swipe/"><img data-tayri-img="decouvrir" src="/images/celib/onglet-decouvrir-femme.webp" width="96" height="96" alt=""><span>Découvrir</span></a><a href="#interets"><img data-tayri-img="matchs" src="/images/celib/onglet-matchs-femme.webp" width="96" height="96" alt=""><span>Mes matchs</span></a><a href="#discussion"><img data-tayri-img="discussions" src="/images/celib/onglet-discussions-femme.webp" width="96" height="96" alt=""><span>Discussions</span></a><a href="/salon/"><img data-tayri-img="lives" src="/images/celib/onglet-lives-femme.webp" width="96" height="96" alt=""><span>Lives</span></a><a href="#mon-profil"><img data-tayri-img="profil" src="/images/celib/onglet-profil-femme.webp" width="96" height="96" alt=""><span>Mon profil</span></a></nav></header></div>
     <h1 data-vue-home>Bonjour <span data-espace-nom></span></h1>

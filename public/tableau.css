@@ -11,7 +11,7 @@
 .tdb-marque { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--serif); font-size: 20px; }
 .tdb-marque img { border-radius: 50%; background: #fff; }
 .tdb-marque em { color: var(--qvt-champagne); font-size: 16px; }
-.tdb-moi { font-size: 13px; }
+.tdb-moi { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; font-size: 13px; }
 .tdb-moi .link-button { color: var(--qvt-champagne); }
 .tdb-main { max-width: 1240px; margin: 0 auto; padding: 24px var(--gouttiere) 80px; }
 .tdb-titre { font-size: clamp(30px, 4vw, 44px); margin: 8px 0 18px; }
@@ -214,7 +214,7 @@
   .tdb-top { position: fixed; inset: 0 auto 0 0; width: 232px; box-sizing: border-box; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 14px; padding: 18px 12px; background: #2F2B3D; overflow-y: auto; }
   .tdb-marque { padding: 0 6px; }
   .tdb-marque span { display: grid; line-height: 1.2; }
-  .tdb-moi { display: grid; gap: 4px; margin-top: auto; padding: 0 6px; overflow-wrap: anywhere; }
+  .tdb-moi { display: grid; gap: 8px; margin: 0; padding: 0 6px; overflow-wrap: anywhere; }
   .tdb-main { max-width: 1680px; padding: 24px 32px 60px; }
   .tdb-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -282,16 +282,16 @@
 
 /* Sur téléphone : le contenu d'abord. Le haut défile avec la page, le menu passe en barre en bas de l'écran. */
 @media (max-width: 760px) {
-  .tdb-top { position: static; flex-wrap: nowrap; justify-content: space-between; padding: 6px 12px; }
+  .tdb-top { position: static; flex-wrap: wrap; justify-content: space-between; padding: 6px 12px; }
   .tdb-marque { font-size: 17px; }
   .tdb-marque img { width: 30px; height: 30px; }
-  .tdb-moi { margin-left: 0; white-space: nowrap; }
+  .tdb-moi { margin-inline-start: auto; white-space: nowrap; }
   .tdb-moi [data-moi-email] { display: none; }
   .tdb-main { padding: 14px 12px 96px; }
-  /* Rencontres : la page intégrée prend tout l'écran, pour ne pas avoir deux défilements l'un dans l'autre. */
-  body[data-onglet="rencontres"] .tdb-top > .tdb-marque, body[data-onglet="rencontres"] .tdb-top > .tdb-moi, body[data-onglet="rencontres"] [data-panel="rencontres"] > :not(iframe) { display: none; }
-  body[data-onglet="rencontres"] .tdb-top { padding: 0; }
-  .tdb-rencontres { position: fixed; left: 0; right: 0; top: 0; width: 100%; min-height: 0; height: calc(100% - 60px - env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; }
+  /* Rencontres : conserver l'accès à la session au-dessus de la page intégrée. */
+  body[data-onglet="rencontres"] .tdb-top > .tdb-marque, body[data-onglet="rencontres"] [data-panel="rencontres"] > :not(iframe) { display: none; }
+  body[data-onglet="rencontres"] .tdb-top { position: fixed; inset: 0 0 auto; box-sizing: border-box; height: 56px; padding: 6px 12px; }
+  .tdb-rencontres { position: fixed; left: 0; right: 0; top: 56px; width: 100%; min-height: 0; height: calc(100% - 116px - env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; }
 }
 
 /* Style QVT Box : menu encre, actif champagne, icônes fines */
