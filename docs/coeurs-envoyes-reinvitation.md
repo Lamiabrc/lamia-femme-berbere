@@ -34,4 +34,4 @@ Avant activation, appliquer et vérifier la migration `20261211153543_achats_uni
 
 Les tests couvrent les droits du propriétaire, les réponses concurrentes, les doublons, les blocages, les relances incluses, le décompte et la restitution des crédits, ainsi que l'absence de crédit sur un paiement non confirmé. La recette `tests/serve-coeurs-envoyes.mjs` utilise exclusivement des profils et paiements fictifs.
 
-Validation du 11 décembre 2026 : 646 tests passent. Construction de 151 pages. Recette locale sur profils fictifs : annulation et conservation de l’historique, onglets envoyés/reçus, présentation à 390 pixels, achat fictif à 2 €, brouillon conservé puis confirmation manuelle de l’envoi. Aucun paiement réel effectué.
+Validation du 11 décembre 2026 : 654 tests passent, y compris les corrections de photos publiées en parallèle. Construction de 151 pages. Recette locale sur profils fictifs : annulation et conservation de l’historique, onglets envoyés/reçus, présentation à 390 pixels, achat fictif à 2 €, brouillon conservé puis confirmation manuelle de l’envoi. Aucun paiement réel effectué.

@@ -75,6 +75,8 @@ test('réinvitation : offre de 3 €, un seul crédit ; le mot est facultatif et
     assert.equal((await m.payer({ message, prix: 1, quantite: 5 })).status, 200);
     const p = m.appels.at(-1);
     assert.equal(p.mode, 'payment');
+    assert.equal(p.ui_mode, 'hosted');
+    assert.match(p.integration_identifier, /^tayri_reinvitation_[a-z]{8}$/);
     assert.equal(p.line_items[0].quantity, 1);
     assert.equal(p.line_items[0].price_data.unit_amount, 300);
     assert.equal(p.metadata.quantite, '1');
@@ -239,6 +241,8 @@ test('un cœur animé vaut 2 € avec ou sans mot ; retour au profil choisi et u
     assert.equal(p.line_items[0].price_data.unit_amount, 200);
     assert.equal(p.line_items[0].quantity, 1);
     assert.equal(p.metadata.type, 'coeur_anime');
+    assert.equal(p.ui_mode, 'hosted');
+    assert.match(p.integration_identifier, /^tayri_coeur_anime_[a-z]{8}$/);
     assert.equal(p.metadata.quantite, '1');
     assert.equal(p.metadata.message, undefined);
     assert.equal(p.success_url, 'https://tayri.app/rencontres/swipe/?coeuranime=1&paiement=ok&session_id={CHECKOUT_SESSION_ID}&profil=31');
