@@ -256,3 +256,18 @@ test('répondre à un cœur reçu depuis le swipe ne fait pas payer une deuxièm
   const m=monde({solde:0});m.ctx.env.COEUR_ANIME_PAYANT_ACTIVE='true';m.db.annonce_interets=[{id:iid,demandeur_id:m.db.annonces[1].id,cible_ref:21,statut:'a_traiter',reponse:null,reciproque:false,created_at:date}];
   const r=await m.action('annonce_swipe',{ref:31,choix:'oui'});assert.equal(r.status,200,JSON.stringify(r));assert.equal(m.etat().debits,0);
 });
+
+
+test('un cœur animé sans mot arrive dans le swipe avec la même priorité qu’un cœur avec mot', async () => {
+  for (const message of [null, 'Bonjour !']) {
+    const visible = { test: true, visible_anonyme: true, anonyme_ok: true, en_match: false };
+    const m = monde({ membre: visible, cible: visible });
+    m.db.annonce_interets.length = 0;
+    m.db.annonce_interets.push({ id: iid, demandeur_id: m.db.annonces[1].id, cible_ref: 21, statut: 'a_traiter', reponse: null, reciproque: false, message, message_at: date });
+    const r = await m.action('annonce_swipe_liste');
+    assert.equal(r.status, 200);
+    assert.equal(r.profils[0]?.ref, 31);
+    assert.equal(r.profils[0]?.ta_choisi, true);
+    assert.equal(r.profils[0]?.coeur_message, message);
+  }
+});
