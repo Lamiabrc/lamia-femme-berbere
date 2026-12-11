@@ -10,7 +10,7 @@ test('HEIC : converti en JPEG à l’envoi quand le navigateur sait le lire (iPh
 });
 test('Mes photos : une photo HEIC est expliquée et remplaçable, une image cassée aussi', () => {
   const s = lire('../src/espace.js');
-  assert.match(s, /ton téléphone ne sait pas l’afficher/); assert.match(s, /data-photo-illisible/); assert.match(s, /addEventListener\('error'/);
+  assert.match(s, /ton téléphone ne sait pas l’afficher/); assert.match(s, /data-photo-changer/); assert.match(s, /addEventListener\('error'/);
 });
 test('retrait d’une photo illisible : seulement les siennes, seulement HEIC/HEIF', () => {
   const s = lire('../lib/annonces.mjs');

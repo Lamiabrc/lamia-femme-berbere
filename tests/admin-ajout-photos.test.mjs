@@ -45,12 +45,16 @@ test('ajoute les 2 photos reçues à un profil sans photo, puis le profil les co
   assert.equal(v.photos, 2);
 });
 
-test('une seule photo ne suffit pas quand le profil n’en a aucune : il en faut deux au total', async (t) => {
+test('Lamia peut ajouter une seule photo et compléter la seconde plus tard', async (t) => {
   const b = await recette(t);
   const r = await admin(b, 'annonce_admin_ajouter_medias', { ref: 42, medias: [jpeg] });
-  assert.equal(r.status, 400);
-  assert.equal(r.error, 'medias_requis');
-  assert.equal((await photos(b)).length, 0);
+  assert.equal(r.status, 200);
+  assert.equal(r.uploads.length, 1);
+  b.objets.add(r.uploads[0].path);
+  const v = await admin(b, 'annonce_admin_medias_verifier', { ref: 42 });
+  assert.equal(v.medias_ok, false);
+  assert.equal(v.photos, 1);
+  assert.equal((await photos(b)).length, 1);
 });
 
 test('la photo manquante complète un profil qui en a déjà une', async (t) => {
