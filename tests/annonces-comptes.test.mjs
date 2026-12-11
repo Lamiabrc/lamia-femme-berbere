@@ -10,6 +10,11 @@ function monde({ compte = true, tiktok = {} } = {}) {
   db.annonces.push = function (...rows) { for (const r of rows) { if (r.status === 'publiee' && !r.complet_teste) { r.profil ??= 'Je suis sérieuse.'; r.recherche ??= 'Un homme sérieux.'; r.age_min ??= 18; r.age_max ??= 99; r.matching = { religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire', ...(r.matching || {}) }; } } return Array.prototype.push.apply(this, rows); };
   const json = async (x) => ({ ok: true, json: async () => x });
   const call = async (u, o = {}) => {
+    if (u.startsWith('/rest/v1/annonce_interets?') && o.method === 'PATCH') {
+      const q = new URL(u,'https://fictif.invalid').searchParams;
+      const rows = db.annonce_interets.filter(row=>[...q].every(([k,v])=>k==='select'||(v.startsWith('eq.')?String(row[k])===v.slice(3):v==='is.null'?row[k]==null:true)));
+      for(const row of rows)Object.assign(row,JSON.parse(o.body));return json(rows);
+    }
     if (u.startsWith('/rest/v1/annonce_interets?on_conflict=') && o.method === 'POST') {
       const row=JSON.parse(o.body);if(db.annonce_interets.some((i)=>i.demandeur_id===row.demandeur_id&&i.cible_ref===row.cible_ref))return json([]);
       return json([await insert('annonce_interets',row)]);
@@ -24,6 +29,7 @@ function monde({ compte = true, tiktok = {} } = {}) {
     const h = u.match(/outil_tiktok\?h=in\.\(([0-9a-f,]+)\)/); if (h) { const f = h[1].split(',').find((x) => tiktok[x]); return f ? [{ outil_id: tiktok[f] }] : []; }
     if (u.includes('lien_h=eq.')) { const x = u.match(/lien_h=eq\.([0-9a-f]+)/)[1]; return db.annonces.filter((a) => a.lien_h === x && ['a_verifier', 'publiee'].includes(a.status)); }
     if (u.includes('/annonce_interets?id=eq.')) { const id = u.match(/id=eq\.([^&]+)/)[1]; const i = db.annonce_interets.find((x) => x.id === id); return i ? [{ cible_ref: i.cible_ref, annonces: db.annonces.find((a) => a.id === i.demandeur_id) }] : []; }
+    if (u.startsWith('/rest/v1/annonces?user_id=eq.')) { const id=u.match(/user_id=eq\.([^&]+)/)[1];return db.annonces.filter(a=>a.user_id===id); }
     if (u.startsWith('/rest/v1/annonces?id=eq.')) { const id = u.match(/id=eq\.([^&]+)/)[1]; return db.annonces.filter((x) => x.id === id); }
     if (u.startsWith('/rest/v1/profils_outil?user_id=eq.')) { const id = u.match(/user_id=eq\.([^&]+)/)[1]; return (db.profils_outil || []).filter((x) => x.user_id === id && !x.retire_at); }
     if (u.startsWith('/rest/v1/annonces?ref=eq.')) { const r = Number(u.match(/ref=eq\.(\d+)/)[1]); return db.annonces.filter((a) => a.ref === r); }
@@ -108,20 +114,17 @@ test('la personne corrige elle-même sa date de naissance, jamais en dessous de 
   assert.equal((await modifier('pas une date'))[1].error, 'invalid_birth_date');
   assert.equal(db.annonces[0].birth_date, '1990-05-12');
 });
-test('seconde chance : Passion renvoie une demande refusée, 2 fois au plus ; pas en Découverte', async () => {
-  const { ctx, db } = monde();
-  db.annonces.push({ id: 'a1', ref: 21, user_id: 'u1', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme' });
-  db.annonce_interets = db.annonce_interets || [];
-  db.annonce_interets.push({ id: 'i1', demandeur_id: 'a1', cible_ref: 31, statut: 'pas_compatible', reponse: 'non', relances: 0, via: 'swipe' });
-  const nina = { id: 'u1', email: 'nina@example.com' };
-  const relancer = async (formule) => { const r = await handleAnnonces('annonce_relancer', { ref: 31 }, ctx(nina, formule)); return [r.status, await r.json()]; };
-  assert.equal((await relancer('decouverte'))[1].error, 'formule_requise');
-  const refuser = () => Object.assign(db.annonce_interets[0], { statut: 'pas_compatible', reponse: 'non' });
-  { const [st, r] = await relancer('passion'); assert.equal(st, 200, JSON.stringify(r)); }
-  assert.equal(db.annonce_interets[0].statut, 'a_traiter'); assert.equal(db.annonce_interets[0].reponse, null); assert.equal(db.annonce_interets[0].relances, 1);
-  assert.equal((await relancer('passion'))[1].error, 'not_found'); // déjà repartie : rien à renvoyer
-  refuser(); assert.equal((await relancer('passion'))[0], 200);
-  refuser(); assert.equal((await relancer('passion'))[1].error, 'relances_epuisees');
+test('seconde chance : Passion conserve deux relances incluses, puis un crédit dédié est nécessaire',async()=>{
+  const {ctx,db}=monde();
+  db.annonces.push({id:'a1',ref:21,user_id:'u1',email:'nina@example.com',status:'publiee',prenom:'Nina',genre:'femme',birth_date:'1995-01-01',pays:'France'});
+  db.annonces.push({id:'a2',ref:31,user_id:'u2',email:'karim@example.com',status:'publiee',prenom:'Karim',genre:'homme',birth_date:'1990-01-01',pays:'France'});
+  db.annonce_interets.push({id:'i1',demandeur_id:'a1',cible_ref:31,statut:'pas_compatible',reponse:'non',reciproque:false,relances:0});
+  const nina={id:'u1',email:'nina@example.com'};
+  const relancer=async(f)=>{const r=await handleAnnonces('annonce_relancer',{ref:31,message:'Bonjour.'},{...ctx(nina,f),consommerCredit:async()=>null,abonnementDe:async()=>({unites:{reinvitation:0}})});return [r.status,await r.json()];};
+  assert.equal((await relancer('decouverte'))[1].error,'reinvitation_requise');
+  for(let n=0;n<2;n++){Object.assign(db.annonce_interets[0],{statut:'pas_compatible',reponse:'non'});const [st,r]=await relancer('passion');assert.equal(st,200,JSON.stringify(r));assert.equal(r.inclus,true);}
+  Object.assign(db.annonce_interets[0],{statut:'pas_compatible',reponse:'non'});
+  assert.equal((await relancer('passion'))[1].error,'reinvitation_requise');
 });
 test('barrière des critères : pas de cœur vers quelqu’un qui cherche un autre âge (à 7 ans près) ou une autre zone', async () => {
   const { accepteParSesCriteres } = await import('../content/matching-options.mjs');
@@ -386,16 +389,16 @@ test('pause : sans annonce ni fiche, rien à mettre en pause', async () => {
   const r = await handleAnnonces('annonce_pause', { pause: true }, ctx(NINA));
   assert.equal(r.status, 404);
 });
-test('cœur avec message : sans crédit, rien ne part (402) ; message vide refusé', async () => {
-  const { ctx, db } = monde();
-  db.annonces.push({ id: 'a1', ref: 21, user_id: 'u1', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false, matchs_bonus: 0 });
-  const nina = { id: 'u1', email: 'nina@example.com' };
-  let r = await handleAnnonces('annonce_swipe', { ref: 31, choix: 'oui', message: ' ' }, ctx(nina, 'decouverte'));
-  assert.equal(r.status, 400);
-  r = await handleAnnonces('annonce_swipe', { ref: 31, choix: 'oui', message: 'Ta fiche m’a touchée' }, ctx(nina, 'decouverte'));
-  assert.equal(r.status, 402);
-  assert.equal((await r.json()).error, 'coeur_requis');
+test('un mot facultatif gratuit, même court ou vide, ne déclenche pas de débit sans cœur animé',async()=>{
+  for(const mot of ['', 'a']){
+    const {ctx,db}=monde();
+    db.annonces.push({id:'a1',ref:21,user_id:'u1',email:'nina@example.com',status:'publiee',genre:'femme',birth_date:'1995-01-01',pays:'France'});
+    db.annonces.push({id:'a2',ref:31,user_id:'u2',email:'karim@example.com',status:'publiee',genre:'homme',birth_date:'1990-01-01',pays:'France'});
+    const r=await handleAnnonces('annonce_swipe',{ref:31,choix:'oui',message:mot},{...ctx({id:'u1',email:'nina@example.com'}),consommerCredit:async()=>{throw new Error('débit non attendu');},abonnementDe:async()=>({unites:{coeur_message:0}})});
+    assert.equal(r.status,200,JSON.stringify(await r.json()));assert.equal(db.annonce_interets[0].message,mot||null);
+  }
 });
+
 test('l’âge suffit à l’inscription : pas de date de naissance exigée, jamais en dessous de 18 ans', async () => {
   const { ctx, db } = monde();
   const { birth_date, ...sansDate } = complet;
@@ -485,5 +488,5 @@ test('Prestige : chaque mois, 10 cœurs avec message et le mois entier de mise e
   db3.annonces.push({ id: 'p3', ref: 43, user_id: 'u-dec', email: 'dec@example.com', status: 'publiee', prenom: 'Nora', genre: 'femme', en_match: false, pays: 'France', matching: {} });
   db3.achats_unite ||= [];
   await handleAnnonces('annonce_swipe_liste', {}, ctx3({ id: 'u-dec', email: 'dec@example.com' }, 'decouverte'));
-  assert.deepEqual((db3.achats_unite || []).map((x) => [x.type, x.quantite]), [['coeur_message', 1]]);
+  assert.deepEqual((db3.achats_unite || []).map((x) => [x.type, x.quantite]), []);
 });

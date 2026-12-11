@@ -7,11 +7,12 @@ import { O, lib, secteurLisible, foiEtVie, badgesProfil, origineLisible, metierE
 import { SINCERITE_HTML, brancherSincerite } from './sincerite.js';
 import { SIGNALEMENT_HTML, lireSignalement } from './signaler.js';
 import { createClient } from '/vendor/supabase.mjs';
+import { rendreCoeurAnime } from './coeurs-envoyes.mjs';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
 const zone = document.querySelector('[data-swipe]');
 const compteur = document.querySelector('[data-swipe-compteur]');
-let infosAbo = {}, creditsCoeur = 0;
+let infosAbo = {}, creditsCoeur = 0, coeursPayants = false, achatCoeurActif = false, utilisateurCourant = null;
 // L'espace célibataire d'après les maquettes de Lamia (17 nov. 2026) : bleu nuit pour un homme, rose pour une femme (le titulaire du compte).
 function theme(genre, garder = true) {
   if (!['homme', 'femme'].includes(genre)) return;
@@ -49,7 +50,7 @@ function carte(a) {
   const lieu = a.ville || (a.pays && lib(a.pays)) || '';
   return `<article class="swipe-carte ${a.genre === 'homme' ? 'est-homme' : a.genre === 'femme' ? 'est-femme' : ''}" data-ref="${a.ref}">
     <span class="swipe-tampon is-oui" aria-hidden="true">Intéressé·e</span><span class="swipe-tampon is-non" aria-hidden="true">Pas pour moi</span>
-    ${a.coeur_message ? `<p class="swipe-coeur-mot"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="18" height="18"> « ${esc(a.coeur_message)} »</p>` : ''}
+    ${a.ta_choisi || a.coeur_message ? `<div class="swipe-coeur-mot">${rendreCoeurAnime(a.coeur_message || "")}</div>` : ''}
     ${a.ta_choisi ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Ce profil t’a choisi·e</span>' : ''}
     ${a.revu ? `<p class="swipe-seconde" role="group" aria-label="Tu l’avais passé : seconde chance pour le profil n° ${esc(a.ref)} ?"><span aria-hidden="true">Seconde chance ?</span><button type="button" data-seconde="oui"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> Oui</button><button type="button" data-seconde="non">Non</button></p>` : a.hors_criteres ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Un peu hors de tes critères</span>' : ''}
     <div class="swipe-resume">
@@ -81,7 +82,7 @@ function carte(a) {
       <section class="fiche-avancer" aria-label="Avancer avec le profil n° ${esc(a.ref)}">
         <h3>Ce profil te plaît ? Choisis comment avancer</h3>
         <div class="fiche-avancer-option">
-          <p class="fiche-avancer-titre"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <b>Un cœur</b> <span>gratuit</span></p>
+          <p class="fiche-avancer-titre"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <b>Un cœur animé</b> <span>${coeursPayants ? "2 € · mot inclus" : "dans ta formule"}</span></p>
           <p>Si le n° ${esc(a.ref)} te choisit aussi, c’est un match : vous êtes mis en relation.</p>
           <p class="po-actions"><button type="button" class="po-btn" data-choix-coeur>Envoyer mon cœur</button></p>
         </div>
@@ -193,7 +194,7 @@ function infos() {
   if (cm) { cm.hidden = !matchs.limite; if (matchs.limite) { const pct = Math.min(100, Math.round((matchs.actifs / matchs.limite) * 100)); cm.innerHTML = `<span class="tayri-matchs-coeurs" aria-hidden="true">${'♥'.repeat(Math.min(matchs.actifs, 10)) || '♡'}</span><div><p>Mes matchs en cours : <strong>${matchs.actifs} sur ${matchs.limite}</strong></p><div class="tayri-jauge" role="progressbar" aria-label="Matchs en cours" aria-valuemin="0" aria-valuemax="${matchs.limite}" aria-valuenow="${matchs.actifs}"><i style="width:${pct}%"></i></div>${matchs.actifs >= matchs.limite ? '<p class="tayri-matchs-plein">Au complet : termine un match dans ton espace pour en commencer un autre.</p>' : ''}</div>`; } }
   // Les mots doux du mois s'affichent sous leur bouton (la carte « Offrir un cœur avec message » faisait doublon, retirée le 2 déc. 2026).
   const nomMot = document.querySelector('[data-swipe-mot-nom]');
-  if (nomMot) nomMot.textContent = creditsCoeur > 1 ? `${creditsCoeur} mots doux` : creditsCoeur === 1 ? '1 mot doux' : 'Mot doux';
+  if (nomMot) nomMot.textContent = creditsCoeur > 0 ? `Cœur animé (${creditsCoeur})` : achatCoeurActif ? 'Cœur animé · 2 €' : 'Cœur animé';
   // Abonné·e sans match : les photos ne s'affichent pas pendant le swipe (profils anonymes), mais une fois le match fait (8 déc. 2026).
   if (['passion', 'prestige'].includes(matchs.formule) && !matchs.actifs) lignes.push('<p class="swipe-info"><svg class="ico" aria-hidden="true"><use href="/icones.svg#image"/></svg> Ici les profils restent anonymes, pour tout le monde. <strong>Ta formule te montre la photo de tes matchs</strong> : swipe à droite ou envoie un cœur ; dès que vous matchez et qu’il ou elle accepte, sa photo s’affiche dans votre discussion.</p>');
   if (quota.limite) lignes.push(`<p class="swipe-info">Il te reste <strong>${quota.restants}</strong> profil${quota.restants > 1 ? 's' : ''} à swiper aujourd’hui (${quota.limite} par jour avec ta formule). <a href="/abonnement/">Plus de profils</a></p>`);
@@ -378,136 +379,171 @@ function centreVisible(...els) {
   }
   return null;
 }
-async function choisir(choix, message, origine = null) {
-  if (occupe || !profils.length) return;
+async function choisir(choix, mot, origine = null, coeurConfirme = false) {
+  if (occupe || !profils.length) return false;
+  const profil = profils[0], ref = profil.ref;
+  if (choix === 'oui' && !sincerite) { demanderSincerite(); return false; }
+  if (choix === 'oui' && matchs.limite && matchs.actifs >= matchs.limite) { limiteAtteinte(); return false; }
+  if (choix === 'oui' && coeursPayants && !coeurConfirme) { ouvrirCoeur(ref); return false; }
   occupe = true;
-  const el = zone.querySelector(`.swipe-carte[data-ref="${profils[0].ref}"]`);
-  const ref = profils[0].ref;
+  const el = zone.querySelector(`.swipe-carte[data-ref="${ref}"]`);
   const depart = choix !== 'oui' ? null : Array.isArray(origine) ? origine : centreVisible(origine, document.querySelector('[data-swipe-oui]'), el);
-  // Le tampon « Intéressé·e » ou « Pas pour moi » se voit aussi quand on touche un bouton, pas seulement en glissant.
-  if (el) { el.classList.add(choix === 'oui' ? 'vers-oui' : 'vers-non'); el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = `translateX(${choix === 'oui' ? 130 : -130}%) rotate(${choix === 'oui' ? 18 : -18}deg)`; el.style.opacity = '0'; }
-  const profil = profils[0];
-  if (choix === 'oui' && !sincerite) { if (el) { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('vers-oui', 'vers-non'); el.classList.add('is-refus'); setTimeout(() => el.classList.remove('is-refus'), 500); } occupe = false; return demanderSincerite(); }
-  if (choix === 'oui' && matchs.limite && matchs.actifs >= matchs.limite) { if (el) { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('vers-oui', 'vers-non'); el.classList.add('is-refus'); setTimeout(() => el.classList.remove('is-refus'), 500); } occupe = false; return limiteAtteinte(); }
-  let palier = '';
-  if (choix === 'oui') {
-    if (depart) eclat(depart[0], depart[1]);
-    vibrer(18);
-    coeurs += 1; palier = PALIERS[coeurs] || '';
-    window.lfbEvent?.('swipe_interesse');
-  } else vibrer(8);
-  noterSwipe({ profil, choix });
-  envoi = api({ action: 'annonce_swipe', ref, choix, ...(message ? { message } : {}) }, token).then((r) => {
-    if (message) { creditsCoeur = Math.max(0, creditsCoeur - 1); try { localStorage.removeItem(`lfb-coeur-${ref}`); } catch { /* */ } }
-    if (r?.matchs) { matchs = { ...matchs, ...r.matchs }; infos(); }
+  try {
+    envoi = api({ action: 'annonce_swipe', ref, choix, ...(typeof mot === 'string' ? { message: mot } : {}), ...(coeurConfirme ? { coeur_anime: true } : {}) }, token);
+    const r = await envoi;
+    // Un refus serveur ne retire ni le profil de la pile, ni un crédit affiché.
+    if (Number.isFinite(r?.coeurs_message)) creditsCoeur = Math.max(0, r.coeurs_message);
+    else if (r?.coeur_consomme) creditsCoeur = Math.max(0, creditsCoeur - 1);
+    if (r?.matchs) matchs = { ...matchs, ...r.matchs };
+    let palier = '';
+    if (choix === 'oui') {
+      if (depart) eclat(depart[0], depart[1]);
+      vibrer(18); coeurs += r?.deja ? 0 : 1; palier = PALIERS[coeurs] || '';
+      window.lfbEvent?.('swipe_interesse');
+      try { sessionStorage.removeItem(cleBrouillonCoeur()); } catch { /* stockage indisponible */ }
+    } else vibrer(8);
+    noterSwipe({ profil, choix });
+    if (el) { el.classList.add(choix === 'oui' ? 'vers-oui' : 'vers-non'); el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = `translateX(${choix === 'oui' ? 130 : -130}%) rotate(${choix === 'oui' ? 18 : -18}deg)`; el.style.opacity = '0'; }
+    await new Promise((ok) => setTimeout(ok, 300));
+    profils = profils.filter((p) => p.ref !== ref); tous = tous.filter((p) => p.ref !== ref);
+    infos(); afficher();
     if (r?.match) { historique = historique.filter((d) => d.profil.ref !== ref); garderDernier(); majAnnuler(); celebrerMatch(r.ref); }
-    // Confirmation une fois le cœur bien enregistré (Lamia, 2 déc. 2026) : on voit qu'il est parti, et vers qui.
-    else if (choix === 'oui') toast(message ? `Ton cœur et ton mot doux sont partis vers le n° ${ref}` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}`);
-  }).catch((err) => { if (err.code === 'profil_non_verifie') return toast('Cette rencontre attend la validation de Lamia. Retrouve le suivi dans Mon espace.'); if (err.code === 'profil_incomplet') return fenetre(`<h2>Complète ton profil</h2><p>Pour envoyer un cœur, les autres ont besoin de te connaître un peu. Il te manque : <strong>${esc((err.data?.manques || []).join(', '))}</strong>.</p><p class="po-actions"><a class="po-btn" href="/mon-espace/#completer">Compléter mon profil</a></p>`); if (err.code === 'sincerite_requise') { sincerite = false; return demanderSincerite(); } if (err.code === 'hors_de_ses_criteres') return toast('Ce profil cherche quelqu’un d’un autre âge ou d’une autre zone : ton cœur n’est pas parti.'); if (err.code === 'coeur_requis') { creditsCoeur = 0; return toast('Ton cœur avec message n’est pas parti : il te faut un crédit. Ton choix n’a pas été enregistré.'); } if (err.code === 'quota_matchs') return quotaAtteint(err); if (err.code === 'limite_matchs') { matchs = { ...matchs, actifs: err.actifs ?? matchs.limite }; infos(); limiteAtteinte(); } });
-  await new Promise((r) => setTimeout(r, 300));
-  profils.shift();
-  tous = tous.filter((p) => p.ref !== ref);
-  occupe = false;
-  afficher();
+    else if (choix === 'oui') toast(r?.deja ? `Ton cœur vers le n° ${ref} est déjà enregistré.` : mot ? `Ton cœur animé et ton mot sont envoyés au n° ${ref}.` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}`);
+    return true;
+  } catch (err) {
+    if (err.code === 'profil_non_verifie') toast('Cette rencontre attend la validation de Lamia. Retrouve le suivi dans Mon espace.');
+    else if (err.code === 'profil_incomplet') fenetre(`<h2>Complète ton profil</h2><p>Il te manque : <strong>${esc((err.data?.manques || []).join(', '))}</strong>.</p><p><a class="po-btn" href="/mon-espace/#completer">Compléter mon profil</a></p>`);
+    else if (err.code === 'sincerite_requise') { sincerite = false; demanderSincerite(); }
+    else if (err.code === 'hors_de_ses_criteres') toast('Ton cœur n’est pas parti : ce profil recherche un autre âge ou une autre zone.');
+    else if (err.code === 'reinvitation_requise') fenetre('<h2>Cette personne a déjà répondu non</h2><p>Ton nouveau cœur n’a pas été envoyé. Retrouve les possibilités de réinvitation dans Mes cœurs.</p><p><a class="po-btn" href="/mon-espace/#coeurs-envoyes">Voir mes cœurs envoyés</a></p>');
+    else if (err.code === 'coeur_requis') { creditsCoeur = 0; infos(); toast('Aucun cœur disponible. Ton envoi n’a pas été enregistré.'); }
+    else if (err.code === 'quota_matchs') quotaAtteint(err);
+    else if (err.code === 'limite_matchs') { matchs = { ...matchs, actifs: err.actifs ?? matchs.limite }; infos(); limiteAtteinte(); }
+    else toast('Ton choix n’a pas pu être confirmé. Le profil reste ici : réessaie.');
+    return false;
+  } finally { occupe = false; }
 }
 
-// Glisser au doigt ou à la souris.
+// Glisser au doigt ou à la souris. La carte revient en place avant une confirmation ou un achat.
 function glisser(el) {
   if (!el) return;
   let x0 = null, dx = 0;
-  // Pas de glissé depuis un champ ou une case : sinon la carte « capture » le clic et la case des conditions de vente ne se coche pas à la souris.
-  el.addEventListener('pointerdown', (e) => { if (e.target.closest('a,button,input,label,select,textarea')) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+  el.addEventListener('pointerdown', (e) => {
+    if (occupe || e.target.closest('a,button,input,label,select,textarea')) return;
+    x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none';
+  });
   el.addEventListener('pointermove', (e) => {
     if (x0 === null) return;
     dx = e.clientX - x0;
     el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
     el.classList.toggle('vers-oui', dx > 40); el.classList.toggle('vers-non', dx < -40);
-    const dessous = el.previousElementSibling; if (dessous) dessous.style.transform = `scale(${0.95 + Math.min(Math.abs(dx), 150) / 3000}) translateY(${12 - Math.min(Math.abs(dx), 150) / 12.5}px)`;
-    const bo = document.querySelector(dx > 0 ? '[data-swipe-oui]' : '[data-swipe-non]'); document.querySelectorAll('.swipe-boutons button').forEach((x) => x.classList.toggle('is-actif', x === bo && Math.abs(dx) > 40));
+    const dessous = el.previousElementSibling;
+    if (dessous) dessous.style.transform = `scale(${0.95 + Math.min(Math.abs(dx), 150) / 3000}) translateY(${12 - Math.min(Math.abs(dx), 150) / 12.5}px)`;
+    const bouton = document.querySelector(dx > 0 ? '[data-swipe-oui]' : '[data-swipe-non]');
+    document.querySelectorAll('.swipe-boutons button').forEach((x) => x.classList.toggle('is-actif', x === bouton && Math.abs(dx) > 40));
   });
   const fin = () => {
     if (x0 === null) return;
     x0 = null;
-    document.querySelectorAll('.swipe-boutons button').forEach((x) => x.classList.remove('is-actif'));
-    if (Math.abs(dx) > 110) return choisir(dx > 0 ? 'oui' : 'non');
     el.style.transition = 'transform .25s ease'; el.style.transform = ''; el.classList.remove('vers-oui', 'vers-non');
-    const dessous = el.previousElementSibling; if (dessous) dessous.style.transform = '';
+    if (el.previousElementSibling) el.previousElementSibling.style.transform = '';
     document.querySelectorAll('.swipe-boutons button').forEach((x) => x.classList.remove('is-actif'));
+    if (Math.abs(dx) > 110) choisir(dx > 0 ? 'oui' : 'non');
   };
   el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
 }
-
 document.querySelector('[data-swipe-non]').addEventListener('click', () => choisir('non'));
 document.querySelector('[data-swipe-oui]').addEventListener('click', () => choisir('oui'));
-// Cœur avec message : une phrase qui part avec le cœur. Inclus chaque mois dans les formules, jamais vendu à l'unité (30 nov. 2026) ; le brouillon est gardé sur ce téléphone.
-document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => {
-  if (occupe || !profils.length) return;
-  const ref = profils[0].ref;
-  let brouillon = '';
-  try { brouillon = localStorage.getItem(`lfb-coeur-${ref}`) || ''; } catch { /* */ }
-  const algerie = infosAbo.algerie;
-  // Sans mot doux disponible, le cœur peut toujours partir, sans le mot (Lamia, 2 déc. 2026 : on ne voyait pas comment l'envoyer).
-  const simple = '<p class="po-actions"><button type="button" class="po-btn-verre" data-mot-simple><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> Envoyer juste mon cœur</button></p>';
-  // Plus intime (Lamia, 15 nov.) : une petite lettre, un compteur de caractères, la case bien alignée.
-  // Une lettre berbère : « TAYRI » en tifinagh sur le rabat, le cœur du logo dans le sceau (Lamia, 15 nov.).
-  const d = fenetre(`<svg class="lettre-illu" viewBox="0 0 220 130" aria-hidden="true" focusable="false">
-      <defs><linearGradient id="lettre-env" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6EA"/><stop offset="1" stop-color="#F6E3CC"/></linearGradient></defs>
-      <g fill="none" stroke="#C9A24A" stroke-width="1.4"><path d="M12 66l7-7 7 7-7 7z M194 66l7-7 7 7-7 7z"/></g>
-      <g fill="#C9A24A"><circle cx="19" cy="66" r="1.6"/><circle cx="201" cy="66" r="1.6"/></g>
-      <rect x="44" y="22" width="132" height="92" rx="7" fill="url(#lettre-env)" stroke="#D8B88E" stroke-width="1.5"/>
-      <path d="M44 28l66 46 66-46" fill="#FBEEDD" stroke="#D8B88E" stroke-width="1.5"/>
-      <path d="M50 108l40-30 M170 108l-40-30" stroke="#E6CFAE" stroke-width="1.2"/>
-      <g fill="none" stroke="#2E3A6E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M78 37h10 M83 32v10"/>
-        <circle cx="96.8" cy="39.2" r="2.8"/>
-        <path d="M111.6 32.5h-6 l5 4.6 -5 4.6"/>
-        <ellipse cx="121.4" cy="37" rx="3.8" ry="4.6"/>
-        <path d="M138.4 32.5h-7 l4.4 4.5 -4.4 4.5h7"/>
-      </g>
-      <image href="/images/marque/tayri-coeur.webp" x="93" y="56" width="34" height="35"/>
-    </svg>
-    <h2>Un mot doux pour le n° ${esc(ref)}</h2>
-    <p class="lettre-intro">Quelques mots sincères, rien que pour cette personne. Ils arrivent avec ton cœur, et ton profil passe en premier dans sa pile.</p>
-    <label class="lettre-papier"><span class="sr-only">Ton message au profil n° ${esc(ref)}</span><textarea data-mot rows="5" maxlength="200" placeholder="Ce qui t’a touché·e dans son profil…">${esc(brouillon)}</textarea></label>
-    <p class="lettre-compte"><span data-mot-compte>0</span> / 200</p>
-    ${creditsCoeur > 0
-      ? `<p class="po-actions"><button type="button" class="po-btn" data-mot-envoyer>Envoyer mon mot doux</button></p><p class="swipe-mot-credits">${creditsCoeur} mot${creditsCoeur > 1 ? 's' : ''} doux disponible${creditsCoeur > 1 ? 's' : ''}</p>`
-      : algerie ? `<p>Le paiement en ligne n’est pas possible depuis l’Algérie : envoie ton cœur sans le mot, ou viens au live.</p>${simple}`
-        : `<p class="swipe-mot-credits">Tes mots doux du mois sont utilisés. Ton message reste gardé ici.</p>${simple}<div class="swipe-mini"><p class="swipe-mini-titre"><img class="tayri-coeur-mini" src="/images/marque/tayri-coeur.webp" alt="" width="22" height="22"> <strong>Tu as un coup de cœur ? Découvre ton match</strong></p><p>Ton cœur TAYRI avec ce mot doux, puis si vous matchez : sa photo (s’il ou elle accepte) et vos numéros, pendant 7 jours. <strong>5 €</strong>, un seul paiement, sans abonnement.</p><label class="swipe-mini-cgv"><input type="checkbox" data-mot-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></label><p class="po-actions"><button type="button" class="po-btn" data-mot-acheter>Découvre ton match · 5 €</button></p><p class="aide">Ou bien : 3 mots doux par mois avec <a href="/abonnement/">Passion</a>, 10 avec Prestige.</p></div>`}
-    <p class="lettre-discret"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Tu restes anonyme : numéros, liens et réseaux sont masqués.</p>`, 'is-lettre', '<p class="lettre-plus-tard"><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
-  const compte = d.querySelector('[data-mot-compte]');
-  const champ = d.querySelector('[data-mot]');
-  const compter = () => { compte.textContent = champ.value.length; compte.parentElement.classList.toggle('is-presque', champ.value.length >= 180); };
-  compter();
-  champ.addEventListener('input', () => { compter(); try { localStorage.setItem(`lfb-coeur-${ref}`, champ.value); } catch { /* */ } });
-  d.querySelector('[data-mot-envoyer]')?.addEventListener('click', () => {
-    const texte = champ.value.trim();
-    if (texte.length < 2) { champ.focus(); return; }
-    d.remove(); choisir('oui', texte);
-  });
-  d.querySelector('[data-mot-simple]')?.addEventListener('click', () => {
-    try { localStorage.removeItem(`lfb-coeur-${ref}`); } catch { /* */ }
-    d.remove(); choisir('oui');
-  });
-  d.querySelector('[data-mot-acheter]')?.addEventListener('click', async (e) => {
-    if (!d.querySelector('[data-mot-cgv]').checked) return toast('Coche les conditions de vente pour continuer.');
-    e.target.disabled = true;
+// Un cœur animé, avec un mot facultatif inclus : le paiement achète le cœur.
+const cleBrouillonCoeur = () => `lfb-coeur-anime-${utilisateurCourant || 'invite'}`;
+function brouillonCoeur() {
+  try { const b = JSON.parse(sessionStorage.getItem(cleBrouillonCoeur()) || 'null'); return Number.isSafeInteger(b?.ref) && typeof b.message === 'string' ? b : null; } catch { return null; }
+}
+function conserverCoeur(b) { try { sessionStorage.setItem(cleBrouillonCoeur(), JSON.stringify(b)); return true; } catch { return false; } }
+async function actualiserCreditsCoeur() {
+  const liste = await api({ action: 'annonce_swipe_liste' }, token);
+  creditsCoeur = Math.max(0, Number(liste.coeurs_message) || 0);
+  coeursPayants = liste.coeurs_payants === true; achatCoeurActif = liste.coeur_anime_achat_actif === true;
+  infos(); return creditsCoeur;
+}
+function ouvrirCoeur(ref = profils[0]?.ref, avis = '') {
+  if (occupe || !Number.isSafeInteger(Number(ref)) || Number(profils[0]?.ref) !== Number(ref)) return;
+  const ancien = brouillonCoeur(), b = ancien?.ref === Number(ref) ? ancien : { ref: Number(ref), message: '', paiement: false };
+  const peutAcheter = achatCoeurActif && !window.LFB_PLAY && !infosAbo.algerie;
+  const enAttentePaiement = b.paiement && creditsCoeur === 0;
+  const d = fenetre(`<h2>Un cœur animé pour le n° ${esc(ref)}</h2>
+    <div data-coeur-apercu>${rendreCoeurAnime(b.message)}</div>
+    <p>Ton mot est facultatif et inclus. Tu achètes un cœur, pas un message ni une réponse.</p>
+    <label class="lettre-papier">Ton mot, si tu le souhaites<textarea data-mot rows="3" maxlength="200" placeholder="Quelques mots sincères, sans numéro ni lien">${esc(b.message)}</textarea></label>
+    <p class="lettre-compte"><span data-mot-compte>${b.message.length}</span> / 200</p>
+    ${creditsCoeur > 0 ? `<p>${creditsCoeur} cœur${creditsCoeur > 1 ? 's' : ''} disponible${creditsCoeur > 1 ? 's' : ''}. Cet envoi utilise un cœur, sans nouveau paiement.</p><button class="po-btn" type="button" data-coeur-envoyer>Envoyer mon cœur animé</button>` : enAttentePaiement ? '<p>Ton paiement attend sa confirmation. Ne paie pas à nouveau : actualise le cœur disponible.</p><button class="po-btn" type="button" data-coeur-actualiser>Actualiser mon cœur</button>' : peutAcheter ? '<p><strong>Un cœur animé : 2 €</strong>, avec ou sans mot.</p><label><input type="checkbox" data-coeur-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a>.</label><p><button class="po-btn" type="button" data-coeur-acheter>Acheter un cœur animé · 2 €</button></p><p>Après le paiement, tu confirmeras toi-même son envoi.</p>' : '<p>L’achat de cœurs animés est indisponible pour le moment.</p>'}
+    ${!coeursPayants ? '<p><button class="po-btn-verre" type="button" data-coeur-simple>Envoyer le cœur inclus dans ma formule</button></p>' : ''}
+    <p role="status" data-coeur-statut>${esc(avis)}</p>`, 'is-coeur-anime', '<p><button type="button" class="link-button" data-fermer>Plus tard</button></p>');
+  const champ = d.querySelector('[data-mot]'), st = d.querySelector('[data-coeur-statut]');
+  champ.addEventListener('input', () => { b.message = champ.value; conserverCoeur(b); d.querySelector('[data-mot-compte]').textContent = String(champ.value.length); d.querySelector('[data-coeur-apercu]').innerHTML = rendreCoeurAnime(champ.value); });
+  d.querySelector('[data-coeur-actualiser]')?.addEventListener('click', async (e) => {
+    const bouton = e.currentTarget; bouton.disabled = true;
     try {
-      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'mini', cgv_accepted: true }) });
-      const j = await r.json().catch(() => ({}));
-      if (j.url) { location.href = j.url; return; }
-      toast(j.error === 'deja_inclus' ? 'Tes mots doux sont inclus dans ta formule : ils reviennent le mois prochain.' : j.error === 'profil_requis' ? 'Il faut un profil publié pour envoyer un cœur avec message.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
-    } catch { toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }
-    e.target.disabled = false;
+      await actualiserCreditsCoeur();
+      if (new URLSearchParams(location.search).get('coeuranime') === '1') await retourAchatCoeur();
+      else { b.paiement = creditsCoeur === 0; conserverCoeur(b); ouvrirCoeur(Number(ref), creditsCoeur > 0 ? 'Ton cœur est disponible. Confirme son envoi quand tu le souhaites.' : 'La confirmation est toujours en attente. Ne paie pas à nouveau.'); }
+    } catch { st.textContent = 'La confirmation ne peut pas être vérifiée pour le moment. Ne paie pas à nouveau.'; }
+    finally { bouton.disabled = false; }
   });
-});
+  d.querySelector('[data-coeur-envoyer]')?.addEventListener('click', async (e) => {
+    const texte = champ.value.trim();
+    const bouton = e.currentTarget; bouton.disabled = true;
+    const ok = await choisir('oui', texte, null, true);
+    if (ok) d.remove(); else { bouton.disabled = false; st.textContent = 'L’envoi n’est pas confirmé. Ton mot reste dans le brouillon.'; }
+  });
+  d.querySelector('[data-coeur-simple]')?.addEventListener('click', async (e) => { const bouton = e.currentTarget; bouton.disabled = true; if (await choisir('oui')) d.remove(); else bouton.disabled = false; });
+  d.querySelector('[data-coeur-acheter]')?.addEventListener('click', async (e) => {
+    if (!d.querySelector('[data-coeur-cgv]').checked) { st.textContent = 'Accepte les conditions de vente avant d’ouvrir le paiement.'; return; }
+    b.message = champ.value; b.paiement = true;
+    if (!conserverCoeur(b)) { st.textContent = 'Le brouillon n’a pas pu être conservé. Le paiement n’a pas été ouvert.'; return; }
+    const bouton = e.currentTarget; bouton.disabled = true; st.textContent = 'Ouverture du paiement de 2 €…';
+    try {
+      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'coeur_anime', ref: Number(ref), cgv_accepted: true }), signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw Object.assign(new Error('paiement'), { code: j.error });
+      location.href = j.url;
+    } catch (err) {
+      b.paiement = false; conserverCoeur(b); bouton.disabled = false;
+      if (err.code === 'coeur_disponible') { try { await actualiserCreditsCoeur(); ouvrirCoeur(Number(ref), 'Ton cœur est déjà disponible, sans nouveau paiement.'); } catch { st.textContent = 'Actualise les cœurs disponibles avant de payer à nouveau.'; } }
+      else st.textContent = err.code === 'paiement_indisponible' ? 'Le paiement est indisponible pour le moment. Ton mot est conservé.' : 'Le paiement n’a pas pu s’ouvrir. Ton mot est conservé.';
+    }
+  });
+}
+async function retourAchatCoeur() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('coeuranime') !== '1') return;
+  let b = brouillonCoeur(); const ref = Number(params.get('profil') || b?.ref);
+  if (!b && Number.isSafeInteger(ref) && ref > 0) b = { ref, message: '', paiement: params.get('paiement') === 'ok' };
+  let avis = 'Paiement annulé. Ton brouillon est conservé.';
+  if (params.get('paiement') === 'ok') {
+    avis = 'Le paiement attend sa confirmation. Aucun cœur n’a encore été envoyé.';
+    const id = params.get('session_id');
+    if (/^cs_(test|live)_[\w]+$/.test(id || '')) {
+      try {
+        const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_confirmer', session_id: id }), signal: AbortSignal.timeout(20000) });
+        const j = await r.json();
+        await actualiserCreditsCoeur();
+        if (r.ok && j.type === 'coeur_anime' && j.statut === 'paye' && creditsCoeur > 0) avis = 'Paiement confirmé : ton cœur est disponible. Vérifie ton mot, puis confirme son envoi.';
+      } catch { /* aucun envoi sur une simple adresse de retour */ }
+    }
+  }
+  if (b) { b.paiement = params.get('paiement') === 'ok' && creditsCoeur === 0; conserverCoeur(b); }
+  if (ref > 0) { await chercherProfil(ref, { discret: true }); ouvrirCoeur(ref, avis); }
+}
+document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => ouvrirCoeur());
+
 document.querySelector('[data-swipe-annuler]')?.addEventListener('click', annulerDernier);
 addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre')) return; if (e.key === 'ArrowRight') choisir('oui'); if (e.key === 'ArrowLeft') choisir('non'); if (e.key === 'Backspace') annulerDernier(); });
 
 (async () => {
   const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }));
   if (!session) return message('<h2>Connecte-toi pour swiper</h2><p>Il faut un compte et un profil pour découvrir les profils et dire lesquels t’intéressent.</p><p class="po-actions"><a class="po-btn" href="/rencontres/#confier">Créer mon compte et mon profil</a><a class="po-btn-verre" href="/mon-espace/">Me connecter</a></p>');
-  token = session.access_token;
+  token = session.access_token; utilisateurCourant = session.user.id;
   try {
     let adresse;
     let formule, algerie;
@@ -517,7 +553,7 @@ addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre'
     profilInvisible = Boolean(liste.invisible); aCompleterSwipe = liste.a_completer || [];
     chargeFait = true;
     if (!sincerite) setTimeout(demanderSincerite, 600); // obligatoire : demandée dès l'ouverture du swipe
-    creditsCoeur = liste.coeurs_message || 0;
+    creditsCoeur = liste.coeurs_message || 0; coeursPayants = liste.coeurs_payants === true; achatCoeurActif = liste.coeur_anime_achat_actif === true;
     theme(liste.genre === 'femme' ? 'homme' : liste.genre === 'homme' ? 'femme' : null);
     retourMax = liste.retour === null ? 0 : (liste.retour || 1); // 0 = sans limite
     if (retourMax && historique.length > retourMax) { historique = historique.slice(-retourMax); garderDernier(); majAnnuler(); }
@@ -536,7 +572,8 @@ addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre'
     // Profil demandé par un lien (?profil=123) ou cherché avant de créer son profil : on le remet devant.
     let voulu = new URLSearchParams(location.search).get('profil');
     try { voulu = voulu || localStorage.getItem(CLE_PROFIL); localStorage.removeItem(CLE_PROFIL); } catch { /* */ }
-    if (voulu) chercherProfil(voulu, { discret: !new URLSearchParams(location.search).get('profil') });
+    if (voulu) await chercherProfil(voulu, { discret: !new URLSearchParams(location.search).get('profil') });
+    await retourAchatCoeur();
   } catch (err) {
     if (err.code === 'annonce_en_pause') return message('<h2>Ton annonce est en pause</h2><p>Reprends-la dans ton espace pour découvrir les profils.</p><p><a class="po-btn" href="/mon-espace/">Aller à mon espace</a></p>');
     if (err.code === 'photos_requises') return message('<h2>Ajoute 2 photos</h2><p>Puis les profils s’affichent ici.</p><p><a class="po-btn" href="/mon-espace/#photos">Ajouter mes photos</a></p>');

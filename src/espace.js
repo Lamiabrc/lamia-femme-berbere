@@ -4,6 +4,7 @@ import { creerCompte, api } from './confidences-commun.js';
 import { boutonsSociaux, completerPrenom } from './connexion-sociale.mjs';
 import { secteurLisible, origineLisible, phrasesDifference, criteresDeQuestion, lib, foiEtVie, badgesProfil, metierEtReligion } from './matching-options.mjs';
 import { capaciteMatchs, libelleInteret, titreDiscussion } from './etat-matchs.mjs';
+import { etatCoeurEnvoye, rendreCoeurAnime } from './coeurs-envoyes.mjs';
 import { rendreAvisPhotos, stylePhotos } from '/moderation-photos.js';
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
@@ -40,7 +41,7 @@ let recovering = false;
 
 // Mon espace en mode application : un accueil avec des lignes à toucher, puis un écran par sujet.
 // L'écran affiché vient de l'ancre de l'adresse (#discussion, #interets…), donc tous les anciens liens marchent encore.
-const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', completer: 'profil', modifier: 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
+const VUES = { discussion: 'discussion', 'mon-profil': 'profil', 'a-completer': 'profil', completer: 'profil', modifier: 'profil', sincerite: 'profil', photos: 'profil', 'mes-fiches': 'profil', propositions: 'coeurs', interets: 'coeurs', 'coeurs-envoyes': 'coeurs', coaching: 'coaching', 'speed-dating': 'soirees', salons: 'soirees', demasquage: 'soirees', abonnement: 'abonnement', achats: 'achats', boutiques: 'boutiques', 'mon-compte': 'compte' };
 function vueDuHash() {
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* adresse illisible : accueil */ }
@@ -51,6 +52,11 @@ function majVue() {
   if (!racine) return;
   const v = vueDuHash(), avant = racine.dataset.vue || '';
   if (v) racine.dataset.vue = v; else delete racine.dataset.vue;
+  const onglet = location.hash === '#coeurs-envoyes' ? 'envoyes' : 'recus';
+  racine.dataset.coeursOnglet = onglet;
+  const actif = v === 'coeurs' ? 'coeurs' : v === 'discussion' ? 'discussion' : v === 'profil' || v === 'compte' ? 'profil' : '';
+  racine.querySelectorAll('[data-nav-celib]').forEach((a) => { if (a.dataset.navCelib === actif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  racine.querySelectorAll('[data-coeurs-onglet]').forEach((a) => { if (a.dataset.coeursOnglet === onglet) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v) racine.querySelectorAll(`details[data-vue-de="${v}"]`).forEach((d) => { d.open = true; });
   if (v && v !== avant) { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 60); }
 }
@@ -555,8 +561,11 @@ function choixOuverture() {
 async function monProfil(session) {
   const box = document.querySelector('[data-espace-profil]');
   if (!box) return;
+  let profilLu = false;
   try {
     const { profil: p } = await appelProfil({ action: 'annonce_mon_profil' }, session);
+    profilLu = true;
+    coeursEnvoyes(p, session);
     if (p?.mon_genre) themeCelib(p.mon_genre);
     if (!p) { await sansProfil(box, session); return; }
     const photosManquantes = p.photos_disponibles !== false && (Number.isFinite(p.photos) ? p.photos < 2 : p.medias_ok === false);
@@ -731,8 +740,154 @@ async function monProfil(session) {
       try { await appelProfil({ action: 'annonce_dematcher', ref: Number(bouton.dataset.profilDematcher) }, session); monProfil(session); }
       catch (err) { if (err.code === 'dematch_dans_discussion') { e.target.disabled = false; document.querySelector('[data-espace-discussion-bloc]')?.scrollIntoView({ behavior: 'smooth' }); alert('Vous avez une discussion ouverte : utilise le bouton « Dématcher » sous votre discussion, pour vous dire au revoir.'); return; } box.querySelector('[data-profil-statut]').textContent = 'Ça n’a pas fonctionné. Réessaie, ou écris à Lamia.'; e.target.disabled = false; }
     }));
-  } catch { box.innerHTML = '<p>Ton profil ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; }
+    return p;
+  } catch { box.innerHTML = '<p>Ton profil ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; if (!profilLu) erreurCoeursEnvoyes(session); return null; }
 }
+
+// Les demandes envoyées ont leur propre liste dans Mes cœurs. Le paiement n'envoie jamais une réinvitation.
+let contexteCoeurs = null, brouillonReinvitation = null, utilisateurBrouillon = null;
+let messageCoeurs = '', confirmationReinvitation = null;
+const cleBrouillonReinvitation = (session) => `lfb-reinvitation-${session.user.id}`;
+function lireBrouillonReinvitation(session) {
+  if (utilisateurBrouillon === session.user.id) return brouillonReinvitation;
+  utilisateurBrouillon = session.user.id; brouillonReinvitation = null; messageCoeurs = '';
+  try {
+    const b = JSON.parse(sessionStorage.getItem(cleBrouillonReinvitation(session)) || 'null');
+    if (Number.isInteger(b?.ref) && b.ref > 0 && typeof b.message === 'string') brouillonReinvitation = { ref: b.ref, message: b.message.slice(0, 200), paiement: Boolean(b.paiement) };
+  } catch { /* un brouillon absent ou illisible n'empêche pas de lire ses cœurs */ }
+  return brouillonReinvitation;
+}
+function garderBrouillonReinvitation(session) {
+  try {
+    if (brouillonReinvitation) sessionStorage.setItem(cleBrouillonReinvitation(session), JSON.stringify(brouillonReinvitation));
+    else sessionStorage.removeItem(cleBrouillonReinvitation(session));
+    return true;
+  } catch { return false; }
+}
+function statutCoeurs(texte) { messageCoeurs = texte; const st = $('[data-coeurs-statut]'); if (st) st.textContent = texte; }
+function erreurCoeursEnvoyes(session) {
+  const box = $('[data-coeurs-envoyes]'); if (!box) return;
+  box.closest('section').hidden = false;
+  if (contexteCoeurs?.session.user.id === session.user.id) {
+    statutCoeurs('L’actualisation a échoué. Les états affichés peuvent avoir changé : réessaie avant d’agir.');
+    box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    box.querySelector('[data-coeurs-reessayer]')?.remove();
+    const reessayer = document.createElement('button'); reessayer.type = 'button'; reessayer.className = 'btn btn-line'; reessayer.textContent = 'Réessayer l’actualisation';
+    reessayer.dataset.coeursReessayer = '';
+    reessayer.addEventListener('click', () => monProfil(session)); box.append(reessayer); return;
+  }
+  box.innerHTML = '<p role="status">Tes cœurs envoyés ne peuvent pas être chargés pour le moment. Cela ne signifie pas que ta liste est vide.</p><button class="btn btn-line" type="button" data-coeurs-reessayer>Réessayer</button>';
+  box.querySelector('[data-coeurs-reessayer]').addEventListener('click', () => monProfil(session));
+}
+async function actualiserCoeurs(session, texte = '') {
+  groupe = null;
+  const profil = await monProfil(session);
+  if (profil) statutCoeurs(texte);
+  return profil;
+}
+async function confirmerPaiementReinvitation(session, recommencer = false) {
+  const params = new URLSearchParams(location.search), id = params.get('session_id');
+  if (params.get('reinvitation') !== '1' || params.get('paiement') !== 'ok' || !id || !/^cs_(live|test)_[\w]+$/.test(id)) return;
+  if (confirmationReinvitation && !recommencer) return confirmationReinvitation;
+  statutCoeurs('Vérification du paiement et de ton crédit de réinvitation…');
+  confirmationReinvitation = (async () => {
+    let paye = false;
+    try {
+      const r = await fetch('/api/preorder/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'abonnement_confirmer', session_id: id }), signal: AbortSignal.timeout(20000) });
+      const d = await r.json().catch(() => ({}));
+      paye = r.ok && d.statut === 'paye' && d.type === 'reinvitation';
+    } catch { /* le stock lu côté serveur reste la seule autorisation d'envoyer */ }
+    const frais = await actualiserCoeurs(session);
+    if (frais) statutCoeurs(paye && Number(frais.reinvitations) > 0 ? 'Paiement confirmé et crédit reçu. Ton mot est conservé : vérifie-le, puis confirme l’envoi de ta réinvitation.' : 'Le paiement est encore en cours de confirmation. Ton mot est conservé. Actualise le solde avant de continuer.');
+  })();
+  return confirmationReinvitation;
+}
+function coeursEnvoyes(p, session) {
+  const box = $('[data-coeurs-envoyes]'); if (!box) return;
+  box.closest('section').hidden = false;
+  if (!p) { contexteCoeurs = null; box.innerHTML = '<p>Crée ou retrouve ton profil pour suivre tes cœurs envoyés.</p><a class="text-link" href="#mon-profil">Mon profil</a>'; return; }
+  contexteCoeurs = { p, session };
+  const liste = [...new Map((p.interets || []).map((i) => [i.id || `ref-${i.cible_ref}`, i])).values()], credits = Math.max(0, Number(p.reinvitations) || 0), peutPayer = p.reinvitation_payante_active === true && !window.LFB_PLAY && !p.algerie;
+  const b = lireBrouillonReinvitation(session);
+  const params = new URLSearchParams(location.search);
+  if (b && params.get('reinvitation') === '1' && params.get('paiement') === 'annule') { b.paiement = false; garderBrouillonReinvitation(session); }
+  const date = (v) => { const d = new Date(v); return v && Number.isFinite(d.getTime()) ? d.toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; };
+  const incluse = (i) => Boolean(i?.relancable?.inclus && Number(i.relancable.restantes) > 0);
+  const boutonReinviter = (i) => i.relancable ? `<button class="btn btn-line" type="button" data-reinviter="${esc(i.cible_ref)}">${incluse(i) ? 'Réinviter · inclus' : credits > 0 ? 'Réinviter avec mon crédit' : 'Réinviter · 3 €'}</button>` : '';
+  const lignes = liste.map((i) => {
+    const etat = etatCoeurEnvoye(i);
+    return `<tr><th scope="row" data-col="Profil">n° ${esc(i.cible_ref)}${i.coeur_anime || i.message_at || i.message ? `<details class="coeur-mot"><summary>Voir mon cœur</summary>${rendreCoeurAnime(i.message || "")}</details>` : ''}</th><td data-col="Envoyé le">${esc(date(i.created_at || i.date))}</td><td data-col="État"><strong class="coeur-etat is-${etat.code}">${esc(etat.titre)}</strong><small>${esc(etat.detail)}</small></td><td data-col="Actions">${i.annulable && i.id ? `<button class="btn btn-line" type="button" data-interet-annuler="${esc(i.id)}" data-ref="${esc(i.cible_ref)}">Annuler ma demande</button>` : ''}${boutonReinviter(i)}${i.statut === 'mis_en_relation' ? '<a class="text-link" href="#discussion">Voir mes discussions</a>' : ''}</td></tr>`;
+  }).join('');
+  const cible = b && liste.find((i) => Number(i.cible_ref) === b.ref && i.relancable);
+  const envoiInclus = incluse(cible);
+  const attentePaiement = Boolean(b?.paiement && credits === 0 && !envoiInclus && params.get('paiement') !== 'annule');
+  const formulaire = cible ? `<form class="coeur-reinvitation" data-reinvitation-form><h3>Réinviter le profil n° ${esc(b.ref)}</h3><p>${envoiInclus ? 'Cette réinvitation est incluse dans ta formule.' : 'Une réinvitation coûte 3 €, avec ou sans mot.'} Elle permet de refaire une demande ; la personne reste libre de refuser.</p>
+    <div data-reinvitation-apercu>${rendreCoeurAnime(b.message)}</div><label for="reinvitation-message">Ton mot (facultatif, inclus)<textarea id="reinvitation-message" name="message" maxlength="200" rows="3" placeholder="Quelques mots respectueux, sans numéro ni lien">${esc(b.message)}</textarea></label>
+    ${envoiInclus ? `<p class="coeur-credit"><strong>${esc(cible.relancable.restantes)} réinvitation${Number(cible.relancable.restantes) > 1 ? 's' : ''} incluse${Number(cible.relancable.restantes) > 1 ? 's' : ''} restante${Number(cible.relancable.restantes) > 1 ? 's' : ''} pour ce profil.</strong> Aucun crédit acheté n’est utilisé.</p><button class="btn btn-ink" type="submit">Envoyer ma réinvitation incluse</button>` : credits > 0 ? `<p class="coeur-credit"><strong>${credits} crédit${credits > 1 ? 's' : ''} de réinvitation disponible${credits > 1 ? 's' : ''}.</strong> L’envoi utilise 1 crédit, sans nouveau paiement.</p><button class="btn btn-ink" type="submit">Envoyer ma réinvitation</button>` : attentePaiement ? '<p>Ton paiement attend sa confirmation. Aucun mot ne part avant ton accord et la réception du crédit.</p><button class="btn btn-line" type="button" data-reinvitation-actualiser>Actualiser le solde</button>' : peutPayer ? '<label class="annonce-case"><input type="checkbox" name="cgv" required> <span>J’accepte les <a class="text-link" href="/cgv/#abonnement" target="_blank" rel="noopener">conditions de vente</a> et je demande l’accès au service dès le paiement.</span></label><button class="btn btn-ink" type="submit">Réinviter · 3 €</button><small>Après le paiement, tu confirmeras toi-même ta réinvitation.</small>' : '<p>La réinvitation payante est indisponible pour le moment.</p><button class="btn btn-line" type="button" disabled>Réinviter · 3 €</button>'}
+    <button class="link-button" type="button" data-reinvitation-fermer>Fermer le brouillon</button><p class="form-status" role="status" data-reinvitation-statut></p></form>` : b ? '<p class="coeur-brouillon">Ton brouillon est conservé, mais cette demande ne peut plus être réinvitée. Actualise les réponses avant de continuer.</p>' : '';
+  box.innerHTML = `<p class="coeurs-solde">${liste.some(incluse) ? 'Des réinvitations sont incluses dans ta formule. ' : ''}Crédits de réinvitation achetés : <strong>${credits}</strong>${credits ? ' · un crédit est utilisé seulement lorsque tu confirmes un envoi hors de tes inclusions.' : peutPayer ? ' · hors de tes inclusions : 3 € la réinvitation, mot facultatif inclus.' : ' · l’achat de crédits est indisponible pour le moment.'}</p><p class="form-status" role="status" data-coeurs-statut>${esc(messageCoeurs || (params.get('paiement') === 'annule' && b ? 'Paiement annulé. Ton mot est conservé.' : ''))}</p>
+    ${liste.length ? `<div class="coeurs-table-wrap"><table class="coeurs-table" aria-labelledby="coeurs-envoyes-titre"><thead><tr><th scope="col">Profil</th><th scope="col">Envoyé le</th><th scope="col">État</th><th scope="col">Actions</th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p>Aucun cœur envoyé pour le moment. <a class="text-link" href="/rencontres/swipe/">Découvrir les profils</a></p>'}${formulaire}`;
+  ecouter(box, 'click', async (e) => {
+    const annuler = e.target.closest('[data-interet-annuler]');
+    if (annuler) {
+      if (!confirm(`Annuler ta demande au profil n° ${annuler.dataset.ref} ?`)) return;
+      annuler.disabled = true;
+      try { await appelProfil({ action: 'annonce_interet_annuler', id: annuler.dataset.interetAnnuler }, session); await actualiserCoeurs(session, 'Ta demande est annulée.'); }
+      catch (err) { await actualiserCoeurs(session); statutCoeurs(err.code === 'interet_non_annulable' ? 'La personne a déjà répondu ou l’état de la demande a changé. Elle ne peut plus être annulée ici.' : 'L’annulation n’a pas pu être confirmée. Actualise les réponses avant de réessayer.'); }
+      return;
+    }
+    if (e.target.closest('[data-reinvitation-fermer]')) { brouillonReinvitation = null; garderBrouillonReinvitation(session); coeursEnvoyes(p, session); return; }
+    if (e.target.closest('[data-reinvitation-actualiser]')) {
+      if (params.get('reinvitation') === '1' && params.get('paiement') === 'ok' && params.get('session_id')) await confirmerPaiementReinvitation(session, true);
+      else { const frais = await actualiserCoeurs(session); if (frais) statutCoeurs(Number(frais.reinvitations) > 0 ? 'Ton crédit est disponible. Vérifie ton mot, puis confirme l’envoi.' : 'Aucun crédit confirmé pour le moment. Ton mot est conservé.'); }
+    }
+  });
+  const form = box.querySelector('[data-reinvitation-form]');
+  if (form) {
+    form.elements.message.addEventListener('input', () => { b.message = form.elements.message.value; garderBrouillonReinvitation(session); form.querySelector('[data-reinvitation-apercu]').innerHTML = rendreCoeurAnime(b.message); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); const st = form.querySelector('[data-reinvitation-statut]'), texte = form.elements.message.value.trim();
+      if (texte.length > 200) { st.textContent = 'Ton mot peut contenir 200 caractères maximum.'; return; }
+      b.message = texte;
+      const boutons = [...form.querySelectorAll('button')]; boutons.forEach((x) => { x.disabled = true; });
+      try {
+        if (envoiInclus || credits > 0) {
+          st.textContent = 'Envoi de ta réinvitation…';
+          await appelProfil({ action: 'annonce_relancer', ref: b.ref, message: texte }, session);
+          brouillonReinvitation = null; garderBrouillonReinvitation(session);
+          await actualiserCoeurs(session, 'Ta réinvitation et ton mot sont envoyés. La réponse reste en attente.');
+        } else {
+          if (attentePaiement) return;
+          if (!peutPayer) { st.textContent = 'La réinvitation est indisponible pour le moment.'; return; }
+          if (!form.elements.cgv?.checked) { st.textContent = 'Accepte les conditions de vente pour ouvrir le paiement.'; return; }
+          b.paiement = true;
+          if (!garderBrouillonReinvitation(session)) { b.paiement = false; st.textContent = 'Ton brouillon n’a pas pu être conservé. Le paiement n’a pas été ouvert.'; return; }
+          st.textContent = 'Ouverture du paiement de 3 €…';
+          const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'reinvitation', ref: b.ref, cgv_accepted: true }), signal: AbortSignal.timeout(20000) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.url) throw Object.assign(new Error(d.error || 'temporary_failure'), { code: d.error });
+          location.href = d.url;
+        }
+      } catch (err) {
+        b.paiement = false; garderBrouillonReinvitation(session);
+        const erreurs = { reinvitation_requise: 'Aucun crédit disponible : actualise ton solde avant de continuer.', reinvitation_disponible: 'Tu as déjà un crédit : actualise ton solde pour l’utiliser sans payer à nouveau.', interet_non_relancable: 'Cette demande a changé et ne peut plus être réinvitée. Actualise les réponses.', profil_indisponible: 'Ce profil n’est plus disponible pour cette demande.', message_vide: 'Ton mot est facultatif et limité à 200 caractères, sans numéro ni lien.', paiement_indisponible: 'Le paiement n’est pas disponible pour le moment. Ton mot est conservé.' };
+        const texteErreur = erreurs[err.code] || 'L’opération n’a pas pu être confirmée. Ton mot est conservé : actualise les réponses avant de réessayer.';
+        st.textContent = texteErreur;
+        if (err.code !== 'message_vide') await actualiserCoeurs(session, texteErreur);
+      } finally { boutons.forEach((x) => { x.disabled = false; }); }
+    });
+  }
+  if (b && params.get('reinvitation') === '1' && params.get('paiement') && !confirmationReinvitation) { if (b) location.hash = 'coeurs-envoyes'; confirmerPaiementReinvitation(session); }
+}
+document.addEventListener('click', (e) => {
+  const bouton = e.target.closest('[data-reinviter]'); if (!bouton || !contexteCoeurs) return;
+  const { p, session } = contexteCoeurs, ref = Number(bouton.dataset.reinviter);
+  if (!p.interets?.some((i) => Number(i.cible_ref) === ref && i.relancable)) return;
+  const precedent = lireBrouillonReinvitation(session);
+  brouillonReinvitation = precedent?.ref === ref ? precedent : { ref, message: '', paiement: false };
+  garderBrouillonReinvitation(session); location.hash = 'coeurs-envoyes'; coeursEnvoyes(p, session);
+  $('[data-reinvitation-form] textarea')?.focus();
+});
 
 // Suivi : mises en relation offertes et du mois, speed datings inclus, demandes envoyées.
 // « coeur » : ancienne formule (supprimée le 31/10/2026), gardée pour un éventuel ancien abonnement.
@@ -756,21 +911,7 @@ async function suivi(el, p) {
   ].filter(Boolean).join('');
   const changer = window.LFB_PLAY || p.algerie ? '' : ` <a class="text-link" href="/abonnement/">${cle === 'decouverte' ? 'Voir les formules' : 'Changer'}</a>`;
   const badgeFormule = `<p class="espace-formule is-${esc(cle)}">Ta formule : <strong>${esc(f.nom)}</strong> <small>(${esc(f.prix)})</small>${changer}</p>`;
-  // Demandes : les attentes regroupées en une ligne, le reste en court ; les terminées repliées.
-  const date = (d) => new Date(d).toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long' });
-  const toutes = p.interets || [];
-  const reciproques = toutes.filter((i) => ['a_traiter', 'en_reserve'].includes(i.statut) && (i.reciproque || i.reponse === 'oui') && i.reponse !== 'non');
-  const attente = toutes.filter((i) => i.statut === 'a_traiter' && !reciproques.includes(i));
-  const terminee = (i) => ['termine', 'au_revoir'].includes(i.etat_affiche?.code);
-  const vivantes = toutes.filter((i) => ['mis_en_relation', 'en_reserve'].includes(i.statut) && !reciproques.includes(i) && !terminee(i));
-  const finies = toutes.filter((i) => !['a_traiter', 'mis_en_relation', 'en_reserve'].includes(i.statut) || terminee(i));
-  // Seconde chance (formules Passion et Prestige) : après un « pas pour moi », la demande peut repartir, 2 fois par profil.
-  const relance = (i) => (!i.relancable ? '' : i.relancable.inclus
-    ? (i.relancable.restantes > 0 ? ` <button type="button" class="btn btn-line espace-relancer" data-relancer="${esc(i.cible_ref)}">Renvoyer ma demande</button> <small>(encore ${esc(i.relancable.restantes)})</small>` : '')
-    : (window.LFB_PLAY || p.algerie ? '' : ' <a class="text-link" href="/abonnement/?formule=passion">Seconde chance avec Passion</a>'));
-  const ligne = (i) => `<li>n° ${esc(i.cible_ref)} · <strong>${esc(i.etat_affiche?.libelle || FIN_DEMANDE[i.fin] || (reciproques.includes(i) ? libelleInteret(i) : ETAT_DEMANDE[i.statut] || i.statut))}</strong>${i.date ? ` <small>${esc(date(i.date))}</small>` : ''}${relance(i)}</li>`;
-  const ici = attente.filter((i) => !i.sans_compte), absents = attente.filter((i) => i.sans_compte);
-  const demandes = !toutes.length ? '' : `${ici.length ? `<p class="espace-demandes-attente"><strong>En attente de sa réponse</strong> <span class="espace-nb">${ici.length}</span><br>La personne a reçu ton cœur. Dès qu’elle répond, tu es prévenu·e.<br><small>n° ${ici.map((i) => esc(i.cible_ref)).join(', n° ')}</small></p>` : ''}${absents.length ? `<p class="espace-demandes-attente"><strong>Pas encore sur l’appli</strong> <span class="espace-nb">${absents.length}</span><br>Ces personnes n’ont pas encore créé leur compte : elles ne peuvent pas te répondre pour l’instant. Continue à swiper.<br><small>n° ${absents.map((i) => esc(i.cible_ref)).join(', n° ')}</small></p>` : ''}${vivantes.length ? `<ul>${vivantes.map(ligne).join('')}</ul>` : ''}${finies.length ? `<details class="espace-demandes-finies"><summary>Historique <span class="espace-nb">${finies.length}</span></summary><p><small>Les demandes sans suite et les discussions terminées restent ici, avec leur état.</small></p><ul>${finies.map(ligne).join('')}</ul></details>` : ''}`;
+  const demandes = '<p><a class="text-link" href="#coeurs-envoyes">Retrouver mes cœurs envoyés et leurs réponses</a></p>';
   const heure = (d) => new Date(d).toLocaleTimeString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { hour: '2-digit', minute: '2-digit' });
   // Une photo par match en cours. Pas d'achat dans l'appli Play, ni depuis l'Algérie (paiement en ligne impossible).
   const peutPayer = !window.LFB_PLAY && !p.algerie;
@@ -792,15 +933,7 @@ async function suivi(el, p) {
   const blocAvant = finAvant ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Ton profil est mis en avant</h3><p>En tête du swipe jusqu’au ${esc(finAvant)}.</p>` : peutPayer ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Mets ton profil en avant</h3><p>7 jours en tête du swipe.</p>${boutonService('profil_avant', 'Profil mis en avant pendant 7 jours', '5 €', 'Mettre en avant · 5 €')}` : '';
   el.innerHTML = `<h3>Mon suivi</h3>${badgeFormule}<ul>${lignes}</ul>${blocChoisi}${blocAvant}${blocPhoto}
     <p><a class="po-btn" href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Swiper les profils</a></p>
-    <h3>Mes demandes de match</h3>${reciproques.length ? `<section class="espace-demandes-attente"><h4>Intérêts réciproques en attente</h4><p>Vous vous êtes choisis. La discussion pourra s’ouvrir lorsque les conditions de mise en relation seront réunies. Ce n’est pas un blocage de ton compte.</p><ul>${reciproques.map(ligne).join('')}</ul></section>` : ''}${demandes ? demandes : !reciproques.length ? '<p>Aucune pour l’instant. <a class="text-link" href="/rencontres/#profils-anonymes">Voir les profils</a></p>' : ''}`;
-  el.querySelectorAll('[data-relancer]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true;
-    try {
-      const { data } = await supabase.auth.getSession();
-      await appelProfil({ action: 'annonce_relancer', ref: Number(b.dataset.relancer) }, data.session);
-      b.outerHTML = '<small>✓ Ta demande est repartie</small>';
-    } catch (err) { b.disabled = false; b.insertAdjacentHTML('afterend', ` <small>${err.code === 'hors_de_ses_criteres' ? 'Ce profil cherche quelqu’un d’un autre âge ou d’une autre zone.' : err.code === 'relances_epuisees' ? 'Tu as déjà renvoyé 2 fois cette demande.' : err.code === 'formule_requise' ? 'Réservé aux formules Passion et Prestige.' : 'Ça n’a pas fonctionné. Réessaie dans un instant.'}</small>`); }
-  }));
+    <h3>Mes cœurs</h3>${demandes}`;
   el.querySelectorAll('[data-photo-acheter]').forEach((b) => b.addEventListener('click', async () => {
     const ref = b.dataset.photoAcheter, st = el.querySelector(`[data-photo-statut="${ref}"]`);
     if (!el.querySelector(`[data-photo-cgv="${ref}"]`)?.checked) { st.textContent = 'Coche la case des conditions de vente pour continuer.'; return; }
@@ -1127,12 +1260,13 @@ async function interetsRecus(session, profilPret = null) {
       <h3>${esc(infos.join(' · '))}</h3>
       ${ligneDifference(i.differences)}
       ${boutonVoirProfil(f, i.differences)}
+      ${rendreCoeurAnime(i.message || "")}
       ${f.profil ? `<p><strong>Qui je suis :</strong> <span data-membre>${esc(f.profil)}</span></p>` : ''}
       ${f.recherche ? `<p><strong>Qui je cherche${esc(ages)} :</strong> <span data-membre>${esc(f.recherche)}</span></p>` : ''}
       ${secteurLisible(f.secteur) ? `<p><strong>Cherche en :</strong> ${esc(secteurLisible(f.secteur))}</p>` : ''}
       ${rep}${moderation(f.ref)}</div></article>`;
   };
-  const afficher = () => { box.innerHTML = `${notification ? `<p class="interet-notification" role="status">${esc(notification.texte)}</p>` : ''}${liste.length ? enDeuxTemps(liste, carte, 'interet', notificationId) : '<p>Aucun nouvel intérêt à traiter pour le moment. Les intérêts terminés ou déjà traités ne créent pas de nouveau match.</p>'}`; const sec = box.closest('section'); if (sec) { sec.hidden = false; if (!sec.dataset.montre && location.hash === `#${sec.id}`) { sec.dataset.montre = '1'; sec.scrollIntoView({ behavior: 'smooth' }); } } };
+  const afficher = () => { liste = [...new Map(liste.map((i) => [i.id, i])).values()]; box.innerHTML = `${notification ? `<p class="interet-notification" role="status">${esc(notification.texte)}</p>` : ''}${liste.length ? enDeuxTemps(liste, carte, 'interet', notificationId) : '<p>Aucun nouvel intérêt à traiter pour le moment. Les intérêts terminés ou déjà traités ne créent pas de nouveau match.</p>'}`; const sec = box.closest('section'); if (sec) { sec.hidden = false; if (!sec.dataset.montre && location.hash === `#${sec.id}`) { sec.dataset.montre = '1'; sec.scrollIntoView({ behavior: 'smooth' }); } } };
   try { ({ interets: liste = [], notification } = await appelProfil({ action: 'annonce_interets_recus', ...(notificationId ? {notification_id:notificationId} : {}) }, session)); await profilPret;afficher(); }
   catch { await profilPret;const sec=box.closest('section');if(sec)sec.hidden=false;box.innerHTML = '<p role="status">Les intérêts reçus ne peuvent pas être chargés pour le moment. Cela ne signifie pas que ta liste est vide.</p><button type="button" class="btn btn-line" data-recharger-interets>Réessayer</button>';box.querySelector('[data-recharger-interets]').addEventListener('click',()=>interetsRecus(session));if(sec&&location.hash==='#interets')sec.scrollIntoView({block:'start'});return; }
   ecouter(box, 'click', async (e) => {

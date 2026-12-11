@@ -63,7 +63,7 @@ test('deux photos reçues : le profil reste en attente de validation humaine',as
 test('un profil non validé ne peut pas envoyer de cœur ni répondre oui',async()=>{
  const a={id,ref:900,status:'a_verifier',user_id:uid,email:user.email};let ecritures=0;
  for(const action of ['annonce_interet','annonce_swipe','annonce_relancer']){
-  const r=await handleAnnonces(action,{ref:9,choix:'oui'},{...base,read:async p=>p.includes('/annonces?or=')?[a]:[],insert:async()=>{ecritures++;return {};}});
+  const r=await handleAnnonces(action,{ref:9,choix:'oui'},{...base,read:async p=>(p.includes('/annonces?or=')||p.includes(`/annonces?user_id=eq.${uid}`))?[a]:[],insert:async()=>{ecritures++;return {};}});
   assert.equal(r.status,403);assert.equal((await r.json()).error,'profil_non_verifie');
  }assert.equal(ecritures,0);
 });

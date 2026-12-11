@@ -4898,7 +4898,7 @@ body:is(.tayri-homme, .tayri-femme) .tayri-celib .swipe-boutons .swipe-annuler:d
 .app-ligne-texte small { font-size: 14px; color: #74616a; }
 .app-badge { flex: none; min-width: 28px; height: 28px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #c8452a; color: #fff; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
 .app-badge[hidden] { display: none; }
-.espace .room-name, .espace .lfb-azul, .espace .tayri-espace-tete { display: none !important; }
+.espace .room-name, .espace .lfb-azul { display: none !important; }
 body:has(.espace) .tayri-fil { display: none; }
 .espace[data-vue] { padding-top: 20px; }
 .espace:not([data-vue]) { padding-top: 14px; }
@@ -5067,3 +5067,56 @@ body.tayri-homme .tayri-celib :is(.swipe-compteur, .swipe-aide, .swipe-adresse, 
 /* Changer une de ses photos (9 déc. 2026) */
 .photo-a-changer { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .photo-a-changer .link-button { font-size: 13px; }
+
+/* Mes cœurs : les réponses reçues et les demandes envoyées restent accessibles sur téléphone. */
+.coeurs-reperes { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.coeurs-solde { padding: 12px 16px; border: 1px solid #d8e1ef; border-radius: 12px; background: #edf2fb; color: #23304b; }
+.coeurs-table-wrap { overflow-x: auto; margin: 16px 0; }
+.coeurs-table { width: 100%; border-collapse: collapse; text-align: start; font-size: 15px; }
+.coeurs-table :is(th,td) { padding: 14px 12px; border-bottom: 1px solid #d8e1ef; vertical-align: top; }
+.coeurs-table thead th { background: #edf2fb; color: #273b80; }
+.coeurs-table tbody th { min-width: 90px; font-size: 16px; }
+.coeurs-table small { display: block; margin-top: 6px; color: #52627d; font-weight: 400; line-height: 1.5; }
+.coeurs-table td:last-child { min-width: 160px; }
+.coeurs-table .btn { margin: 0 0 6px; min-height: 44px; }
+.coeur-mot, .interet-mot { white-space: pre-wrap; overflow-wrap: anywhere; }
+.coeur-etat { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #edf2fb; color: #273b80; }
+.coeur-etat.is-accepte, .coeur-etat.is-relation { background: #e2f1e8; color: #225d3c; }
+.coeur-etat.is-refuse { background: #fae9ee; color: #7a2942; }
+.coeur-etat.is-annule, .coeur-etat.is-termine { background: #eef0f4; color: #4a5264; }
+.coeur-reinvitation { display: grid; gap: 14px; margin: 24px 0; padding: 20px; border: 2px solid #6b43a8; border-radius: 18px; background: #fff; }
+.coeur-reinvitation h3, .coeur-reinvitation p { margin: 0; }
+.coeur-reinvitation > label:not(.annonce-case) { display: grid; gap: 8px; font-weight: 600; }
+.coeur-reinvitation textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #9baec8; border-radius: 12px; font: inherit; resize: vertical; }
+.coeur-reinvitation > .btn, .coeur-reinvitation > .link-button { justify-self: start; min-height: 44px; }
+.coeur-credit { padding: 12px; border-radius: 12px; background: #e2f1e8; color: #225d3c; }
+.interet-mot { padding: 12px; border-inline-start: 3px solid #6b43a8; background: #f3eff9; }
+@media (max-width: 640px) {
+  .coeurs-table, .coeurs-table tbody { display: block; }
+  .coeurs-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .coeurs-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 14px; padding: 8px; border: 1px solid #d8e1ef; border-radius: 14px; background: #fff; }
+  .coeurs-table tbody :is(th,td) { min-width: 0; padding: 8px; border: 0; }
+  .coeurs-table td:nth-child(3), .coeurs-table td:nth-child(4) { grid-column: 1 / -1; }
+  .coeurs-table [data-col]::before { content: attr(data-col); display: block; margin-bottom: 6px; color: #52627d; font-size: 12px; font-weight: 500; }
+  .coeurs-table td:last-child { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .coeurs-table td:last-child::before { flex-basis: 100%; }
+  .coeurs-table td:last-child:empty { display: none; }
+  .coeur-reinvitation { padding: 16px; }
+}
+
+
+/* Le menu illustré est l'unique navigation principale de l'espace célibataire. */
+.tayri-espace-tete .tayri-onglets a { position: relative; }
+.tayri-espace-tete .tayri-onglets .app-badge { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; }
+.espace .tayri-espace-tete { display: block !important; }
+.espace[data-vue] .tayri-espace-tete { margin-top: 0; box-shadow: none; background: transparent; padding-bottom: 0; }
+.celib-services { margin: 20px 0; padding: 14px 18px; border: 1px solid #d8c6a9; border-radius: 16px; }
+.celib-services > summary { cursor: pointer; font-weight: 700; }
+.celib-services .espace-liens { margin-top: 12px; }
+.espace[data-vue="coeurs"] .coeurs-onglets { display: flex !important; gap: 8px; padding: 6px; margin: 18px 0; border-radius: 16px; background: #e9edf7; }
+.coeurs-onglets a { flex: 1; padding: 12px 16px; min-height: 44px; box-sizing: border-box; border-radius: 12px; text-align: center; text-decoration: none; color: #273b80; font-weight: 700; }
+.coeurs-onglets a[aria-current] { background: #273b80; color: #fff; }
+.espace[data-vue="coeurs"][data-coeurs-onglet="envoyes"] [data-coeurs-panel="recus"],
+.espace[data-vue="coeurs"][data-coeurs-onglet="recus"] [data-coeurs-panel="envoyes"] { display: none !important; }
+body:has(.espace) .barre-app.tayri-barre, body:has(.swipe-page) .barre-app.tayri-barre { display: none !important; }
+.coeur-mot summary { padding: 8px 0; cursor: pointer; font-size: 14px; }

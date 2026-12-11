@@ -20,6 +20,19 @@ import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
 import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
 
+// Un seul menu illustré pour découvrir, suivre ses cœurs et discuter.
+function enTeteCelib(actif = '', espace = false) {
+  const lien = (ancre) => espace ? `#${ancre}` : `/mon-espace/#${ancre}`;
+  const items = [
+    ['decouvrir', 'decouvrir', 'Découvrir', '/rencontres/swipe/'],
+    ['coeurs', 'matchs', 'Mes cœurs', lien('coeurs-envoyes')],
+    ['discussion', 'discussions', 'Discuter', lien('discussion')],
+    ['lives', 'lives', 'Lives', '/salon/'],
+    ['profil', 'profil', 'Mon profil', lien('mon-profil')],
+  ];
+  return `<header class="swipe-tete"><p class="tayri-hero"${espace ? ' data-vue-home' : ''}><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire">${items.map(([id, image, texte, href]) => `<a href="${href}" data-nav-celib="${id}"${actif === id ? ' aria-current="page"' : ''}><img data-tayri-img="${image}" src="/images/celib/onglet-${image}-femme.webp" width="96" height="96" alt=""><span>${texte}</span>${['coeurs', 'discussion', 'profil'].includes(id) && espace ? `<b class="app-badge" data-app-badge="${id}" hidden></b>` : ''}</a>`).join('')}</nav></header>`;
+}
+
 // « Comment ça marche » : trois boutons qui s'ouvrent (Lamia, 15 nov. 2026) : le swipe, les formules en tableau, ce que voit ton match.
 function guideTroisBoutons() {
   const [D, P, X] = ['decouverte', 'passion', 'prestige'].map((id) => FORMULES.find((f) => f.id === id));
@@ -47,7 +60,7 @@ function guideTroisBoutons() {
         <li><strong>Tu découvres des profils anonymes</strong><span>Un numéro, un âge, une région, et ce que la personne a écrit. Jamais de prénom ni de photo.</span></li>
         <li><strong>Cœur à droite, croix à gauche</strong><span>Sans limite. Tu ne vois que les personnes qui correspondent à vos critères (âge à 7 ans près, zone).</span></li>
         <li><strong>Vous vous choisissez tous les deux ?</strong><span>C’est un match : une discussion privée s’ouvre dans ton espace, et tu découvres son profil complet.</span></li>
-        <li><strong>Pour te faire remarquer</strong><span>Un mot doux, inclus chaque mois dans ta formule, arrive avec ton cœur et te met en tête de sa pile.</span></li>
+        <li><strong>Pour te faire remarquer</strong><span>Un cœur animé peut porter ton mot personnel, facultatif et inclus. Les cœurs disponibles dépendent de ta formule.</span></li>
       </ol>
       <p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Aller au swipe</a></p></div></details>
     <details class="guide-bouton"><summary><span class="guide-ico" aria-hidden="true">✦</span> Les formules</summary><div class="guide-panneau">
@@ -216,6 +229,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/fonts/polices.css">
 <link rel="stylesheet" href="/assets/maison.css?v=${VERSION}">
+<link rel="stylesheet" href="/assets/coeur-anime.css?v=${VERSION}">
 <link rel="stylesheet" href="/assets/tayri.css?v=${VERSION}">
 </head>
 <body class="tayri-shell" data-tayri-univers="${universTayri(path, room)}" data-room="${esc(room?.slug || '')}" data-ambiance="${esc(ambianceDouce(ambiance || room?.slug || ''))}" data-accent="${esc(accent)}">
@@ -847,21 +861,12 @@ page(
       <p class="espace-sortie"><button class="btn btn-deconnexion" type="button" data-espace-logout><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Se déconnecter</button></p>
     </div>
     <p class="lfb-azul" lang="ber" data-vue-home>ⴰⵣⵓⵍ</p>
-    <div class="tayri-celib tayri-espace-tete" data-vue-home><header class="swipe-tete"><p class="tayri-hero"><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire"><a href="/rencontres/swipe/"><img data-tayri-img="decouvrir" src="/images/celib/onglet-decouvrir-femme.webp" width="96" height="96" alt=""><span>Découvrir</span></a><a href="#interets"><img data-tayri-img="matchs" src="/images/celib/onglet-matchs-femme.webp" width="96" height="96" alt=""><span>Mes matchs</span></a><a href="#discussion"><img data-tayri-img="discussions" src="/images/celib/onglet-discussions-femme.webp" width="96" height="96" alt=""><span>Discussions</span></a><a href="/salon/"><img data-tayri-img="lives" src="/images/celib/onglet-lives-femme.webp" width="96" height="96" alt=""><span>Lives</span></a><a href="#mon-profil"><img data-tayri-img="profil" src="/images/celib/onglet-profil-femme.webp" width="96" height="96" alt=""><span>Mon profil</span></a></nav></header></div>
+    <div class="tayri-celib tayri-espace-tete">${enTeteCelib("", true)}</div>
     <h1 data-vue-home>Bonjour <span data-espace-nom></span></h1>
     <a class="app-choix" href="#interets" data-app-choix data-vue-home hidden><span class="app-choix-texte"><strong data-app-choix-titre></strong><small>Touche pour répondre</small></span><span class="app-choix-bouton">Voir et répondre</span></a>
-    <nav class="app-lignes" data-vue-home aria-label="Mon espace">
-      <a class="app-ligne" href="#discussion"><span class="app-ico is-rose"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg></span><span class="app-ligne-texte"><strong>Mes discussions</strong><small>Écrire à mes matchs</small></span><span class="app-badge" data-app-badge="discussion" hidden></span></a>
-      <a class="app-ligne" href="#interets"><span class="app-ico is-or"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg></span><span class="app-ligne-texte"><strong>Mes cœurs</strong><small>Ceux qui m’ont choisi·e</small></span><span class="app-badge" data-app-badge="coeurs" hidden></span></a>
-      <a class="app-ligne" href="#mon-profil"><span class="app-ico is-vert"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg></span><span class="app-ligne-texte"><strong>Mon profil</strong><small>Mes infos et mes photos</small></span><span class="app-badge" data-app-badge="profil" hidden></span></a>
-      <a class="app-ligne" href="/rencontres/swipe/"><span class="app-ico is-bleu"><svg class="ico" aria-hidden="true"><use href="/icones.svg#compass"/></svg></span><span class="app-ligne-texte"><strong>Découvrir des profils</strong><small>Un par un</small></span></a>
-      <a class="app-ligne" href="#coaching"><span class="app-ico is-or"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg></span><span class="app-ligne-texte"><strong>Coaching avec Lamia</strong></span></a>
-      <a class="app-ligne" href="#speed-dating"><span class="app-ico is-rose"><svg class="ico" aria-hidden="true"><use href="/icones.svg#theater"/></svg></span><span class="app-ligne-texte"><strong>Speed dating</strong><small>Mes soirées</small></span></a>
-      <a class="app-ligne" href="#abonnement"><span class="app-ico is-bleu"><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg></span><span class="app-ligne-texte"><strong>Mon abonnement</strong><small>Changer ou me désabonner</small></span></a>
-      <a class="app-ligne" href="#achats"><span class="app-ico is-or"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg></span><span class="app-ligne-texte"><strong>Mes achats</strong></span></a>
-      <a class="app-ligne" href="#boutiques"><span class="app-ico is-vert"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gem"/></svg></span><span class="app-ligne-texte"><strong>Les boutiques</strong></span></a>
-      <a class="app-ligne" href="#mon-compte"><span class="app-ico is-bleu"><svg class="ico" aria-hidden="true"><use href="/icones.svg#settings"/></svg></span><span class="app-ligne-texte"><strong>Mon compte</strong></span></a>
-    </nav>
+    <details class="celib-services" data-vue-home><summary>Autres services et mon compte</summary>
+      <div class="espace-liens"><a href="#coaching">Coaching avec Lamia</a><a href="#speed-dating">Speed dating</a><a href="#abonnement">Mon abonnement</a><a href="#achats">Mes achats</a><a href="#boutiques">Les boutiques</a><a href="#mon-compte">Mon compte</a></div>
+    </details>
 
     <section class="espace-admin" data-espace-admin data-vue-home hidden>
       <h2>Espace administratrice</h2>
@@ -896,18 +901,24 @@ page(
       <div data-espace-discussion></div>
     </section>
 
-    <section id="match-live" data-vue-de="coeurs" hidden>
+    <nav class="coeurs-onglets" data-vue-de="coeurs" aria-label="Mes cœurs"><a href="#coeurs-envoyes" data-coeurs-onglet="envoyes">Envoyés</a><a href="#interets" data-coeurs-onglet="recus">Reçus</a></nav>
+    <section id="coeurs-envoyes" data-vue-de="coeurs" data-coeurs-panel="envoyes" hidden>
+      <h2 id="coeurs-envoyes-titre">Cœurs envoyés</h2>
+      <p>Retrouve chaque cœur et la réponse de la personne. Tu peux annuler une demande tant qu’elle n’a pas été acceptée.</p>
+      <div data-coeurs-envoyes><p class="loading">Chargement de tes cœurs envoyés…</p></div>
+    </section>
+    <section id="match-live" data-vue-de="coeurs" data-coeurs-panel="recus" hidden>
       <h2>Match en direct</h2>
       <p>Pendant son live, Lamia peut te proposer une personne compatible, même si tu es déjà en match. Veux-tu être prévenu(e) ?</p>
       <div data-espace-matchlive><p class="loading">Un instant…</p></div>
     </section>
-    <section id="propositions" data-vue-de="coeurs" hidden>
+    <section id="propositions" data-vue-de="coeurs" data-coeurs-panel="recus" hidden>
       <h2>Profils proposés par Lamia</h2>
       <p>Dis oui ou non. <strong>Si vous dites oui tous les deux, c’est un match.</strong></p>
             <div class="espace-interets" data-espace-propositions><p class="loading">Un instant…</p></div>
     </section>
-    <section id="interets" data-vue-de="coeurs" hidden>
-      <h2>Intérêts reçus</h2>
+    <section id="interets" data-vue-de="coeurs" data-coeurs-panel="recus" hidden>
+      <h2>Cœurs reçus</h2>
       <p>Ces personnes ont choisi ton profil. Dis oui si elles te plaisent aussi.</p>
       <div class="espace-interets" data-espace-interets><p class="loading">Un instant…</p></div>
     </section>
@@ -1695,7 +1706,7 @@ const tableauFormules = () => {
     ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
     ['Profil prioritaire dans le matching', non, non, oui],
     ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', '7 jours chaque mois'],
-    ['Cœurs avec message', `${d.coeursMois} chaque mois`, `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
+    ['Cœurs animés inclus', d.coeursMois ? `${d.coeursMois} chaque mois` : 'Aucun cœur offert', `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
     ['Love coaching avec Lamia', 'À l’unité', 'À l’unité', '-20 %'],
   ];
   return `<h2 class="annonces-titre">Les formules en un coup d’œil</h2>
@@ -1804,11 +1815,7 @@ page(
     path: '/rencontres/swipe/',
     room: roomBySlug.patio,
     scripts: ['/assets/swipe.js'],
-    body: `<div class="po-app swipe-page tayri-celib"><header class="swipe-tete">
-  <h1 class="tayri-hero"><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></h1>
-  <nav class="tayri-onglets" aria-label="Mon espace célibataire"><a href="/rencontres/swipe/" aria-current="page"><img data-tayri-img="decouvrir" src="/images/celib/onglet-decouvrir-femme.webp" width="96" height="96" alt=""><span>Découvrir</span></a><a href="/mon-espace/#interets"><img data-tayri-img="matchs" src="/images/celib/onglet-matchs-femme.webp" width="96" height="96" alt=""><span>Mes matchs</span></a><a href="/mon-espace/#discussion"><img data-tayri-img="discussions" src="/images/celib/onglet-discussions-femme.webp" width="96" height="96" alt=""><span>Discussions</span></a><a href="/salon/"><img data-tayri-img="lives" src="/images/celib/onglet-lives-femme.webp" width="96" height="96" alt=""><span>Lives</span></a><a href="/mon-espace/#mon-profil"><img data-tayri-img="profil" src="/images/celib/onglet-profil-femme.webp" width="96" height="96" alt=""><span>Mon profil</span></a></nav>
-  <details class="swipe-explique"><summary>Comment ça marche ?</summary><p>À droite (cœur) s’il t’intéresse, à gauche (croix) sinon, sans limite. Ton identité reste secrète : on ne voit que des numéros de profil. Si vous vous choisissez tous les deux, Lamia est prévenue et vous met en relation.</p><p>Mot doux : ton cœur part avec quelques mots. Dans « Voir le profil », tu peux aussi demander à Lamia de vous mettre en relation (8 €).</p></details>
-</header>
+    body: `<div class="po-app swipe-page tayri-celib">${enTeteCelib('decouvrir')}
 <div class="swipe-app">
   <p class="swipe-antighost"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> <strong>Appli anti-ghosting</strong> : ici, on ne disparaît pas. Pour dématcher, on se dit au revoir.</p>
   <p class="swipe-abo" data-swipe-abo hidden></p>
@@ -1819,7 +1826,7 @@ page(
   <p class="swipe-adresse" data-swipe-adresse hidden></p>
   ${SWIPE_DEFS}
   <div class="swipe-pile" data-swipe><p class="annonce-vide">Les profils arrivent…</p></div>
-  <div class="swipe-boutons avec-noms" data-swipe-boutons hidden><button type="button" data-swipe-non aria-label="Pas pour moi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#croix"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Passer</span><button type="button" class="swipe-annuler" data-swipe-annuler aria-label="Revenir au profil précédent" disabled><svg class="ico" aria-hidden="true"><use href="/icones.svg#retour"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Retour</span><button type="button" class="swipe-mot" data-swipe-mot aria-label="Envoyer mon cœur avec un mot doux"><img class="tayri-coeur-bouton" src="/images/marque/tayri-coeur.webp" alt="" width="30" height="30"></button><span class="swipe-bouton-nom" aria-hidden="true" data-swipe-mot-nom>Mot doux</span><button type="button" data-swipe-oui aria-label="Ce profil m’intéresse"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Cœur</span></div>
+  <div class="swipe-boutons avec-noms" data-swipe-boutons hidden><button type="button" data-swipe-non aria-label="Pas pour moi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#croix"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Passer</span><button type="button" class="swipe-annuler" data-swipe-annuler aria-label="Revenir au profil précédent" disabled><svg class="ico" aria-hidden="true"><use href="/icones.svg#retour"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Retour</span><button type="button" class="swipe-mot" data-swipe-mot aria-label="Envoyer un cœur animé avec un mot facultatif"><img class="tayri-coeur-bouton" src="/images/marque/tayri-coeur.webp" alt="" width="30" height="30"></button><span class="swipe-bouton-nom" aria-hidden="true" data-swipe-mot-nom>Cœur animé</span><button type="button" data-swipe-oui aria-label="Ce profil m’intéresse"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg></button><span class="swipe-bouton-nom" aria-hidden="true">Cœur</span></div>
   <div class="tayri-matchs" data-tayri-matchs hidden></div>
   <p class="swipe-aide">La flèche ronde te fait revenir sur ton dernier choix. Sur ordinateur : flèches ← et → du clavier. Ajoute le site à ton écran d’accueil pour l’avoir comme une application.</p>
 </div></div>`,
@@ -2388,7 +2395,7 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
-for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));

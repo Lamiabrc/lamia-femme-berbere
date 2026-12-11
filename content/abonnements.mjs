@@ -4,14 +4,14 @@
 export const FORMULES = [
   // Grille nettoyée (Lamia, 28 nov. 2026) : 14 jours de discussion pour tous, plus de promesse de speed dating chaque mois.
   { id: 'decouverte', nom: 'Découverte', mois: 0, accroche: 'Pour commencer, sans rien payer',
-    avantages: ['Ton profil vérifié et affiché anonymement', 'Swipe sans limite, et tu peux revenir sur le dernier profil', 'Matchs gratuits, 1 à la fois : dès qu’il se termine, un autre peut commencer', '14 jours de discussion avec ton match', '1 cœur avec message offert chaque mois', 'Le nombre de personnes qui t’ont choisi·e'],
-    mises: 1, speedDatings: 0, swipesJour: null, matchs: 1, coeursMois: 1, discussionJours: 14, retourSwipe: 1 },
+    avantages: ['Ton profil vérifié et affiché anonymement', 'Swipe sans limite, et tu peux revenir sur le dernier profil', 'Matchs gratuits, 1 à la fois : dès qu’il se termine, un autre peut commencer', '14 jours de discussion avec ton match', 'Le nombre de personnes qui t’ont choisi·e'],
+    mises: 1, speedDatings: 0, swipesJour: null, matchs: 1, coeursMois: 0, discussionJours: 14, retourSwipe: 1 },
   { id: 'passion', nom: 'Passion', mois: 900, accroche: 'Le choix des cœurs sérieux', vedette: true,
-    avantages: ['Les photos de tes matchs, s’ils ou elles acceptent', 'Qui t’a choisi·e : les profils qui t’ont swipé·e, en tête de ta pile', 'Matchs illimités, 3 en cours en même temps', '3 cœurs avec message chaque mois', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 2 fois par profil', 'Revenir en arrière dans le swipe, jusqu’à 10 profils', '1 speed dating par mois, quand une soirée est organisée', 'Échange de numéros avec votre accord à tous les deux, même si ton match n’est pas abonné·e', 'Tout ce que contient Découverte'],
+    avantages: ['Les photos de tes matchs, s’ils ou elles acceptent', 'Qui t’a choisi·e : les profils qui t’ont swipé·e, en tête de ta pile', 'Matchs illimités, 3 en cours en même temps', '3 cœurs animés, mot facultatif inclus, chaque mois', 'Seconde chance : après un cœur refusé, tu peux renvoyer ta demande, 2 fois par profil', 'Revenir en arrière dans le swipe, jusqu’à 10 profils', '1 speed dating par mois, quand une soirée est organisée', 'Échange de numéros avec votre accord à tous les deux, même si ton match n’est pas abonné·e', 'Tout ce que contient Découverte'],
     mises: null, speedDatings: 1, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 2, matchs: 3, coeursMois: 3, discussionJours: 14, retourSwipe: 10 },
   { id: 'prestige', nom: 'Prestige', mois: 2900, lancement: { prix: 2200, places: 20 }, accroche: 'Le maximum de chances, en priorité',
     // Refonte du 8 déc. 2026 (Lamia, après étude de Tinder Platinum, HingeX, Meetic) : 4 avantages que Passion n'a pas.
-    avantages: ['Tes cœurs passent en premier : ton profil arrive en tête chez les personnes que tu choisis', 'Ton profil mis en avant tout le mois, et en priorité dans le matching', 'Présenté·e en live par Lamia, une fois par mois', 'Mode discret : ton profil n’est visible que par les personnes que tu choisis', 'Matchs illimités, 6 en cours en même temps', '10 cœurs avec message chaque mois', 'Tout ce que contient Passion'],
+    avantages: ['Tes cœurs passent en premier : ton profil arrive en tête chez les personnes que tu choisis', 'Ton profil mis en avant tout le mois, et en priorité dans le matching', 'Présenté·e en live par Lamia, une fois par mois', 'Mode discret : ton profil n’est visible que par les personnes que tu choisis', 'Matchs illimités, 6 en cours en même temps', '10 cœurs animés, mot facultatif inclus, chaque mois', 'Tout ce que contient Passion'],
     mises: null, speedDatings: 2, prioritaire: true, coeursPrioritaires: true, discret: true, presenteLive: true, avantJours: 31, coeursMois: 10, remiseCoaching: 20, photoMatch: true, swipesJour: null, quiMaChoisi: true, relancesRefus: 4, retourSwipe: null, matchs: 6, discussionJours: 14 },
 ];
 // Les abonnés Prestige d'avant le 29 nov. 2026 gardent leurs discussions sans limite (Lamia, 28 nov. 2026).
@@ -40,6 +40,10 @@ export const UNITES = [
   // Vendus par 3 (Lamia, 28 nov. 2026) : 18 paiements ouverts pour 2 réussis à 2 € l'un.
   // Plus vendu depuis le 30 nov. 2026 (exigence Stripe : pas de paiement par message) : uniquement inclus chaque mois dans les formules.
   { id: 'coeur_message', nom: '3 cœurs avec message', prix: 500, lot: 3, horsVente: true, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Ton cœur arrive avec une phrase de toi : ton profil passe en tête de sa pile, ta phrase affichée. Anonyme, numéros et liens masqués. Depuis le swipe.' },
+  // Nouvelle invitation après un refus ; le mot personnel reste facultatif et gratuit.
+  // Vente fermée côté serveur tant que REINVITATION_PAYANTE_ACTIVE n'est pas explicitement activée.
+  { id: 'reinvitation', nom: 'Une réinvitation', prix: 300, lot: 1, depuisEspace: true, lien: '/mon-espace/#coeurs-envoyes', texte: 'Une nouvelle invitation après un refus. Tu peux y joindre un mot, gratuitement, ou l’envoyer sans mot. La personne reste libre de répondre ou non.' },
+  { id: 'coeur_anime', nom: 'Un cœur animé', prix: 200, lot: 1, depuisEspace: true, lien: '/rencontres/swipe/', texte: 'Un cœur animé pour inviter un profil. Tu peux y joindre un mot, gratuitement, ou l’envoyer sans mot. La personne reste libre de répondre ou non.' },
   // La Mini (Lamia, 2 déc. 2026) : petite formule d'essai de 7 jours, un seul paiement. Pas un paiement par message (règle Stripe) :
   // un accès limité dans le temps qui contient 1 cœur avec ton petit mot et « Qui m'a choisi·e » pendant 7 jours.
   // Ouverte le 2 déc. 2026 à la demande de Lamia (message envoyé à Stripe en parallèle).
