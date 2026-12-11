@@ -19,6 +19,7 @@ import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLan
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
 import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
+import { publicitePourPage } from '../content/publicites.mjs';
 
 // Un seul menu illustré pour découvrir, suivre ses cœurs et discuter.
 function enTeteCelib(actif = '', espace = false) {
@@ -184,6 +185,7 @@ const TAYRI_LD = { '@type': 'MobileApplication', '@id': SITE_URL + '/#tayri', na
 // Pièces sombres passées au style clair et pastel de la Maison.
 const ambianceDouce = (a) => (['salon', 'ecrin', 'bibliotheque', 'grenier', 'galerie', 'patio', 'dressing', 'coiffeuse', 'atelier'].includes(a) ? 'douce' : a);
 function layout({ title, description, path, room, body, scripts = [], noindex = false, ambiance, ogTitle, ogDescription, ogImage, ogImageAlt, ogImageWidth = 600, ogImageHeight = 600 }) {
+  const publicite = publicitePourPage(path, { noindex });
   const canonical = SITE_URL + path;
   const accent = room?.accent || 'rouge';
   const socialTitle = ogTitle || title;
@@ -238,9 +240,11 @@ ${header(room, path)}
 <main id="contenu">
 ${entreeTayri(path, room)}
 ${body}
+${publicite}
 </main>
 ${footer()}
 <script type="module" src="/assets/maison.js?v=${VERSION}"></script>
+${publicite ? `<script src="/assets/publicites.js?v=${VERSION}" defer></script>` : ''}
 ${scripts.map((s) => `<script type="module" src="${s}?v=${VERSION}"></script>`).join('\n')}
 </body>
 </html>`;
@@ -2396,6 +2400,7 @@ await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
 for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+await cp(join(ROOT, 'src', 'publicites.js'), join(DIST, 'assets', 'publicites.js'));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));

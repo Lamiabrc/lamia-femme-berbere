@@ -367,3 +367,9 @@ html[dir='rtl'] .tayri-shell[data-tayri-univers] :is(.head-arch.has-image, .head
 /* Accueil : un visiteur voit d'abord « Créer mon profil » ; un membre connecté retrouve ses profils (8 déc. 2026). */
 .a-compte .tayri-seul-visiteur, html:not(.a-compte) .tayri-seul-membre { display: none !important; }
 .tayri-lien-doux { display: block; margin-top: 10px; font-size: 14px; color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Un emplacement dans le contenu, éloigné de la navigation fixe du téléphone. */
+.tayri-publicite { max-inline-size: 970px; margin: 32px auto; padding: 16px; border-block-start: 1px solid #d8c3a0; }
+.tayri-publicite-label { margin: 0 0 8px; color: #6b625a; font-size: 11px; text-align: center; }
+.tayri-publicite-choix { display: block; margin: 12px auto 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.tayri-publicite-choix[hidden] { display: none; }
