@@ -17,16 +17,17 @@ const cleJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
 const aideQ = (texte) => `<details class="aide-q"><summary aria-label="Comprendre"><span aria-hidden="true">?</span></summary><p>${texte}</p></details>`;
 const jour = (iso) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + (/T00:00/.test(iso) ? '' : ` · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`);
 const appel = async (body) => { const { data: { session } } = await supabase.auth.getSession(); token = session?.access_token || token; return api(body, token); };
-const ERREURS = { couple_requis: 'Ça vient avec l’abonnement Couple.', code_invalide: 'Ce code ne marche pas (ou il a expiré). Demande-lui un nouveau code.', complet: 'Cet espace a déjà ses deux membres.', deja_en_couple: 'Tu as déjà un espace de couple.', titre_requis: 'Écris ce que vous allez faire.', date_invalide: 'Choisis une date à venir.', trop_tot: 'La salle s’ouvre 15 minutes avant la soirée.', terminee: 'Cette soirée est terminée.', deja_commencee: 'La soirée a déjà commencé.', seul: 'Invite d’abord ton ou ta partenaire dans votre espace.', video_not_configured: 'La salle n’est pas encore disponible.', video_indisponible: 'La salle ne s’ouvre pas pour le moment. Réessaie dans un instant.' };
+const ERREURS = { couple_requis: 'Ça vient avec l’abonnement Couple.', code_invalide: 'Ce code ne marche pas (ou il a expiré). Demande-lui un nouveau code.', complet: 'Cet espace a déjà ses deux membres.', deja_en_couple: 'Tu as déjà un espace de couple.', titre_requis: 'Écris ce que vous allez faire.', date_invalide: 'Choisis une date à venir.', trop_tot: 'La salle s’ouvre 15 minutes avant la soirée.', terminee: 'Cette soirée est terminée.', deja_commencee: 'La soirée a déjà commencé.', seul: 'Invite d’abord ton ou ta partenaire dans votre espace.', video_not_configured: 'La salle n’est pas encore disponible.', video_indisponible: 'La salle ne s’ouvre pas pour le moment. Réessaie dans un instant.', email_invalide: 'Vérifie son adresse email.', email_toi: 'C’est ton adresse : écris celle de ton ou ta partenaire.', trop_invitations: 'Tu as déjà envoyé 3 invitations aujourd’hui. Partage plutôt le lien.', email_echec: 'L’email n’est pas parti. Réessaie, ou partage le lien.', email_indisponible: 'L’envoi par email n’est pas disponible pour le moment. Partage le lien.' };
 
-const invitation = (code) => `Rejoins notre espace de couple 💞 chez Lamia Femme Berbère : ${location.origin}/notre-couple/?code=${code} (code : ${code})`;
+const lienInvitation = (code) => `${location.origin}/notre-couple/?code=${code}`;
+const invitation = (code) => `Rejoins-moi dans notre espace de couple TAYRI 💞 ${lienInvitation(code)}`;
 const AUTOUR = `<section class="couple-carte"><h2>Autour de vous</h2>
   <p class="espace-sans-liens"><a class="btn btn-ink" href="/abonnement/#unite-sauver_couple">Coaching de couple</a> <a class="btn btn-line" href="/salon/">Les lives</a> <a class="btn btn-line" href="/boutique/">La boutique</a> <a class="btn btn-line" href="/confidences/#conversation">Écrire à Lamia</a></p></section>`;
 
 function accueil() {
   zone.innerHTML = `<section class="couple-carte couple-debut">
     <h2>Créer notre espace</h2>
-    <div class="avec-aide"><button type="button" class="btn btn-ink" data-couple-creer>Créer notre espace</button>${aideQ('Un espace à vous deux, à part des rencontres : votre planning d’activités de couple, et tout ce que Lamia propose aux couples. Tu invites ton ou ta partenaire avec un code.')}</div>
+    <div class="avec-aide"><button type="button" class="btn btn-ink" data-couple-creer>Créer notre espace</button>${aideQ('Un espace à vous deux, à part des rencontres : votre planning d’activités de couple, et tout ce que Lamia propose aux couples. Tu invites ton ou ta partenaire par email ou avec un lien.')}</div>
     <form class="couple-rejoindre" data-couple-rejoindre><label>Tu as reçu un code ?<input name="code" maxlength="8" autocomplete="off" placeholder="Ex. K7Q2MD" required></label><button type="submit" class="btn btn-line">Rejoindre</button></form>
     <p class="form-status" role="status" data-couple-statut></p></section>${AUTOUR}`;
 }
@@ -82,7 +83,7 @@ function carteSoirees(c) {
         <label>Le programme d’amour<select name="semaine">${programmeAmour.map((w) => `<option value="${w.semaine}">Soirée ${w.semaine} · ${esc(w.nom)}</option>`).join('')}<option value="0">Soirée libre, sans programme</option></select></label>
         <div class="couple-programme">${programmeAmour.map((w) => `<p><strong>Soirée ${w.semaine} · ${esc(w.nom)}</strong> ${esc(w.texte)}</p>`).join('')}</div>
         <label>Quand ?<input name="quand" type="datetime-local" required></label>
-        <p class="aide">${c.niveau ? 'Incluse dans votre abonnement Couple ✦' : `Incluse avec l’abonnement Couple${soireeVendue ? ', ou 9,90 € la soirée' : ''}.`}</p>
+        <p class="aide">${c.niveau ? 'Incluse dans votre abonnement Couple ✦' : `Incluse avec l’abonnement Amour${soireeVendue ? ', ou 6 € la soirée' : ''}.`}</p>
         <button type="submit" class="btn btn-ink">Réserver</button>
         <div data-soiree-payer hidden></div>
       </form></details>` : `<p class="aide">Invite d’abord ${'ton ou ta partenaire'} dans votre espace pour réserver une soirée.</p>`}
@@ -118,7 +119,7 @@ function vue(c) {
   const carteTiree = tirage && jeuxDef[tirage.jeu] ? `<div class="couple-carte-jeu is-${esc(tirage.jeu)}${doree ? ' is-doree' : ''}" data-tirage>
       <p class="couple-carte-jeu-nom">${img(tirage.jeu, 'ci-s')} ${esc(jeuxDef[tirage.jeu].nom)}${jeuxDores.includes(tirage.jeu) ? ` · <span class="couple-doree">${doree ? '✦ Jeu doré' : '✦ Carte offerte'}</span>` : ''}</p>
       <p class="couple-carte-jeu-texte${fermee ? ' is-floue' : ''}" ${fermee ? 'aria-hidden="true"' : ''}>${esc(jeuxDef[tirage.jeu].cartes[tirage.i])}</p>
-      ${fermee ? `<p class="couple-doree-cadenas">🔒 Les jeux « Un peu piquant » et « Coquin » viennent avec l’abonnement Couple${window.LFB_PLAY ? '.' : ' : 18 € par mois pour vous deux.'}</p>` : ''}
+      ${fermee ? `<p class="couple-doree-cadenas">🔒 Les jeux « Un peu piquant » et « Coquin » viennent avec l’abonnement Amour${window.LFB_PLAY ? '.' : ' : 9,90 € par mois pour vous deux.'}</p>` : ''}
       <p class="espace-sans-liens"><button type="button" class="btn btn-line" data-jeu-autre>Une autre carte</button> ${fermee ? (window.LFB_PLAY ? '' : '<button type="button" class="btn btn-ink" data-jeu-abo>Débloquer les jeux dorés ✦</button>') : lui ? `<button type="button" class="btn btn-ink" data-jeu-envoyer>L’envoyer à ${sonNom} 💌</button>` : ''}</p></div>` : '';
 
   const jalons = c.jalons || {}, faits = new Set(c.prepa || []), nbPrepa = Object.keys(prepaDef).length;
@@ -155,8 +156,8 @@ function vue(c) {
       ${Boolean(c.niveau) ? `<form class="couple-mot-libre" data-mot-libre><input name="texte" maxlength="200" placeholder="Ou écris le tien…" aria-label="Ton mot doux"><button type="submit" class="btn btn-ink" aria-label="Envoyer">❤</button></form>` : `<p class="couple-mot-libre"><button type="button" class="link-button" data-couple-abo>Écrire ton propre mot doux ✦</button></p>`}
       ${Boolean(c.niveau) ? '' : window.LFB_PLAY ? '<div class="couple-abo" data-couple-abo-box hidden><p class="aide">Ces mots doux viennent avec l’abonnement Couple, qui ne s’achète pas dans cette version de l’appli.</p></div>' : `<div class="couple-abo" data-couple-abo-box hidden>
         <div class="couple-offres">
-          <label class="couple-offre"><input type="radio" name="offre" value="couple" checked><strong>Couple Amour</strong><span>18 € / mois pour vous deux</span><small>Tous les mots doux animés, ton mot à toi, et bientôt le fil avec vos proches (1 proche inclus) et 5 € de points cadeau par mois.</small></label>
-          <label class="couple-offre"><input type="radio" name="offre" value="couple_prestige"><strong>Couple Prestige</strong><span>38 € / mois pour vous deux</span><small>Tout Couple Amour et un plus beau cadeau de mariage ; bientôt, Lamia dans votre fil une fois par mois et 10 € de points cadeau par mois.</small></label>
+          <label class="couple-offre"><input type="radio" name="offre" value="couple" checked><strong>Amour</strong><span>9,90 € / mois pour vous deux</span><small>Tous les jeux (même piquant et coquin), tous les mots doux animés, ton mot à toi, les soirées à distance sans limite.</small></label>
+          <label class="couple-offre"><input type="radio" name="offre" value="couple_prestige"><strong>Union</strong><span>14,90 € / mois pour vous deux</span><small>Tout Amour, -20 % sur « Sauver mon couple » et le coaching, et un plus beau cadeau de Lamia pour votre mariage.</small></label>
         </div>
         <label class="annonce-case"><input type="checkbox" data-couple-cgv> <span>J’accepte les <a class="text-link" href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></span></label>
         <p><button type="button" class="btn btn-ink" data-couple-payer>M’abonner pour nous deux 💞</button></p></div>`}` : '<p class="aide">Dès que ton ou ta partenaire vous rejoint, vous pourrez vous envoyer des mots doux.</p>'}
@@ -276,7 +277,7 @@ function vue(c) {
       <span class="couple-tete-coeurs" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i></span>
       <p class="couple-azul" lang="kab">Azul !</p>
       <p class="couple-noms"><span>${esc(moi?.prenom || 'Moi')}</span> ${img('fiancailles', 'ci-l couple-bat')} <span>${lui ? esc(lui.prenom) : '<em>en attente</em>'}</span></p>
-      ${lui ? `${jourJ > 0 ? `<p class="couple-tete-meteo">💍 J-${jourJ} avant le grand jour</p>` : ''}${sienne?.aujourdhui ? `<p class="couple-tete-meteo">Aujourd’hui ${esc(lui.prenom)} : ${img(`h${sienne.humeur}`, 'ci-xs')} ${esc(sienne.mot.toLowerCase())}</p>` : ''}` : `<div class="couple-code"><p>Invite ton ou ta partenaire 💌</p><p class="couple-code-valeur">${c.code ? esc(c.code) : '—'}</p>${c.code ? (() => { const t = invitation(c.code); return `<p class="couple-envois"><a class="btn btn-ink" href="sms:?&body=${encodeURIComponent(t)}">Par SMS</a><a class="btn btn-ink" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn btn-line" href="mailto:?subject=${encodeURIComponent('Rejoins notre espace de couple 💞')}&body=${encodeURIComponent(t)}">Par email</a>${navigator.share ? `<button type="button" class="btn btn-line" data-couple-partager="${esc(c.code)}">Autre…</button>` : ''}</p>`; })() : ''}<p><button type="button" class="link-button" data-couple-code>Nouveau code</button></p></div>`}
+      ${lui ? `${jourJ > 0 ? `<p class="couple-tete-meteo">💍 J-${jourJ} avant le grand jour</p>` : ''}${sienne?.aujourdhui ? `<p class="couple-tete-meteo">Aujourd’hui ${esc(lui.prenom)} : ${img(`h${sienne.humeur}`, 'ci-xs')} ${esc(sienne.mot.toLowerCase())}</p>` : ''}` : `<div class="couple-code couple-invite"><p class="couple-invite-titre">Invite ton ou ta partenaire 💌</p><p class="couple-invite-aide">Votre espace s’ouvre dès qu’il ou elle vous rejoint. C’est gratuit.</p>${c.code ? `<form class="couple-invite-mail" data-couple-inviter><label>Son email<input name="email" type="email" autocomplete="off" required placeholder="son.adresse@email.com"></label><label>Un petit mot (facultatif)<input name="mot" maxlength="200" placeholder="Viens, c’est notre jardin à deux"></label><button type="submit" class="btn btn-ink">Envoyer l’invitation par email</button></form><p class="couple-invite-ou">ou</p><p><button type="button" class="btn btn-line" data-couple-partager="${esc(c.code)}">Copier le lien pour Instagram, TikTok, Facebook…</button></p><p class="couple-invite-lien">${esc(lienInvitation(c.code))}</p>` : '<p class="aide">Le lien se prépare… recharge la page dans un instant.</p>'}</div>`}
     </section>
     ${c.conversion && !window.LFB_PLAY ? `<section class="couple-carte couple-conversion">
       <h2>Ton abonnement devient « ${esc(c.conversion.vers)} » ? 💞</h2>
@@ -426,7 +427,8 @@ zone.addEventListener('click', async (e) => {
   const p = e.target.closest('[data-couple-partager]');
   if (p) {
     const texte = invitation(p.dataset.couplePartager);
-    if (navigator.share) navigator.share({ text: texte }).catch(() => {}); else { navigator.clipboard?.writeText(texte); statut('Code copié : colle-le dans un message.'); }
+    try { await navigator.clipboard.writeText(texte); bulle('Lien copié : colle-le dans ton message 💌'); } catch { /* le partage du téléphone prend le relais */ }
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: texte }).catch(() => {});
     return;
   }
   const s = e.target.closest('[data-act-suppr]');
@@ -469,6 +471,16 @@ zone.addEventListener('submit', (e) => {
   if (f.matches('[data-souvenir]')) return faire({ action: 'couple_souvenir', texte: f.texte.value, quand: f.quand.value || null }, () => bulle('Dans le bocal ✨'));
   if (f.matches('[data-mot-libre]')) return faire({ action: 'couple_mot', texte: f.texte.value }, () => coeurs());
   if (f.matches('[data-couple-rejoindre]')) return faire({ action: 'couple_rejoindre', code: f.code.value });
+  if (f.matches('[data-couple-inviter]')) {
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    if (enDemo) { bulle('Démo : rien n’est envoyé 💞'); btn.disabled = false; return; }
+    const qui = f.email.value;
+    appel({ action: 'couple_inviter_email', email: qui, mot: f.mot.value })
+      .then(() => { bulle(`Invitation envoyée à ${qui} 💌`); f.reset(); })
+      .catch((err) => bulle(ERREURS[err.code] || 'L’email n’est pas parti. Réessaie, ou partage le lien.'))
+      .finally(() => { btn.disabled = false; });
+    return;
+  }
   if (f.matches('[data-soiree-form]')) {
     if (!f.quand.value) return statut('Choisis le jour et l’heure de votre soirée.');
     if (enDemo) { bulle('Démo : rien n’est envoyé 💞'); return; }
@@ -478,7 +490,7 @@ zone.addEventListener('submit', (e) => {
       catch (err) {
         if (err.code !== 'soiree_a_payer') return statut(ERREURS[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.');
         const box = f.querySelector('[data-soiree-payer]'); box.hidden = false;
-        box.innerHTML = `<p class="aide">Cette soirée est incluse avec l’abonnement Couple.${soireeVendue && !window.LFB_PLAY ? ' Tu peux aussi l’acheter seule : 9,90 €. Une fois payée, reviens ici pour la réserver.' : ''}</p>
+        box.innerHTML = `<p class="aide">Cette soirée est incluse avec l’abonnement Couple.${soireeVendue && !window.LFB_PLAY ? ' Tu peux aussi l’acheter seule : 6 €. Une fois payée, reviens ici pour la réserver.' : ''}</p>
           <p><button type="button" class="btn btn-ink" data-jeu-abo>Voir l’abonnement Couple</button></p>
           ${soireeVendue && !window.LFB_PLAY ? `<label class="annonce-case"><input type="checkbox" data-soiree-cgv> <span>J’accepte les <a class="text-link" href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></span></label><p><button type="button" class="btn btn-line" data-soiree-acheter>Acheter une soirée · 9,90 €</button></p>` : ''}`;
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -513,7 +525,22 @@ async function demo() {
 (async () => {
   if (enDemo) return demo();
   const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }));
-  if (!session) { const code = new URLSearchParams(location.search).get('code'); zone.innerHTML = `<section class="couple-carte"><p>${code ? 'Ton ou ta partenaire t’invite dans votre espace de couple 💞 Crée ton compte ou connecte-toi, puis reviens sur ce lien.' : 'Connecte-toi pour ouvrir votre espace de couple.'}</p><p><a class="btn btn-ink" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Me connecter</a></p></section>${AUTOUR}`; return; }
+  if (!session) {
+    const code = new URLSearchParams(location.search).get('code');
+    const retour = `/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}`;
+    if (!code) { zone.innerHTML = `<section class="couple-carte"><p>Connecte-toi pour ouvrir votre espace de couple.</p><p><a class="btn btn-ink" href="${retour}">Me connecter</a></p></section>${AUTOUR}`; return; }
+    // Invitation (12 déc. 2026) : on montre qui invite et ce qui attend, puis un seul bouton.
+    let inv = {};
+    try { inv = await api({ action: 'couple_invitation', code }); } catch { /* page simple ci-dessous */ }
+    const qui = inv.prenom ? esc(inv.prenom) : 'Ton ou ta partenaire';
+    zone.innerHTML = inv.valide === false ? `<section class="couple-carte"><p>${inv.complet ? 'Cet espace a déjà ses deux membres.' : 'Ce lien ne marche plus. Demande-lui de t’envoyer le nouveau lien depuis votre espace.'}</p><p><a class="btn btn-line" href="/espace-couple/">Découvrir l’espace couple</a></p></section>` : `<section class="couple-carte couple-invitee">
+      <p class="couple-invite-titre">${qui} t’invite dans votre espace à deux 💞</p>
+      <ul class="couple-invitee-liste"><li>La météo du cœur et la question du jour</li><li>Des jeux d’amour, même à distance</li><li>Vos souvenirs et votre chemin jusqu’au mariage</li></ul>
+      <p><a class="btn btn-ink" href="${retour}">Rejoindre ${qui}</a></p>
+      <p class="aide">C’est gratuit. Crée ton compte en une minute (ou connecte-toi) : tu arrives directement dans votre espace.</p>
+      <p><a class="text-link" href="/notre-couple/?demo=1">Voir à quoi ça ressemble</a></p></section>`;
+    return;
+  }
   token = session.access_token;
   preparerImages();
   moiInfo = { email: session.user?.email || '', nom: [session.user?.user_metadata?.first_name, session.user?.user_metadata?.last_name].filter(Boolean).join(' ') };

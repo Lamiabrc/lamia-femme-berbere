@@ -367,3 +367,59 @@ html[dir='rtl'] .tayri-shell[data-tayri-univers] :is(.head-arch.has-image, .head
 /* Accueil : un visiteur voit d'abord « Créer mon profil » ; un membre connecté retrouve ses profils (8 déc. 2026). */
 .a-compte .tayri-seul-visiteur, html:not(.a-compte) .tayri-seul-membre { display: none !important; }
 .tayri-lien-doux { display: block; margin-top: 10px; font-size: 14px; color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Page des formules, refonte du 12 déc. 2026 : promesse, prix au jour, 4 points forts, un bouton. */
+.abo-hero-v2 .po-hero-texte { text-align: center; max-width: 640px; margin-inline: auto; }
+.abo-hero-v2 h1 { font-size: clamp(30px, 7vw, 46px); line-height: 1.08; }
+.abo-confiance { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
+.abo-confiance li { padding: 6px 12px; border-radius: 999px; background: #fffdf9; border: 1px solid var(--ty-ligne); font-size: 13px; font-weight: 600; color: var(--ty-encre); }
+.abo-confiance li::before { content: '✓ '; color: var(--ty-vert); }
+.abo-grille-v2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); max-width: 820px; margin-inline: auto; gap: 22px; }
+.abo-v2 { gap: 12px; padding: 28px 22px 20px; }
+.abo-v2 h3 { font-size: 28px; }
+.abo-v2 .abo-promesse { margin: -4px 0 0; font-size: 16.5px; line-height: 1.4; color: var(--ty-encre); font-weight: 500; }
+.abo-v2 .abo-prix { margin: 6px 0 0; font-size: 40px; line-height: 1; }
+.abo-v2 .abo-prix em { margin-top: 6px; color: var(--ty-vert); }
+.abo-jour { margin: -4px 0 0; font-size: 13.5px; color: var(--ty-doux); }
+.abo-v2 .abo-places { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fbf1e3; color: #7a4a14; font-size: 13px; font-weight: 600; }
+.abo-forts-titre { margin: 4px 0 -4px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ty-doux); }
+.abo-v2 ul.abo-forts { flex: 1; gap: 10px; margin: 6px 0 4px; }
+.abo-v2 ul.abo-forts li { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+.abo-v2 .po-btn { width: 100%; min-block-size: 52px; font-size: 17px; }
+.abo-rassure { margin: -4px 0 0; text-align: center; font-size: 12.5px; color: var(--ty-doux); }
+.abo-tout { border-top: 1px solid var(--ty-ligne); padding-top: 10px; }
+.abo-tout summary, .abo-comparer summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ty-bordeaux); text-align: center; list-style: none; }
+.abo-tout summary::-webkit-details-marker, .abo-comparer summary::-webkit-details-marker { display: none; }
+.abo-tout summary::after, .abo-comparer summary::after { content: ' ›'; display: inline-block; transition: transform .2s; }
+.abo-tout[open] summary::after, .abo-comparer[open] summary::after { transform: rotate(90deg); }
+.abo-tout ul { margin-top: 10px; font-size: 14px; }
+.abo-gratuit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; max-width: 820px; margin: 22px auto 0; padding: 16px 20px; border: 1px dashed var(--ty-ligne); border-radius: 18px; background: #fffdf9; }
+.abo-gratuit h3 { margin: 0 0 4px; font-size: 18px; }
+.abo-gratuit p { margin: 0; font-size: 14px; color: var(--ty-doux); }
+.abo-comparer { max-width: 820px; margin: 22px auto 0; }
+.abo-comparer summary { display: block; padding: 12px; border: 1px solid var(--ty-ligne); border-radius: 999px; background: #fffdf9; }
+.abo-comparer .abo-tableau-cadre { margin-top: 14px; }
+.abo-unites-v2 .abo-carte { gap: 6px; padding: 18px; }
+.abo-unites-v2 .abo-carte h3 { font-size: 19px; }
+.abo-unites-v2 .abo-prix { font-size: 24px; margin: 0; }
+.abo-unites-v2 .abo-carte p:not(.abo-prix) { margin: 0 0 6px; font-size: 14px; color: var(--ty-doux); }
+.abo-intro { max-width: 640px; margin: -6px auto 16px; text-align: center; color: var(--ty-doux); }
+.abo-grille-couple .abo-v2 { border-color: #cfe0d4; }
+.abo-form [data-abo-moi] { margin: 0; font-size: 14px; }
+
+/* Invitation du ou de la partenaire (12 déc. 2026) : email envoyé par TAYRI, ou lien à coller sur les réseaux. */
+.couple-invite { max-width: 420px; margin: 14px auto 0; padding: 18px; border-radius: 18px; background: #fff7f3; border: 1px solid #f0d9cf; text-align: center; }
+.couple-invite-titre { margin: 0; font-size: 20px; font-weight: 700; color: var(--ty-bordeaux); }
+.couple-invite-aide { margin: 4px 0 12px; font-size: 14px; color: var(--ty-doux); }
+.couple-invite-mail { display: grid; gap: 10px; text-align: left; }
+.couple-invite-mail label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.couple-invite-mail input { min-block-size: 46px; padding: 10px 12px; border: 1px solid var(--ty-ligne); border-radius: 12px; font: inherit; font-weight: 400; }
+.couple-invite-mail .btn { min-block-size: 48px; }
+.couple-invite-ou { margin: 12px 0 8px; font-size: 13px; color: var(--ty-doux); }
+.couple-invite .btn-line { white-space: normal; }
+.couple-invite-lien { margin: 8px 0 0; font-size: 12px; color: var(--ty-doux); word-break: break-all; }
+.couple-invitee { text-align: center; }
+.couple-invitee-liste { list-style: none; padding: 0; margin: 14px auto 18px; display: grid; gap: 8px; max-width: 340px; text-align: left; }
+.couple-invitee-liste li::before { content: '♡ '; color: var(--ty-bordeaux); font-weight: 700; }
+.abo-v2 .abo-ruban { color: #fff !important; background: var(--ty-bordeaux); }
+.abo-grille-v2 > .abo-carte { height: 100%; }

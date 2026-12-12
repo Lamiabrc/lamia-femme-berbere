@@ -255,3 +255,35 @@ test('chacun avait créé son espace seul·e : quand les deux disent « en coupl
   assert.deepEqual(db.couple_activites.map((x) => [x.titre, x.couple_id]), [['Notre premier café', id]]); // ce que Yanis avait mis suit
   assert.equal((await lire(await actionCouple('couple_suis_je', {}, ctx(YANIS)))).duo, true);
 });
+
+// 12 déc. 2026 : invitation par email (envoyée par TAYRI, 3 par jour) ou par lien ; le lien ne meurt plus tant que l'espace attend.
+test('invitation du partenaire : page sans compte avec le prénom, email limité à 3 par jour, lien renouvelé tout seul', async () => {
+  const { db, ctx } = monde();
+  const envois = [];
+  const avecEmail = (u) => ({ ...ctx(u), site: 'https://ex.fr', envoyerInvitation: async (x) => { envois.push(x); return true; } });
+  let r = await lire(await actionCouple('couple_creer', {}, ctx(AMINE)));
+  const code = r.couple.code;
+  // Sans compte : seulement le prénom de la personne qui invite.
+  r = await lire(await actionCouple('couple_invitation', { code }, ctx(null)));
+  assert.deepEqual([r.valide, r.prenom], [true, 'Amine']);
+  assert.equal((await lire(await actionCouple('couple_invitation', { code: 'ZZZZZZ' }, ctx(null)))).valide, false);
+  // Email : adresse vérifiée, pas la sienne, 3 par jour.
+  assert.equal((await actionCouple('couple_inviter_email', { email: 'pas-un-email' }, avecEmail(AMINE))).status, 400);
+  assert.equal((await actionCouple('couple_inviter_email', { email: AMINE.email }, avecEmail(AMINE))).status, 400);
+  for (let i = 0; i < 3; i += 1) assert.equal((await actionCouple('couple_inviter_email', { email: 'sara@example.com', mot: 'Viens' }, avecEmail(AMINE))).status, 200);
+  assert.equal((await actionCouple('couple_inviter_email', { email: 'sara@example.com' }, avecEmail(AMINE))).status, 429);
+  assert.equal(envois[0].lien, `https://ex.fr/notre-couple/?code=${code}`);
+  assert.equal(envois[0].prenom, 'Amine');
+  // Les invitations n'apparaissent pas dans le planning.
+  r = await lire(await actionCouple('couple_etat', {}, ctx(AMINE)));
+  assert.equal(r.couple.activites.length, 0);
+  // Lien expiré (ancienne règle des 14 jours) : un nouveau lien est créé à l'ouverture de l'espace.
+  db.couples[0].code_expire_at = '2026-11-01T00:00:00Z';
+  r = await lire(await actionCouple('couple_etat', {}, ctx(AMINE)));
+  assert.match(r.couple.code, /^[A-Z2-9]{6}$/);
+  assert.ok(new Date(db.couples[0].code_expire_at) > new Date('2027-01-01'));
+  // Une fois à deux, plus d'invitation possible.
+  await actionCouple('couple_rejoindre', { code: r.couple.code }, ctx(SARA));
+  assert.equal((await actionCouple('couple_inviter_email', { email: 'x@example.com' }, avecEmail(AMINE))).status, 409);
+  assert.equal((await lire(await actionCouple('couple_invitation', { code: r.couple.code }, ctx(null)))).valide, false);
+});

@@ -245,17 +245,19 @@ test('Passion → abonnement Couple : seulement avec l’accord, prix Couple à 
   assert.equal((await actionAbonnement({ action: 'abonnement_vers_couple', accord: true }, authReq, { env, fetcher: monde([{ ...ABO, periode: 'an' }]), stripe })).status, 409);
   const r = await actionAbonnement({ action: 'abonnement_vers_couple', accord: true }, authReq, { env, fetcher: monde([ABO]), stripe });
   assert.equal(r.status, 200);
-  // Le premier mois reste à 9 € : remise unique de 9 €, puis 18 €.
-  assert.deepEqual([appels[0].coupon.amount_off, appels[0].coupon.duration], [900, 'once']);
-  assert.equal(appels[1].items[0].price_data.unit_amount, 1800);
+  // Grille du 28 nov. 2026 (en ligne le 12 déc.) : le premier mois reste à 9 € (remise unique de 0,90 €), puis Amour à 9,90 €.
+  assert.deepEqual([appels[0].coupon.amount_off, appels[0].coupon.duration], [90, 'once']);
+  assert.equal(appels[1].items[0].price_data.unit_amount, 990);
   assert.equal(appels[1].proration_behavior, 'none');
   assert.deepEqual(appels[1].discounts, [{ coupon: 'coupon_1' }]);
   assert.equal(appels[1].metadata.formule, 'couple');
-  // Prestige → Couple Prestige (38 €).
+  // Prestige → Union (14,90 €) : moins cher que Prestige, donc aucune remise à faire.
+  const n = appels.length;
   const r2 = await actionAbonnement({ action: 'abonnement_vers_couple', accord: true }, authReq, { env, fetcher: monde([{ ...ABO, formule: 'prestige', prix_centimes: 2200 }]), stripe });
   assert.equal(r2.status, 200);
-  assert.equal(appels.at(-1).items[0].price_data.unit_amount, 3800);
-  assert.equal(appels.at(-2).coupon.amount_off, 1600);
+  assert.equal(appels.at(-1).items[0].price_data.unit_amount, 1490);
+  assert.equal(appels.length, n + 1);
+  assert.equal(appels.at(-1).discounts, undefined);
   assert.ok(ecrits.some(([u, body]) => u.includes('abonnements?id=eq.a1') && body.includes('"formule":"couple"')));
 });
 test('demander à Lamia une mise en relation : 8 €, payé par celui qui demande, profil en ligne des deux côtés', async () => {
