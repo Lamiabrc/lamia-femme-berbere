@@ -1858,21 +1858,23 @@ document.addEventListener('click', (e) => {
 });
 
 // Fiches du live à relancer : liste paginée (20), chargée à l'ouverture du bloc.
-let pageRelance = 0, pagesRelance = 1;
+let pageRelance = 0, pagesRelance = 1, vueRelance = 'a_relancer';
 async function chargerRelances(texteApresChargement = '') {
   const ul = $('[data-relancer-liste]'), st = $('[data-relancer-statut]');
   if (!ul) return;
   st.textContent = 'Chargement…';
   try {
-    const r = await conf({ action: 'annonce_fiches_a_relancer', page: pageRelance });
+    const r = await conf({ action: 'annonce_fiches_a_relancer', page: pageRelance, vue: vueRelance });
     pagesRelance = Math.max(1, r.pages);
     // La suppression de la dernière fiche d'une page peut faire disparaître cette page.
     if (pageRelance >= pagesRelance) { pageRelance = pagesRelance - 1; return chargerRelances(texteApresChargement); }
-    $('[data-relancer-compte]').textContent = `· ${r.a_faire} à faire sur ${r.total}${r.coeurs ? ` · ${r.coeurs} cœurs les attendent` : ''}`;
+    $('[data-relancer-compte]').textContent = `· ${r.nb_a_relancer ?? r.total} à relancer · ${r.nb_envoyees || 0} envoyées`;
+    $$('[data-relancer-vue]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.relancerVue === vueRelance)); b.querySelector('b').textContent = b.dataset.relancerVue === 'envoyees' ? (r.nb_envoyees || 0) : (r.nb_a_relancer ?? r.total); });
+    const envoyees = vueRelance === 'envoyees', jours = (d) => Math.floor((Date.now() - new Date(d)) / 864e5);
     $('[data-relancer-pages]').textContent = `Page ${pageRelance + 1} sur ${pagesRelance}`;
     ul.innerHTML = r.fiches.map((f) => `<li class="tdb-ecrire" data-tdb-ecrire-boite><div><strong><a class="fiche-ref" href="#profil-${esc(f.ref)}">n° ${esc(f.ref)}</a> · ${f.genre === 'femme' ? 'Femme' : f.genre === 'homme' ? 'Homme' : ''}${f.age ? `, ${esc(f.age)} ans` : ''}</strong>
-      <span class="aide"> ${esc([f.ville, f.pays].filter(Boolean).join(', '))} · @${esc(f.pseudo)} ${f.dernier_at ? `· contactée le ${esc(new Date(f.dernier_at).toLocaleDateString('fr-FR'))}` : '· jamais contactée'}${f.coeurs ? ` · <b class="tdb-coeurs-attente">${esc(f.coeurs)} cœur${f.coeurs > 1 ? 's' : ''} en attente</b>` : ''}</span></div>
-      <div class="tdb-filtres-journal">${f.lien ? `<a class="btn ${f.dernier_at ? 'btn-line' : 'btn-ink'}" href="${esc(f.lien)}" target="_blank" rel="noopener" data-tdb-direct="${esc(f.ref)}" data-message="${esc(f.message)}">Ouvrir son ${esc(f.reseau || 'TikTok')}</a>` : ''}<button class="btn btn-line" type="button" data-tdb-ecrire="${esc(f.ref)}">Voir le message</button><button class="btn btn-line fiche-danger" type="button" data-relancer-supprimer="${esc(f.ref)}" aria-label="Supprimer la fiche n° ${esc(f.ref)}">Supprimer cette fiche</button></div></li>`).join('') || '<li>Aucune fiche à relancer.</li>';
+      <span class="aide"> ${esc([f.ville, f.pays].filter(Boolean).join(', '))} · @${esc(f.pseudo)} ${f.envoye_at ? `· <b class="${jours(f.envoye_at) >= 7 ? 'tdb-relance-vieille' : ''}">envoyé le ${esc(new Date(f.envoye_at).toLocaleDateString('fr-FR'))}${jours(f.envoye_at) >= 1 ? `, il y a ${jours(f.envoye_at)} jour${jours(f.envoye_at) > 1 ? 's' : ''}, pas encore validée` : ''}</b>` : f.dernier_at ? `· ouvert le ${esc(new Date(f.dernier_at).toLocaleDateString('fr-FR'))}` : '· jamais contactée'}${f.coeurs ? ` · <b class="tdb-coeurs-attente">${esc(f.coeurs)} cœur${f.coeurs > 1 ? 's' : ''} en attente</b>` : ''}</span></div>
+      <div class="tdb-filtres-journal">${f.lien ? `<a class="btn ${f.dernier_at ? 'btn-line' : 'btn-ink'}" href="${esc(f.lien)}" target="_blank" rel="noopener" data-tdb-direct="${esc(f.ref)}" data-message="${esc(f.message)}">Ouvrir son ${esc(f.reseau || 'TikTok')}</a>` : ''}<button class="btn btn-line" type="button" data-tdb-ecrire="${esc(f.ref)}">Voir le message</button>${envoyees ? `<button class="btn btn-line" type="button" data-relancer-envoye="${esc(f.ref)}">Relancée à nouveau</button><button class="btn btn-line" type="button" data-relancer-envoye="${esc(f.ref)}" data-annuler>Remettre à relancer</button>` : `<button class="btn btn-ink tdb-envoye" type="button" data-relancer-envoye="${esc(f.ref)}">✓ Envoyé</button>`}<button class="btn btn-line fiche-danger" type="button" data-relancer-supprimer="${esc(f.ref)}" aria-label="Supprimer la fiche n° ${esc(f.ref)}">Supprimer cette fiche</button></div></li>`).join('') || `<li>${envoyees ? 'Aucune fiche envoyée en attente : elles ont toutes créé leur compte, ou tu les as supprimées.' : 'Aucune fiche à relancer.'}</li>`;
     st.textContent = texteApresChargement;
     $$('[data-relancer-page]').forEach((b) => { b.disabled = pageRelance + Number(b.dataset.relancerPage) < 0 || pageRelance + Number(b.dataset.relancerPage) >= pagesRelance; });
   } catch { st.textContent = `${texteApresChargement ? texteApresChargement + ' ' : ''}La liste ne s’affiche pas. Réessaie dans un instant.`; }
@@ -1881,6 +1883,22 @@ $('[data-relancer]')?.addEventListener('toggle', (e) => { if (e.target.open) cha
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-relancer-page]'); if (!b) return;
   pageRelance = Math.max(0, Math.min(pagesRelance - 1, pageRelance + Number(b.dataset.relancerPage))); chargerRelances();
+});
+
+// « Envoyé » (Lamia, 12 déc. 2026) : la date de relance est notée et la fiche passe dans « Envoyées ».
+document.addEventListener('click', async (e) => {
+  const v = e.target.closest('[data-relancer-vue]');
+  if (v) { vueRelance = v.dataset.relancerVue; pageRelance = 0; chargerRelances(); return; }
+  const b = e.target.closest('[data-relancer-envoye]');
+  if (!b || b.disabled) return;
+  const ref = Number(b.dataset.relancerEnvoye), annuler = b.hasAttribute('data-annuler');
+  b.disabled = true;
+  try {
+    await conf({ action: 'annonce_contact_envoye', ref, annuler });
+    const li = b.closest('li');
+    if (vueRelance === 'a_relancer' || annuler) li?.remove();
+    await chargerRelances(annuler ? `Fiche n° ${ref} remise à relancer.` : vueRelance === 'envoyees' ? `Fiche n° ${ref} : relance notée aujourd’hui.` : `Fiche n° ${ref} envoyée : elle passe dans « Envoyées ».`);
+  } catch { b.disabled = false; $('[data-relancer-statut]').textContent = 'Ce n’est pas enregistré. Réessaie dans un instant.'; }
 });
 
 document.addEventListener('click', async (e) => {

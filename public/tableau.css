@@ -720,3 +720,7 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .tdb-cherche label { flex: 1 1 16rem; max-width: 28rem; }
 .tdb-cherche input { width: 100%; }
 .tdb-partout-liste { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 .8rem; }
+/* Fiches du live relancées (12 déc. 2026) */
+.tdb-relancer-vues button[aria-pressed="true"] { background: #7a1f35; color: #fff; border-color: #7a1f35; }
+.tdb-relancer-vues b { margin-left: 4px; }
+.tdb-relance-vieille { color: #a23a2a; }
