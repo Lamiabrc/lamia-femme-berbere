@@ -17,9 +17,32 @@ function resume() {
   $('[data-abo-titre]').textContent = `Formule ${carte.querySelector('h3').textContent}`;
   $('[data-abo-resume]').textContent = `${carte.querySelector(periode === 'an' ? '[data-prix-an]' : '[data-prix-mois]').textContent.replace('soit', ', soit')}. Sans engagement, résiliable à tout moment.`;
 }
+// Membre connecté (12 déc. 2026) : nom et email déjà connus, on ne les redemande pas (un champ de moins avant de payer).
+function moi() {
+  try {
+    const u = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.user;
+    if (!u?.email) return null;
+    const m = u.user_metadata || {};
+    return { email: u.email, nom: [m.first_name, m.last_name].filter(Boolean).join(' ') || m.full_name || m.name || u.email.split('@')[0] };
+  } catch { return null; }
+}
+function preRemplir() {
+  const m = moi(), grille = form.querySelector('.annonce-grille');
+  if (!m || form.dataset.moi) return;
+  form.dataset.moi = '1';
+  form.nom.value = m.nom.length >= 2 ? m.nom : `${m.nom} ·`;
+  form.email.value = m.email;
+  [form.nom, form.email].forEach((x) => { x.closest('label').hidden = true; });
+  const p = document.createElement('p'); p.setAttribute('data-abo-moi', '');
+  p.innerHTML = `Pour ton compte <strong></strong> · <button type="button" class="link-button">changer</button>`;
+  p.querySelector('strong').textContent = m.email;
+  p.querySelector('button').addEventListener('click', () => { [form.nom, form.email].forEach((x) => { x.closest('label').hidden = false; }); p.remove(); form.email.focus(); });
+  grille.before(p);
+}
 function ouvrir(c) {
   choix = c;
   form.hidden = false;
+  preRemplir();
   $('[data-abo-qte]').hidden = !c.unite;
   if (c.formule) resume();
   else { const carte = $(`[data-unite="${c.unite}"]`).closest('.abo-carte'); $('[data-abo-titre]').textContent = carte.querySelector('h3').textContent; $('[data-abo-resume]').textContent = `${carte.querySelector('.abo-prix').textContent} l’unité.`; }

@@ -17,7 +17,7 @@ import { GUIDES } from '../content/guides.mjs';
 import { pageAnglaise, pageFrancaise, produitAnglais, enPath, FR_ONLY, STRINGS, MANQUANTS } from './english.mjs';
 import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLangues } from './langues.mjs';
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
-import { FORMULES, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
+import { FORMULES, FORMULES_COUPLE, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
 import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
 
 // Un seul menu illustré pour découvrir, suivre ses cœurs et discuter.
@@ -1693,12 +1693,8 @@ const tableauFormules = () => {
   const lignes = [
     // La photo est la raison n° 1 de s'abonner (Lamia, 28 nov. 2026) : en tête du tableau.
     ['Les photos de tes matchs, s’ils ou elles acceptent', `${eurosAbo(UNITES.find((u) => u.id === 'photo_match').prix)} la photo, pour 1 heure`, 'Incluses', 'Incluses'],
-    ['Prix par mois', 'Gratuit', eurosAbo(pa.mois), `${eurosAbo(pr.lancement.prix)} pour les ${pr.lancement.places} premiers abonnés, ${eurosAbo(pr.mois)} pour les inscriptions suivantes`],
-    ['Prix à l’année', '–', eurosAbo(prixAnnuel(pa)), `${eurosAbo(prixAnnuel(pr, 0))} pour les ${pr.lancement.places} premiers abonnés, ${eurosAbo(prixAnnuel(pr))} pour les inscriptions suivantes`],
-    ['Matchs', 'Illimités', 'Illimités', 'Illimités'],
     ['Matchs en cours en même temps', d.matchs, pa.matchs, pr.matchs],
     ['Speed datings par mois, quand une soirée est organisée', '–', pa.speedDatings, pr.speedDatings],
-    ['Swipe sans limite', oui, oui, oui],
     ['Seconde chance après un cœur refusé', non, '2 fois par profil', '4 fois par profil'],
     ['Revenir en arrière dans le swipe', 'Le dernier profil', '10 profils', 'Sans limite'],
     ['Discussion avec ton match', '14 jours', '14 jours', '14 jours'],
@@ -1709,25 +1705,35 @@ const tableauFormules = () => {
     ['Cœurs animés inclus', d.coeursMois ? `${d.coeursMois} chaque mois` : 'Aucun cœur offert', `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
     ['Love coaching avec Lamia', 'À l’unité', 'À l’unité', '-20 %'],
   ];
-  return `<h2 class="annonces-titre">Les formules en un coup d’œil</h2>
+  return `<details class="abo-comparer"><summary>Comparer les formules en détail</summary>
   <div class="abo-tableau-cadre" tabindex="0" role="region" aria-label="Tableau récapitulatif des formules"><table class="abo-tableau">
     <thead><tr><th scope="col"><span class="abo-cache">Ce qui est inclus</span></th>${[d, pa, pr].map((f) => `<th scope="col"${f.vedette ? ' class="is-vedette"' : ''}>${esc(f.nom)}</th>`).join('')}</tr></thead>
     <tbody>${lignes.map(([titre, ...cases]) => `<tr><th scope="row">${esc(titre)}</th>${cases.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
-  </table></div>
+  </table></div></details>
 `;
 };
 // Page des formules allégée (Lamia, 8 déc. 2026) : 4 offres célibataires visibles. Les autres restent achetables
 // par leur lien direct (#unite-…) depuis l'endroit où elles servent : discussion, swipe, Notre couple, speed dating.
 const SUR_LA_PAGE = ['mini', 'match_lamia', 'profil_avant', 'coaching_30'];
-const carteFormule = (f) => `<article class="abo-carte${f.vedette ? ' is-vedette' : ''}" data-formule="${f.id}">
+// Refonte du 12 déc. 2026 (Lamia : « pas assez claires ni attrayantes ») : une promesse, le prix ramené au jour,
+// 4 points forts, un seul bouton ; la liste complète reste repliée sous « Tout ce qui est inclus ».
+const parJour = (c) => eurosAbo(Math.floor(c / 30));
+const parMois = (c) => eurosAbo(Math.round(c / 12));
+const carteFormule = (f) => `<article class="abo-carte abo-v2${f.vedette ? ' is-vedette' : ''}" data-formule="${f.id}">
   ${f.vedette ? '<p class="abo-ruban">Le plus choisi</p>' : ''}
   <h3>${esc(f.nom)}</h3>
-  <p class="abo-accroche">${esc(f.accroche)}</p>
-  <p class="abo-prix">${f.mois ? `<span data-prix-mois${f.lancement ? ' data-prestige-prix="mois"' : ''}>${eurosAbo(prixMensuel(f, 0))}<small> / mois</small></span><span data-prix-an hidden${f.lancement ? ' data-prestige-prix="an"' : ''}>${eurosAbo(prixAnnuel(f, 0))}<small> / an</small><em>soit 2 mois offerts</em></span>` : 'Gratuit'}</p>
+  <p class="abo-promesse">${esc(f.promesse || f.accroche)}</p>
+  <p class="abo-prix"><span data-prix-mois${f.lancement ? ' data-prestige-prix="mois"' : ''}>${eurosAbo(prixMensuel(f, 0))}<small> / mois</small></span><span data-prix-an hidden${f.lancement ? ' data-prestige-prix="an"' : ''}>${eurosAbo(prixAnnuel(f, 0))}<small> / an</small><em>2 mois offerts</em></span></p>
+  <p class="abo-jour" data-prix-mois>soit ${parJour(prixMensuel(f, 0))} par jour${f.couple ? ' pour vous deux' : ''}</p>
+  <p class="abo-jour" data-prix-an hidden>soit ${parMois(prixAnnuel(f, 0))} par mois</p>
   ${placesLancement(f)}
-  <ul>${f.avantages.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
-  ${f.mois ? `<button type="button" class="po-btn" data-choisir="${f.id}">Choisir ${esc(f.nom)}</button>` : '<a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil</a>'}
+  ${f.fortsTitre ? `<p class="abo-forts-titre">${esc(f.fortsTitre)}</p>` : ''}
+  <ul class="abo-forts">${(f.forts || f.avantages).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+  <button type="button" class="po-btn" data-choisir="${f.id}">Je choisis ${esc(f.nom)}</button>
+  <p class="abo-rassure">Sans engagement · résiliable en 1 clic</p>
+  ${f.forts ? `<details class="abo-tout"><summary>Tout ce qui est inclus</summary><ul>${f.avantages.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></details>` : ''}
 </article>`;
+const carteGratuite = (f) => `<div class="abo-gratuit"><div><h3>${esc(f.nom)} · Gratuit</h3><p>${f.forts.map(esc).join(' · ')}</p></div><a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil</a></div>`;
 page(
   '/abonnement/',
   layout({
@@ -1737,17 +1743,13 @@ page(
     room: roomBySlug.patio,
     scripts: ['/assets/abonnement.js'],
     body: `<div class="po-app">
-<section class="po-hero abo-hero" aria-labelledby="abo-titre">
+<section class="po-hero abo-hero abo-hero-v2" aria-labelledby="abo-titre">
   <div class="po-fond" aria-hidden="true"></div>
-  <div class="po-hero-grid">
-    <div class="po-hero-texte">
-      <p class="po-eyebrow">Par Lamia, marieuse kabyle</p>
-      <h1 id="abo-titre">Les formules de rencontre kabyle</h1>
-      <p class="po-sub">En gratuit, un match à la fois : dès qu’il se termine, un autre peut commencer.</p>
-      <p class="po-lead">Ou choisis le rythme qui te ressemble : des matchs illimités, 3 ou 6 en cours en même temps, plus de temps pour discuter et ton profil mis en avant. Sans engagement, résiliable en un clic depuis ton espace.</p>
-      <p class="po-lead">Les matchs sont gratuits pour tout le monde. Pour soutenir Lamia, <a class="text-link" href="/salon/">viens au live</a> : depuis l’Algérie, où le paiement en ligne n’est pas possible, ta présence compte autant.</p>
-    </div>
-    <figure class="po-lamia"><img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure>
+  <div class="po-hero-texte">
+    <p class="po-eyebrow">TAYRI · par Lamia, marieuse kabyle</p>
+    <h1 id="abo-titre">Rencontre plus vite, avec plus de chances</h1>
+    <p class="po-sub">Le gratuit suffit pour commencer. Les formules t’ouvrent les photos, qui t’a choisi·e et plus de matchs en même temps.</p>
+    <ul class="abo-confiance"><li>Sans engagement</li><li>Résiliable en 1 clic</li><li>Paiement sécurisé</li></ul>
   </div>
 </section>
 <section class="po-corps abo-corps">
@@ -1756,12 +1758,16 @@ page(
     <button type="button" role="radio" aria-checked="true" data-periode="mois">Au mois</button>
     <button type="button" role="radio" aria-checked="false" data-periode="an">À l’année <b>2 mois offerts</b></button>
   </div>
-  <div class="abo-grille">${FORMULES.map(carteFormule).join('')}</div>
+  <div class="abo-grille abo-grille-v2">${FORMULES.filter((f) => f.mois).map(carteFormule).join('')}</div>
+  ${carteGratuite(FORMULES.find((f) => !f.mois))}
   ${tableauFormules()}
-  <h2 class="annonces-titre" id="unites">Sans abonnement, à l’unité</h2>
-  <div class="abo-unites">${[...UNITES.filter((u) => !u.horsVente)].sort((a, b) => (SUR_LA_PAGE.indexOf(a.id) + 1 || 99) - (SUR_LA_PAGE.indexOf(b.id) + 1 || 99)).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}"${SUR_LA_PAGE.includes(u.id) ? '' : ' hidden data-unite-ailleurs'}>${FONDS_COACHING[u.id] ? `<img class="abo-coaching-img" src="/images/coaching/${FONDS_COACHING[u.id][0]}.webp" alt="${esc(FONDS_COACHING[u.id][1])}" width="720" height="720" loading="lazy">` : ''}<h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
+  <h2 class="annonces-titre" id="unites">Un coup de pouce, sans abonnement</h2>
+  <div class="abo-unites abo-unites-v2">${[...UNITES.filter((u) => !u.horsVente)].sort((a, b) => (SUR_LA_PAGE.indexOf(a.id) + 1 || 99) - (SUR_LA_PAGE.indexOf(b.id) + 1 || 99)).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}"${SUR_LA_PAGE.includes(u.id) ? '' : ' hidden data-unite-ailleurs'}><h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.court || u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
+  <h2 class="annonces-titre" id="couple">Déjà en couple ?</h2>
+  <p class="abo-intro">Votre espace <a class="text-link" href="/espace-couple/">Notre couple</a> est gratuit. Pour tout débloquer, un seul abonnement pour vous deux.</p>
+  <div class="abo-grille abo-grille-v2 abo-grille-couple">${FORMULES_COUPLE.map((f) => carteFormule({ ...f, couple: true, forts: null })).join('')}</div>
   <h2 class="annonces-titre" id="agence">Être accompagné·e jusqu’au mariage</h2>
-  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne à chaque rencontre. Contrat clair, sans renouvellement automatique, rien à payer pendant ${RETRACTATION_JOURS} jours.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
+  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente et t’accompagne à chaque rencontre. Rendez-vous découverte offert.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
   <form class="abo-form annonce-form" data-abo-form hidden>
     <h2 data-abo-titre>Ta formule</h2>
     <p class="annonce-aide" data-abo-resume></p>
@@ -1782,6 +1788,7 @@ page(
       <li><strong>Comment se passe le coaching ?</strong><span>Dans ton espace, tu choisis un créneau parmi ceux ouverts par Lamia : un coaching de 30 minutes à 39 €, non enregistré, avec une recherche de match faite en direct par Lamia (−20 % avec Prestige), et « Sauver mon couple », 1 heure à deux ou seul·e, à 89 €. Tu peux annuler jusqu’à 24 heures avant et choisir un autre créneau.</span></li>
       <li><strong>Et les speed datings inclus ?</strong><span>Ta place aux soirées de speed dating en ligne de ton salon, dans la limite indiquée chaque mois. Lamia la note quand tu t’inscris.</span></li>
       <li><strong>Je peux arrêter quand je veux ?</strong><span>Oui. Dans ton espace, « Gérer mon abonnement » : tu résilies en un clic. Ton abonnement reste actif jusqu’à la fin de la période payée.</span></li>
+      <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
       <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage sur le sérieux : profils vérifiés, matching soigné, et un vrai suivi.</span></li>
     </ol>
   </div>
@@ -2170,6 +2177,7 @@ page(
       <li><strong>Quelle différence avec l’appli TAYRI ?</strong><span>Dans l’appli, tu choisis toi-même en swipant. À l’agence, Lamia cherche pour toi, y compris parmi des personnes qui ne sont pas sur l’appli.</span></li>
       <li><strong>Mes photos et mes informations sont-elles publiées ?</strong><span>Jamais. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord.</span></li>
       <li><strong>Le contrat se renouvelle-t-il tout seul ?</strong><span>Non, jamais. Il dure ${FORMULES_AGENCE[0].mois} ou ${FORMULES_AGENCE[1].mois} mois au plus. Pour continuer, il faut un nouveau contrat signé.</span></li>
+      <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
       <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage à tout mettre en œuvre : profils vérifiés, présentations choisies à la main, un vrai suivi.</span></li>
     </ol>
   </div>
@@ -2235,7 +2243,7 @@ page(
 <p class="lead"><span lang="kab">Tayri</span>, c’est l’amour en kabyle. Vous vous êtes trouvés ? TAYRI continue avec vous : un espace rien qu’à vous deux, pour vous aimer au quotidien et préparer votre mariage.</p>
 <p class="bal-actions"><a class="btn btn-ink" href="/notre-couple/?demo=1">Voir l’espace en un clic, sans compte</a> <a class="btn btn-line" href="/mon-espace/?retour=${encodeURIComponent('/notre-couple/?inviter=1')}">Créer notre espace 💞</a></p></section>
 <section class="couple-landing-grille">${BLOCS.map(([id, t, d]) => `<article class="couple-landing-bloc"><img src="${U(id, 700)}" alt="" loading="lazy" decoding="async" width="700" height="438"><h2>${t}</h2><p>${d}</p></article>`).join('')}</section>
-<section class="article couple-landing-fin"><h2>Gratuit à deux</h2><p>L’espace de couple est gratuit. L’abonnement Couple ajoute les mots doux animés, ton mot à toi et les jeux dorés.</p>
+<section class="article couple-landing-fin"><h2>Gratuit à deux</h2><p>L’espace de couple est gratuit. L’abonnement Amour, 9,90 € par mois pour vous deux, débloque tous les jeux, les mots doux animés et les soirées à distance. <a class="text-link" href="/abonnement/#couple">Voir Amour et Union</a></p>
 <p class="bal-actions"><a class="btn btn-ink" href="/notre-couple/?demo=1">Découvrir l’espace de Sara et Amine</a></p>
 <p class="aide">Pas encore en couple ? <a class="text-link" href="/rencontres/">Les rencontres kabyles de Lamia</a>. Photos : Unsplash.</p></section>`,
     })
