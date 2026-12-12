@@ -15,3 +15,76 @@
 @keyframes coeur-tayri-bat { 0%, 45%, 100% { transform: scale(1); } 52% { transform: scale(1.035); } 60% { transform: scale(1); } 68% { transform: scale(1.02); } }
 @keyframes coeur-tayri-vole { 0% { opacity: 0; transform: translateY(0) scale(.8); } 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-38px) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .coeur-anime *, .coeur-anime { animation: none !important; transition: none !important; } .coeur-anime__etincelle { display: none; } }
+
+/* Mots d'amour TAYRI dans les discussions (12 déc. 2026) : élégants, pudiques, animés une fois à l'arrivée. */
+.disc-msg.is-mot > span { background: none !important; padding: 0 !important; box-shadow: none !important; }
+.mot-amour, .mot-amour b { font-weight: inherit; }
+.mot-amour { position: relative; display: grid; place-items: center; width: min(250px, 72vw); min-height: 128px; padding: 26px 18px 20px; border-radius: 22px; overflow: hidden; isolation: isolate; color: #fff; text-align: center; background: linear-gradient(150deg, #7a1f35, #4a1630); box-shadow: 0 12px 26px -14px #4a1630aa; }
+.mot-amour__texte { position: relative; z-index: 2; font: 600 italic 19px/1.3 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 6px #0006; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mot-amour__deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.mot-amour__deco::before, .mot-amour__deco::after { content: ''; position: absolute; }
+/* soleil : lever doré, avec le yaz ⵣ */
+.mot-amour.is-soleil { background: linear-gradient(180deg, #f6c66e, #c86a3c 70%, #7a1f35); padding-bottom: 44px; }
+.mot-amour.is-soleil .mot-amour__deco::before { content: 'ⵣ'; left: 50%; bottom: -58px; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #7a1f35; background: radial-gradient(circle, #fff3c4 0 38%, #ffd98a 39% 55%, #ffd98a00 72%); animation: mot-lever 2.4s ease-out both; }
+/* cœur qui bat */
+.mot-amour.is-coeur .mot-amour__deco::before, .mot-amour.is-rougir .mot-amour__deco::before { content: '♥'; inset: 0; display: grid; place-items: center; font-size: 120px; color: #ffffff1f; animation: coeur-tayri-bat 1.6s ease-in-out 3; }
+/* rougir : le fond rosit doucement */
+.mot-amour.is-rougir { background: linear-gradient(150deg, #b84a6a, #7a1f35); animation: mot-rosir 3s ease-in-out 2 alternate; }
+/* lune et étoiles */
+.mot-amour.is-lune { background: radial-gradient(circle at 78% 22%, #fdf3d0 0 16px, #fdf3d000 17px), linear-gradient(170deg, #1d2450, #3a2a5e 60%, #5b2a52); }
+.mot-amour.is-lune .mot-amour__deco::before { inset: 0; background: radial-gradient(1.5px 1.5px at 15% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 15%, #fff, transparent), radial-gradient(2px 2px at 62% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 25% 75%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 70%, #fff, transparent); animation: mot-scintille 1.8s ease-in-out 4 alternate; }
+/* pétales qui tombent */
+.mot-amour.is-petales .mot-amour__deco::before, .mot-amour.is-petales .mot-amour__deco::after { content: '❀'; top: -20px; left: 18%; font-size: 18px; color: #f6b9c8; animation: mot-tombe 3.2s ease-in 2; }
+.mot-amour.is-petales .mot-amour__deco::after { left: 70%; font-size: 14px; animation-delay: .9s; }
+/* deux cœurs qui se cherchent */
+.mot-amour.is-deux-coeurs .mot-amour__deco::before, .mot-amour.is-deux-coeurs .mot-amour__deco::after { content: '♥'; top: 12px; font-size: 22px; color: #ffc7d4; animation: mot-approche-g 2.6s ease-in-out 2 alternate; left: 18%; }
+.mot-amour.is-deux-coeurs .mot-amour__deco::after { left: auto; right: 18%; animation-name: mot-approche-d; }
+/* onde de voix */
+.mot-amour.is-onde { background: linear-gradient(150deg, #305b50, #1f3d4a); }
+.mot-amour.is-onde .mot-amour__deco::before { left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 2px solid #ffffff55; animation: mot-onde 2s ease-out 3; }
+/* étincelles */
+.mot-amour.is-etincelles .mot-amour__deco::before, .mot-amour.is-etincelles .mot-amour__deco::after { content: '✦'; top: 18%; left: 14%; color: #f6dc98; font-size: 16px; animation: coeur-tayri-vole 2.4s ease-out 3; }
+.mot-amour.is-etincelles .mot-amour__deco::after { left: auto; right: 16%; top: 60%; animation-delay: .8s; }
+/* bougie */
+.mot-amour.is-bougie { background: radial-gradient(circle at 50% 100%, #f6c66e55, #f6c66e00 60%), linear-gradient(170deg, #3b2230, #5a2a3a); }
+.mot-amour.is-bougie .mot-amour__deco::before { left: 50%; bottom: 10px; width: 10px; height: 18px; margin-left: -5px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff6c8, #f6a93a); animation: mot-flamme .4s ease-in-out 12 alternate; }
+/* lettre scellée */
+.mot-amour.is-lettre { background: linear-gradient(160deg, #fbf3e6, #efe0c8); color: #4a1630; }
+.mot-amour.is-lettre .mot-amour__texte { text-shadow: none; }
+.mot-amour.is-scellee { cursor: pointer; }
+.mot-amour.is-scellee .mot-amour__texte { filter: blur(7px); opacity: .5; user-select: none; }
+.mot-amour__cachet { position: absolute; z-index: 3; left: 50%; top: 50%; width: 58px; height: 58px; margin: -40px 0 0 -29px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b8344f, #7a1f35 70%); color: #f6dc98; font-size: 26px; box-shadow: 0 4px 10px #4a163066; transition: transform .6s, opacity .6s; }
+.mot-amour__ouvre { position: absolute; z-index: 3; bottom: 10px; left: 0; right: 0; font-size: 12px; font-weight: 600; color: #7a1f35; }
+.mot-amour.is-ouverte .mot-amour__cachet { transform: scale(1.6) rotate(25deg); opacity: 0; }
+.mot-amour.is-ouverte .mot-amour__texte { filter: none; opacity: 1; transition: filter .8s, opacity .8s; }
+.mot-amour.is-ouverte .mot-amour__ouvre { opacity: 0; }
+.disc-msg.is-moi .mot-amour { margin-left: auto; }
+@keyframes mot-lever { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mot-rosir { from { filter: saturate(.9); } to { filter: saturate(1.3) brightness(1.08); } }
+@keyframes mot-scintille { from { opacity: .3; } to { opacity: 1; } }
+@keyframes mot-tombe { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(160px) rotate(220deg); opacity: 0; } }
+@keyframes mot-approche-g { from { transform: none; } to { transform: translateX(46px); } }
+@keyframes mot-approche-d { from { transform: none; } to { transform: translateX(-46px); } }
+@keyframes mot-onde { from { transform: scale(.6); opacity: 1; } to { transform: scale(3); opacity: 0; } }
+@keyframes mot-flamme { from { transform: scaleY(1) rotate(-3deg); } to { transform: scaleY(1.15) rotate(3deg); } }
+/* le panneau de choix */
+.mots-ouvrir-ligne { margin: 8px 0 0; }
+.mots-ouvrir { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid #e3c7cf; background: #fff6f8; color: #7a1f35; font: 600 14px inherit; cursor: pointer; }
+.mots-ouvrir.is-ouvert { background: #7a1f35; color: #fff; }
+.mots-panneau { margin: 8px 0; padding: 14px; border-radius: 18px; background: #fffaf7; border: 1px solid #ecd9cf; }
+.mots-titre { margin: 0 0 10px; font-weight: 700; color: #7a1f35; }
+.mots-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mots-choix { min-height: 54px; padding: 8px 10px; border-radius: 14px; border: 0; color: #fff; font: italic 600 14px/1.25 Georgia, serif; text-align: left; cursor: pointer; background: linear-gradient(150deg, #7a1f35, #4a1630); }
+.mots-choix.is-soleil { background: linear-gradient(150deg, #d9894a, #7a1f35); }
+.mots-choix.is-lune { background: linear-gradient(150deg, #2a2f63, #5b2a52); }
+.mots-choix.is-onde { background: linear-gradient(150deg, #305b50, #1f3d4a); }
+.mots-choix.is-bougie { background: linear-gradient(150deg, #5a2a3a, #3b2230); }
+.mots-choix.is-rougir { background: linear-gradient(150deg, #b84a6a, #7a1f35); }
+.mots-cadenas { color: #f6dc98; font-style: normal; }
+.mots-lettre { display: grid; gap: 8px; margin-top: 12px; }
+.mots-lettre label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.mots-lettre textarea { padding: 10px; border-radius: 12px; border: 1px solid #e3c7cf; font: inherit; }
+.mots-lettre-teaser { margin: 12px 0 0; font-size: 13px; color: #7a1f35; }
+.mots-offre { margin-top: 12px; padding: 12px; border-radius: 14px; background: #fbf1e3; font-size: 14px; }
+.mots-offre p { margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { .mot-amour, .mot-amour * , .mot-amour *::before, .mot-amour *::after { animation: none !important; } }

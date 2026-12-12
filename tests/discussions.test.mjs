@@ -319,3 +319,34 @@ test('deux demandes réciproques : une seule discussion pour le couple (8 déc. 
   assert.equal(d2.id, d1.id);
   assert.equal(d2.cree, false);
 });
+
+// Mots d'amour animés (12 déc. 2026) : 3 gratuits, les autres avec Passion, Prestige ou l'écrin ; la lettre scellée reste masquée.
+test('mots d’amour : gratuits pour tous, réservés sinon, lettre scellée masquée, faux mot impossible', async () => {
+  const { db, pushes, ctx } = base();
+  await ouvrirDiscussion(ctx, { interetId: 'i1', a: { user_id: A, ref: 3, prenom: 'Melina' }, b: { user_id: B, ref: 27, prenom: 'Rachid' } });
+  const gratuit = { ...ctx, user: { id: A }, droitMots: async () => false };
+  const abonne = { ...ctx, user: { id: A }, droitMots: async () => true };
+  let [s, r] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'sourire' }, gratuit));
+  assert.equal(s, 200);
+  assert.equal(db.discussion_messages.at(-1).texte, '[[tayri:sourire]]');
+  assert.match(pushes.at(-1)[1], /mot d’amour/);
+  [s] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'pensees' }, gratuit));
+  assert.equal(s, 402);
+  [s] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'inconnu' }, abonne));
+  assert.equal(s, 400);
+  [s] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'pensees' }, abonne));
+  assert.equal(s, 200);
+  // Lettre scellée : vide refusée, numéro masqué avant l'échange.
+  [s] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'lettre', texte: '  ' }, abonne));
+  assert.equal(s, 400);
+  [s, r] = await json(await actionDiscussion('annonce_discussion_envoyer', { id: D, mot: 'lettre', texte: 'Appelle-moi 06 12 34 56 78' }, abonne));
+  assert.equal(s, 200);
+  assert.ok(db.discussion_messages.at(-1).texte.startsWith('[[tayri:lettre]]'));
+  assert.ok(!db.discussion_messages.at(-1).texte.includes('06 12'));
+  // Un message ordinaire ne peut pas imiter un mot réservé.
+  await actionDiscussion('annonce_discussion_envoyer', { id: D, texte: '[[tayri:pensees]]' }, gratuit);
+  assert.ok(!db.discussion_messages.at(-1).texte.startsWith('[[tayri:'));
+  // La liste dit si le membre a les mots réservés.
+  [, r] = await json(await actionDiscussion('annonce_discussions', {}, abonne));
+  assert.equal(r.mots_premium, true);
+});
