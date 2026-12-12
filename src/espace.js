@@ -5,6 +5,7 @@ import { boutonsSociaux, completerPrenom } from './connexion-sociale.mjs';
 import { secteurLisible, origineLisible, phrasesDifference, criteresDeQuestion, lib, foiEtVie, badgesProfil, metierEtReligion } from './matching-options.mjs';
 import { capaciteMatchs, libelleInteret, titreDiscussion } from './etat-matchs.mjs';
 import { etatCoeurEnvoye, rendreCoeurAnime } from './coeurs-envoyes.mjs';
+import { MOTS_AMOUR, lireMot } from './mots-amour.mjs';
 import { rendreAvisPhotos, stylePhotos } from '/moderation-photos.js';
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
@@ -1378,7 +1379,7 @@ async function discussions(session) {
       ${f.son_couple ? `<p class="aide">${esc(d.avec)} a dit que vous êtes en couple.</p>` : ''}</div>`;
   };
   const vue = (d) => {
-    const msgs = d.messages.map((m) => `<p class="disc-msg ${m.moi ? 'is-moi' : ''}${m.par_lamia ? ' is-lamia' : m.lamia ? ' is-systeme' : ''}"><span>${m.par_lamia ? '<b class="disc-lamia">Lamia</b>' : ''}${esc(m.texte)}</span><small>${esc(heure(m.le))}</small></p>`).join('') || (d.ouverte ? `<p class="disc-vide">${salut ? `${esc(salut)}, dis` : 'Dis'} bonjour à ${esc(d.avec)}</p>` : '');
+    const msgs = d.messages.map((m) => { const mot = !m.lamia && !m.par_lamia ? lireMot(m.texte) : null; return `<p class="disc-msg ${m.moi ? 'is-moi' : ''}${m.par_lamia ? ' is-lamia' : m.lamia ? ' is-systeme' : ''}${mot ? ' is-mot' : ''}"><span>${m.par_lamia ? '<b class="disc-lamia">Lamia</b>' : ''}${mot ? motHtml(mot, m, d) : esc(m.texte)}</span><small>${esc(heure(m.le))}</small></p>`; }).join('') || (d.ouverte ? `<p class="disc-vide">${salut ? `${esc(salut)}, dis` : 'Dis'} bonjour à ${esc(d.avec)}</p>` : '');
     const numeros = d.echange
       ? `<div class="disc-numeros is-ok"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Vous avez échangé vos numéros. Celui de ${esc(d.avec)} : <a href="tel:${esc(d.son_numero)}"><strong>${esc(d.son_numero)}</strong></a></div>`
       : d.mon_numero
@@ -1399,7 +1400,7 @@ async function discussions(session) {
         ? `<strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Tu as mis fin à ce match.</strong> ${d.ouverte && d.dematch.restants ? `Il te reste <strong>${esc(d.dematch.restants)} message${d.dematch.restants > 1 ? 's' : ''}</strong> pour dire au revoir.` : d.ouverte ? 'Tu as utilisé tes messages d’au revoir.' : 'Cet échange est terminé.'}`
         : `<strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> ${esc(d.avec)} a mis fin à ce match.</strong> Raison : ${esc(d.dematch.raison)}. ${d.ouverte && d.dematch.restants ? `Tu peux répondre, il te reste ${esc(d.dematch.restants)} message${d.dematch.restants > 1 ? 's' : ''} pour dire au revoir.` : d.ouverte ? 'Tu as utilisé tes messages d’au revoir.' : 'Cet échange est terminé.'}`}
         ${d.ouverte ? `<small>La discussion se ferme le ${esc(new Date(d.dematch.fin).toLocaleString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}.</small>` : ''}</div>` : ''}
-      ${d.ouverte && (!d.dematch || d.dematch.restants) ? `<form class="disc-saisie" data-disc-envoi><textarea name="texte" rows="2" maxlength="1000" placeholder="Ton message…" required></textarea><button class="btn btn-ink" type="submit">Envoyer</button></form>
+      ${d.ouverte && (!d.dematch || d.dematch.restants) ? `${d.dematch ? '' : `<p class="mots-ouvrir-ligne"><button type="button" class="mots-ouvrir${motsOuvert === d.id ? ' is-ouvert' : ''}" data-mots-ouvrir aria-expanded="${motsOuvert === d.id}"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Mots d’amour</button></p>${panneauMots(d)}`}<form class="disc-saisie" data-disc-envoi><textarea name="texte" rows="2" maxlength="1000" placeholder="Ton message…" required></textarea><button class="btn btn-ink" type="submit">Envoyer</button></form>
       <p class="disc-aide">${d.dematch ? 'Ces derniers messages servent à vous dire au revoir. Les numéros, liens et emails restent masqués.' : 'Pour ta sécurité, les numéros, liens et emails écrits dans les messages sont masqués : utilise le bouton ci-dessous pour échanger vos numéros. Reste sur l’application tant que tu n’es pas sûr·e : ton numéro et tes réseaux restent protégés.'}</p>` : ''}
       ${d.ouverte && !d.dematch && !d.prenom?.partage ? (d.prenom?.demander
         ? `<div class="disc-prenom"><p><svg class="ico" aria-hidden="true"><use href="/icones.svg#hand"/></svg> <strong>Veux-tu partager ton prénom${d.prenom.mien ? ` (${esc(d.prenom.mien)})` : ''} avec ton match ?</strong> Rien ne presse : tu peux aussi le faire plus tard, après vos premiers échanges.</p><p><button type="button" class="btn btn-ink" data-disc-prenom="partager">Oui, partager</button> <button type="button" class="btn btn-line" data-disc-prenom="plus_tard">Plus tard</button></p></div>`
@@ -1444,6 +1445,20 @@ async function discussions(session) {
     (dem ? art?.querySelector('[data-disc-dematch-form]') : art)?.scrollIntoView({ behavior: 'smooth', block: dem ? 'center' : 'start' });
   });
   let photosRequises = false, numeroBloque = false, numeroIndisponible = false, parrainage = null;
+  // Mots d'amour animés (12 déc. 2026) : le panneau ouvert, l'offre, et les lettres scellées déjà ouvertes (sur ce téléphone).
+  let motsPremium = false, motsOuvert = null, motsOffre = false;
+  const lettresOuvertes = (() => { try { return new Set(JSON.parse(localStorage.getItem('lfb-lettres') || '[]')); } catch { return new Set(); } })();
+  const panneauMots = (d) => motsOuvert !== d.id ? '' : `<div class="mots-panneau" data-mots-panneau>
+      <p class="mots-titre">Les mots d’amour TAYRI</p>
+      <div class="mots-grille">${MOTS_AMOUR.filter((m) => !m.ecrit).map((m) => `<button type="button" class="mots-choix is-${m.anim}" data-mot-envoyer="${m.cle}">${esc(m.texte)}${!m.libre && !motsPremium ? '<span class="mots-cadenas" aria-label="Avec Passion ou l’écrin"> ✦</span>' : ''}</button>`).join('')}</div>
+      ${motsPremium ? `<form class="mots-lettre" data-lettre-form><label>Une lettre scellée : ${esc(d.avec)} brisera le cachet pour la lire<textarea name="texte" rows="2" maxlength="300" required placeholder="Quelques mots, rien que pour lui ou elle…"></textarea></label><button class="btn btn-ink" type="submit">Sceller et envoyer</button></form>` : '<p class="mots-lettre-teaser">✦ La lettre scellée : ton mot à toi, sous un cachet que ton match brise d’un geste.</p>'}
+      ${!motsPremium && motsOffre ? (window.LFB_PLAY ? '<p class="mots-offre">Ces mots d’amour viennent avec Passion ou Prestige.</p>' : `<div class="mots-offre"><p><strong>Tous les mots d’amour et la lettre scellée</strong> viennent avec Passion. Ou juste pour 7 jours, sans abonnement :</p>${boutonService('ecrin', 'L’écrin des mots d’amour (7 jours)', '2,99 €', 'L’écrin 7 jours · 2,99 €')}<p><a class="text-link" href="/abonnement/?formule=passion">Voir Passion · 9 € par mois</a></p></div>`) : ''}
+    </div>`;
+  const motHtml = (mot, m, d) => {
+    const cleLettre = `${d.id}|${m.le}`;
+    const scellee = mot.ecrit !== undefined && mot.cle === 'lettre' && !m.moi && !lettresOuvertes.has(cleLettre);
+    return `<b class="mot-amour is-${mot.anim}${scellee ? ' is-scellee' : ''}"${scellee ? ` role="button" tabindex="0" data-lettre-ouvrir="${esc(cleLettre)}"` : ''}><b class="mot-amour__deco" aria-hidden="true"></b><b class="mot-amour__texte">${esc(mot.cle === 'lettre' ? mot.ecrit : mot.texte)}</b>${scellee ? '<b class="mot-amour__cachet" aria-hidden="true">ⵣ</b><b class="mot-amour__ouvre">Une lettre scellée pour toi · touche pour l’ouvrir</b>' : ''}</b>`;
+  };
   const afficher = () => {
     bloc.hidden = !liste.length;
     resume();
@@ -1453,7 +1468,7 @@ async function discussions(session) {
     box.querySelectorAll('[data-disc]').forEach((a) => { const t = a.querySelector('textarea'); if (t && brouillons[a.dataset.disc]) t.value = brouillons[a.dataset.disc]; const f = a.querySelector('[data-disc-fil]'); f.scrollTop = f.scrollHeight; });
   };
   let aCompleter = [];
-  const charger = async () => { try { const r = await appelProfil({ action: 'annonce_discussions' }, session); liste = r.discussions || []; photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null; if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const h1 = $('[data-espace-nom]')?.closest('h1'); if (salut && h1) h1.textContent = salut; } afficher(); } catch { /* */ } };
+  const charger = async () => { try { const r = await appelProfil({ action: 'annonce_discussions' }, session); liste = r.discussions || []; motsPremium = Boolean(r.mots_premium); photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null; if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const h1 = $('[data-espace-nom]')?.closest('h1'); if (salut && h1) h1.textContent = salut; } afficher(); } catch { /* */ } };
   { const h = location.hash.match(/^#dematcher-(.+)$/); if (h) dematchOuvert = decodeURIComponent(h[1]); }
   await charger();
   if (dematchOuvert && liste.length) box.querySelector(`[data-disc="${CSS.escape(dematchOuvert)}"] [data-disc-dematch-form]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1476,7 +1491,13 @@ async function discussions(session) {
         await charger();
         return;
       }
-      if (e.target.matches('[data-disc-envoi]')) {
+      if (e.target.matches('[data-lettre-form]')) {
+        const texte = e.target.texte.value.trim();
+        const r = await appelProfil({ action: 'annonce_discussion_envoyer', id, mot: 'lettre', texte }, session);
+        motsOuvert = null;
+        const disc = liste.find((x) => x.id === id);
+        if (disc) { disc.messages = [...(disc.messages || []), { moi: true, texte: r.texte || `[[tayri:lettre]]${texte}`, le: new Date().toISOString() }]; afficher(); }
+      } else if (e.target.matches('[data-disc-envoi]')) {
         const texte = e.target.texte.value.trim();
         const r = await appelProfil({ action: 'annonce_discussion_envoyer', id, texte }, session);
         e.target.texte.value = '';
@@ -1499,6 +1520,23 @@ async function discussions(session) {
     if (champ) champ.hidden = e.target.value !== 'parcours';
   });
   ecouter(box, 'click', async (e) => {
+    const discId = e.target.closest('[data-disc]')?.dataset.disc;
+    if (e.target.closest('[data-mots-ouvrir]')) { motsOuvert = motsOuvert === discId ? null : discId; motsOffre = false; afficher(); return; }
+    const lettre = e.target.closest('[data-lettre-ouvrir]');
+    if (lettre) { lettresOuvertes.add(lettre.dataset.lettreOuvrir); try { localStorage.setItem('lfb-lettres', JSON.stringify([...lettresOuvertes].slice(-200))); } catch { /* */ } lettre.classList.add('is-ouverte'); setTimeout(afficher, 900); return; }
+    const motChoix = e.target.closest('[data-mot-envoyer]');
+    if (motChoix) {
+      const mot = MOTS_AMOUR.find((m) => m.cle === motChoix.dataset.motEnvoyer);
+      if (!mot.libre && !motsPremium) { motsOffre = true; afficher(); box.querySelector('[data-mots-panneau] .mots-offre')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      motChoix.disabled = true;
+      try {
+        await appelProfil({ action: 'annonce_discussion_envoyer', id: discId, mot: mot.cle }, session);
+        const disc = liste.find((x) => x.id === discId);
+        if (disc) disc.messages = [...(disc.messages || []), { moi: true, texte: `[[tayri:${mot.cle}]]`, le: new Date().toISOString() }];
+        motsOuvert = null; afficher(); charger();
+      } catch (err) { motChoix.disabled = false; if (err.code === 'mots_premium') { motsOffre = true; afficher(); } else alert(err.code === 'photos_requises' ? 'Ajoute tes 2 photos pour continuer.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : 'Le mot n’est pas parti. Réessaie dans un instant.'); }
+      return;
+    }
     const b = e.target.closest('[data-inviter]');
     if (b) {
     const lien = `${location.origin}/?invite=${encodeURIComponent(b.dataset.inviter)}`;

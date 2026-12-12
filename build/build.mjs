@@ -2411,6 +2411,7 @@ await cp(join(ROOT, 'content', 'etat-matchs.mjs'), join(DIST, 'assets', 'etat-ma
 await cp(join(ROOT, 'content', 'liens-tiktok.mjs'), join(DIST, 'assets', 'liens-tiktok.mjs'));
 await cp(join(ROOT, 'content', 'liens-reseaux.mjs'), join(DIST, 'assets', 'liens-reseaux.mjs'));
 await cp(join(ROOT, 'content', 'signalement.mjs'), join(DIST, 'assets', 'signalement.mjs'));
+await cp(join(ROOT, 'content', 'mots-amour.mjs'), join(DIST, 'assets', 'mots-amour.mjs'));
 await cp(join(ROOT, 'src', 'i18n.js'), join(DIST, 'assets', 'i18n.js'));
 await writeFile(join(DIST, 'assets', 'tayri.css'), `${await readFile(join(ROOT, 'src', 'tayri.css'), 'utf8')}\n${await readFile(join(ROOT, 'src', 'tayri-phase1.css'), 'utf8')}`);
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
