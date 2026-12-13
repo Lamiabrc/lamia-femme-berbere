@@ -360,7 +360,7 @@ async function chargerAnnonces() {
     liensStables(annonces);
     dernieresAnnonces = annonces;
     const aExporter = annonces.filter((a) => a.status === 'publiee' && !a.exportee_at).length;
-    $('[data-export-info]').textContent = aExporter ? `${aExporter} annonce(s) publiée(s) pas encore dans l’outil.` : 'Toutes les annonces publiées sont déjà dans l’outil.';
+    const ei = $('[data-export-info]'); if (ei) ei.textContent = aExporter ? `${aExporter} annonce(s) publiée(s) pas encore dans l’outil.` : 'Toutes les annonces publiées sont déjà dans l’outil.';
     const carte = (a) => `<article class="cl-carte cl-annonce" data-id="${a.id}" id="annonce-${a.ref}">
       <p class="cl-coord"><b>N° ${a.ref}</b> <span class="cl-etat is-${esc(a.status)}">${STATUT_ANNONCE[a.status] || esc(a.status)}</span>${a.submitted_at ? ` · reçue le ${quand(a.submitted_at)}` : ''}</p>
       ${boutonEcrire(a.ref)}

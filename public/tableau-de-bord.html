@@ -31,8 +31,8 @@
         <button type="button" data-tab="accueil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
         <p class="tdb-groupe">Membres</p>
         <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
-        <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Profils et matchs</button>
-        <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Tous les membres</button>
+        <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</button>
+        <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils et membres</button>
         <p class="tdb-groupe">Live</p>
         <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
         <button type="button" data-tab="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer un profil</button>
@@ -84,7 +84,7 @@
     <div class="tdb-tuiles" data-tuiles aria-label="Chiffres clés"></div>
     <div class="tdb-outils" aria-label="Mes outils">
       <a href="/confidences-lamia/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Confidences</strong><span>Lire et répondre</span></a>
-      <a href="/confidences-lamia/#annonces"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Profils et matchs</strong><span>Valider, photos, demandes</span></a>
+      <a href="/confidences-lamia/#annonces"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</strong><span>Valider, photos, demandes</span></a>
       <button type="button" data-go="activite"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</strong><span>Mises en relation, pilote</span></button>
       <button type="button" data-go="comptes"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</strong><span>Activité, cadeaux, blocages</span></button>
     </div>
@@ -131,8 +131,8 @@
 
   <!-- ===================================================== Ventes -->
   <section data-panel="rencontres" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Profils et matchs</h1><div class="tdb-raccourcis"><a class="btn btn-line" href="/confidences-lamia/">Messages</a></div></div>
-    <p class="aide">Valider les profils, traiter les matchs demandés, prévenir les membres, voir les abonnés.</p>
+    <div class="tdb-entete"><h1 class="tdb-titre">Matchs et validations</h1><div class="tdb-raccourcis"><a class="btn btn-line" href="/confidences-lamia/">Messages</a></div></div>
+    <p class="aide">Valider les nouveaux profils, matcher, dématcher, prévenir les membres, voir les abonnés.</p>
     <iframe class="tdb-rencontres" data-rencontres title="Gestion des rencontres" loading="lazy"></iframe>
   </section>
 
@@ -186,7 +186,7 @@
 
   <!-- ===================================================== Comptes -->
   <section data-panel="comptes" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Les membres</h1><div class="actions"><button class="btn btn-line" type="button" data-go="fiches">Toutes les fiches</button> <button class="btn btn-ink" type="button" data-go="creer-profil">Créer un profil</button> <button class="btn btn-line" type="button" data-comptes-maj>Actualiser</button></div></div>
+    <div class="tdb-entete"><h1 class="tdb-titre">Profils et membres</h1><div class="actions"><button class="btn btn-line" type="button" data-go="fiches">Toutes les fiches</button> <button class="btn btn-ink" type="button" data-go="creer-profil">Créer un profil</button> <button class="btn btn-line" type="button" data-comptes-maj>Actualiser</button></div></div>
     <div class="tdb-carte tdb-membre-num" id="membre">
       <h2>Retrouver une personne</h2>
       <p class="aide">Lui écrire, lui offrir une formule, le mettre en relation avec qui tu veux. Les mêmes gestes que dans ton outil.</p>

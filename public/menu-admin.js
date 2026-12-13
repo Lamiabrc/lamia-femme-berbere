@@ -5,13 +5,13 @@
   const T = '/tableau-de-bord#';
   const MENU = [
     [null, [[T + 'accueil', 'Aujourd’hui', 'house']]],
-    ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Profils et matchs', 'shield'], [T + 'comptes', 'Tous les membres', 'user']]],
+    ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Matchs et validations', 'heart'], [T + 'comptes', 'Profils et membres', 'user']]],
     ['Live', [[T + 'match-direct', 'Match en direct', 'live'], [T + 'creer-profil', 'Créer un profil', 'pencil']]],
     ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card'], [T + 'produits', 'Boutique', 'gift'], [T + 'agence', 'Agence matrimoniale', 'handshake']]],
     ['Soirées', [[T + 'soirees', 'Soirées speed dating', 'ticket']]],
     ['Suivi', [[T + 'activite', 'Activité', 'chart-column'], [T + 'application', 'Application', 'smartphone'], [T + 'alertes', 'Alertes', 'triangle-alert']]],
   ];
-  // La page « Profils et matchs » des Confidences compte pour elle-même ; les autres pages sont rangées sous « Soirées ».
+  // La page « Matchs et validations » des Confidences compte pour elle-même ; les autres pages sont rangées sous « Soirées ».
   const ici = () => {
     const p = location.pathname.replace(/\/$/, '');
     if (p === '/confidences-lamia') return location.hash.startsWith('#annonces') ? '/confidences-lamia/#annonces' : '/confidences-lamia/';

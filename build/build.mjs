@@ -1434,7 +1434,7 @@ page(
 <nav class="cl-nav" aria-label="Navigation">
   <a href="/tableau-de-bord"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Tableau de bord</a>
   <a href="/confidences-lamia/#" data-cl-nav="messages"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
-  <a href="/confidences-lamia/#annonces" class="cl-nav-profils" data-cl-nav="annonces"><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Profils et matchs <b data-n-annonces-nav></b></a>
+  <a href="/confidences-lamia/#annonces" class="cl-nav-profils" data-cl-nav="annonces"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations <b data-n-annonces-nav></b></a>
   <a href="/" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Voir le site</a>
 </nav>
 
@@ -1502,8 +1502,8 @@ page(
   </section>
 
   <section class="cl-reglages" data-annonces-vue hidden>
-    <h2>Gestion des profils</h2>
-    <p class="cl-aide">Dans l’ordre : les profils à valider, les matchs en cours, puis le reste.</p>
+    <h2>Matchs et validations</h2>
+    <p class="cl-aide">Les profils à valider et les matchs en cours. Pour chercher ou ouvrir n’importe quel profil : <a href="/tableau-de-bord/#comptes">Profils et membres</a>.</p>
     <div class="cl-carte cl-export" data-a-valider-bloc hidden>
       <h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Profils à valider <span data-n-a-valider></span></h3>
       <p class="cl-aide">Ces profils attendent ta validation : regarde-les, puis « Valider le profil » en bas de chaque carte.</p>
@@ -1544,13 +1544,6 @@ page(
       <p class="cl-aide">Les formules payées sur la page Abonnement. Touche un n° pour ouvrir sa fiche (ses demandes en attente, lui écrire, le mettre en relation). « Utiliser 1 » ne sert que pour ce que tu décomptes à la main (speed dating, match par Lamia). Les résiliations se font par la personne depuis son espace.</p>
       <div data-abonnes></div>
     </details>
-    <div class="cl-carte cl-export">
-      <h3>↪ Vers mon outil de matching</h3>
-      <p class="cl-aide">Les réponses du formulaire suivent exactement les champs de ton outil. Télécharge le fichier, puis dans l’outil : la liste des profils, bouton « Import CSV/JSON », et choisis ce fichier. Les profils déjà importés ne sont pas dupliqués.</p>
-      <p class="cl-aide" data-export-info></p>
-      <div class="cl-outils"><button class="cl-btn cl-plein" type="button" data-exporter-nouvelles>Exporter les nouvelles annonces</button><button class="cl-btn" type="button" data-exporter-toutes>Tout réexporter</button></div>
-      <p class="cl-statut" role="status" data-export-statut></p>
-    </div>
     <details class="cl-carte cl-export cl-nouveautes cl-replie">
       <summary><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#megaphone"/></svg> Annoncer aux membres (actu, live…) <span data-n-nouv></span></h3></summary>
       <p class="cl-aide">Les produits mis en vente s’ajoutent tout seuls et partent en notification chaque soir à 18 h (regroupés). Pour un article, une actu ou un live, écris-le ici : il part tout de suite, avec sa couleur, chez les membres qui ont activé les notifications.</p>
@@ -1572,8 +1565,7 @@ page(
       <div data-outil-zone hidden><input data-outil-valeur readonly style="width:100%;font-family:monospace"> <button class="cl-btn" type="button" data-outil-copier>Copier</button></div>
       <p class="cl-statut" role="status" data-outil-statut></p>
     </details>
-    <h3 class="cl-titre-liste">Tous les profils</h3>
-    <div data-annonces></div>
+    <div data-annonces hidden></div>
   </section>
 
   <section class="cl-reglages" data-testeurs-vue hidden>
