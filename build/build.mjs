@@ -1558,13 +1558,6 @@ page(
       </form>
       <div data-nouv-liste></div>
     </details>
-    <details class="cl-carte cl-export cl-replie">
-      <summary><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#link"/></svg> Clé de liaison avec mon outil</h3></summary>
-      <p class="cl-aide">Ton outil récupère tout seul les profils validés et les matchs demandés grâce à une clé secrète. Crée la clé une fois, colle-la dans l’écran « Le site » de ton outil. Si tu crées une nouvelle clé, l’ancienne ne marche plus.</p>
-      <div class="cl-outils"><button class="cl-btn cl-plein" type="button" data-outil-cle>Créer une clé de liaison</button></div>
-      <div data-outil-zone hidden><input data-outil-valeur readonly style="width:100%;font-family:monospace"> <button class="cl-btn" type="button" data-outil-copier>Copier</button></div>
-      <p class="cl-statut" role="status" data-outil-statut></p>
-    </details>
     <div data-annonces hidden></div>
   </section>
 
