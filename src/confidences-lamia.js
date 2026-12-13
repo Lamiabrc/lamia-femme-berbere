@@ -371,20 +371,14 @@ async function chargerAnnonces() {
       ${rendreAjoutPhotos(a)}
       ${a.identite?.url ? `<div class="cl-annonce-id"><p><b>Pièce d’identité</b> (vérifie le prénom, l’âge et que le numéro est caché) :</p>${a.identite.mime === 'application/pdf' ? `<a class="cl-btn" href="${esc(a.identite.url)}" target="_blank" rel="noopener">Ouvrir le PDF</a>` : `<a href="${esc(a.identite.url)}" target="_blank" rel="noopener"><img src="${esc(a.identite.url)}" alt="Pièce d’identité" loading="lazy" decoding="async"></a>`}</div>` : a.identite_verifiee_at ? `<p class="cl-aide">✓ Identité vérifiée le ${quand(a.identite_verifiee_at)} (pièce supprimée).</p>` : ''}
       ${a.matching && Object.keys(a.matching).length ? `<p class="cl-coord">${[a.matching.situation, a.matching.enfants === 'Oui' ? `${a.matching.nbEnfants || ''} enfant(s)` : a.matching.enfants === 'Non' ? 'sans enfant' : '', a.matching.niveauEtudeDetail || a.matching.niveauEtudeCategorie, a.matching.profession, a.matching.religion, a.matching.pratique, ...(a.matching.origineTags || [])].filter(Boolean).map(lib).map(esc).join(' · ')}${a.matching.contactReseau ? `<br>Réseau : ${esc(a.matching.contactReseau)}` : ''}</p>` : ''}
-      ${a.exportee_at ? `<p class="cl-aide">↪ Exportée vers l’outil de matching le ${quand(a.exportee_at)}</p>` : ''}
       ${(a.interets || []).length ? `<p class="cl-match-demande"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Match demandé : intéressé(e) par le profil n° ${a.interets.join(', ')}</p>` : ''}
-      <p class="cl-aide">${a.anonyme_ok ? (a.visible_anonyme ? 'Affiché anonymement dans les Rencontres' : 'Accepte d’être affiché(e) anonymement') : 'N’a pas accepté l’affichage anonyme'}</p>
       <p><b>Qui je suis</b><br>${esc(a.profil)}</p>
       <p><b>Qui je cherche</b>${a.age_min || a.age_max ? ` (${a.age_min || 18}-${a.age_max || 99} ans)` : ''}<br>${esc(a.recherche)}</p>
-      ${a.status === 'publiee' ? `<div class="cl-resultat"><label>Profils compatibles trouvés dans ton outil<input data-nb type="number" min="0" max="9999" inputmode="numeric" value="${a.nb_compatibles ?? ''}"></label><button class="cl-btn cl-plein" type="button" data-decision="resultat">Envoyer le résultat</button>${a.resultat_envoye_at ? `<small>Envoyé le ${quand(a.resultat_envoye_at)} (${a.nb_compatibles} profil(s))</small>` : ''}</div>` : ''}
-      <label>Un mot pour la personne <small>(ajouté à l’email de résultat ou de refus)</small><input data-note maxlength="600" value="${esc(a.note_lamia || '')}"></label>
+      ${a.status !== 'publiee' ? `<label>Un mot pour la personne <small>(ajouté à l’email de validation ou de refus)</small><input data-note maxlength="600" value="${esc(a.note_lamia || '')}"></label>` : ''}
       <div class="cl-outils">
         ${a.status !== 'publiee' ? '<button class="cl-btn cl-plein" type="button" data-decision="publier">✓ Valider le profil</button>' : ''}
-        ${a.status !== 'refusee' ? `<button class="cl-btn" type="button" data-decision="refuser">${a.status === 'publiee' ? 'Retirer le profil' : 'Refuser'}</button>` : ''}
-        ${a.status === 'publiee' ? '<button class="cl-btn" type="button" data-exporter-une>↪ Fiche pour l’outil de matching</button>' : ''}
-        ${a.status === 'publiee' ? `<span class="cl-aide">${a.visible_anonyme ? 'Affiché anonymement dans les Rencontres' : a.anonyme_ok ? 'Pour l’afficher dans les Rencontres : ton outil, écran « Le site » → Publier' : 'La personne n’a pas accepté l’affichage anonyme'}</span>${a.visible_anonyme ? ' <button class="cl-btn" type="button" data-decision="masquer">Retirer du Patio</button>' : ''}` : ''}
-        ${a.medias.length ? `<a class="cl-btn" href="/tableau-de-bord/#profil-${a.ref}">Photos : commenter et demander une correction</a>` : ''}
-        <button class="cl-btn" type="button" data-decision="supprimer">Supprimer définitivement</button>
+        ${a.status !== 'publiee' && a.status !== 'refusee' ? '<button class="cl-btn" type="button" data-decision="refuser">Refuser</button>' : ''}
+        <a class="cl-btn${a.status === 'publiee' ? ' cl-plein' : ''}" href="/tableau-de-bord/#profil-${a.ref}">Ouvrir sa fiche</a>
       </div>
       <p class="cl-statut" role="status" data-annonce-statut></p>
     </article>`;
@@ -417,7 +411,7 @@ document.addEventListener('click', async (e) => {
   if (d === 'bonus_match' && !confirm('Offrir un match de plus à ce profil ? C’est 1 match toutes les 2 semaines au maximum.')) return;
   if (d === 'resultat') { const nb = carte.querySelector('[data-nb]')?.value; if (nb === '' || nb == null) return say(st, 'Indique le nombre de profils compatibles.', true); if (!confirm(`Envoyer à cette personne : ${nb} profil(s) compatible(s) ?`)) return; }
   say(st, 'Un instant…');
-  try { await api({ action: 'annonce_moderer', annonce_id: carte.dataset.id, decision: d, note: carte.querySelector('[data-note]').value, nb: carte.querySelector('[data-nb]')?.value }, await jetonFrais()); await chargerAnnonces(); }
+  try { await api({ action: 'annonce_moderer', annonce_id: carte.dataset.id, decision: d, note: carte.querySelector('[data-note]')?.value || '', nb: carte.querySelector('[data-nb]')?.value }, await jetonFrais()); await chargerAnnonces(); }
   catch (err) { say(st, err.data?.message || erreur(err.code), true); }
 });
 $('[data-ouvrir-annonces]')?.addEventListener('click', () => { location.hash = 'annonces'; });
