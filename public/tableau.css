@@ -724,3 +724,9 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .tdb-relancer-vues button[aria-pressed="true"] { background: #7a1f35; color: #fff; border-color: #7a1f35; }
 .tdb-relancer-vues b { margin-left: 4px; }
 .tdb-relance-vieille { color: #a23a2a; }
+
+/* Photo dans la liste des membres (13 déc. 2026) */
+.membre-carte .membre-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #eef0f7; margin-bottom: .5rem; }
+.membre-carte .membre-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.membre-carte .membre-photo-vide { display: grid; place-items: center; color: #8a8fa8; font-size: .8rem; }
+.membre-carte .membre-photo-vide::after { content: 'Pas de photo'; }

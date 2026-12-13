@@ -1096,15 +1096,29 @@ function listeComptes() {
     const qui = [c.profil?.gender ? GENRE[c.profil.gender] : '', age != null ? `${age} ans` : '', c.profil?.city || ''].filter(Boolean).join(' · ');
     const soirees = c.inscriptions.filter((i) => i.statut !== 'cancelled').length;
     return `<article class="membre-carte couleur-${COULEUR_ETAT[c.etat] || 'gris'}" data-compte="${esc(c.id)}" tabindex="0" role="button">
+      ${num && num < 5001 ? `<div class="membre-photo" data-mini="${esc(num)}">${miniatures[num] ? `<img src="${esc(miniatures[num])}" alt="" loading="lazy">` : ''}</div>` : '<div class="membre-photo membre-photo-vide"></div>'}
       <header><strong>${esc(nomDe(c))}</strong>${(() => { const autre = [...c.annonces.map((a) => a.prenom), ...c.fiches.map((f) => f.pseudo)].find((x) => x && x.toLowerCase() !== String(nomDe(c)).toLowerCase()); return autre ? ` <small class="membre-autre">(annonce : ${esc(autre)})</small>` : ''; })()}${num ? `<span class="membre-num">n° ${esc(num)}</span>` : ''}</header>
       <p class="membre-qui">${esc(qui) || '<span class="compte-badge is-alerte">genre et âge ?</span>'}</p>
       <p class="membre-badges"><span class="compte-badge ${etat[1]}">${etat[0]}</span>${c.en_pause ? '<span class="compte-badge">Rencontres en pause</span>' : ''}${soirees ? `<span class="compte-badge is-bal">${soirees} soirée${soirees > 1 ? 's' : ''}</span>` : ''}${c.admin ? '<span class="compte-badge">toi (admin)</span>' : ''}${c.testeur_play ? '<span class="compte-badge is-bal">Testeur Play</span>' : ''}${c.sans_profil && c.relance_le ? `<span class="compte-badge is-alerte">Relancé·e le ${esc(date(c.relance_le, { day: 'numeric', month: 'short' }))}</span>` : ''}</p>
       <small>${c.vu_le ? `Vu·e le ${esc(date(c.vu_le, { day: 'numeric', month: 'short' }))}` : 'Jamais reconnecté·e'} · inscrit·e le ${esc(date(c.cree_le, { day: 'numeric', month: 'short' }))}</small>
     </article>`;
   }).join('') : '<p class="aide">Aucun membre ne correspond.</p>';
+  chargerMiniatures();
   const plus = $('[data-comptes-plus]');
   plus.hidden = l.length <= limiteComptes;
   plus.textContent = `Afficher plus (${Math.max(0, l.length - limiteComptes)} restants)`;
+}
+
+// Photos des profils dans la liste (13 déc. 2026) : une seule demande pour les cartes affichées, gardée 50 min.
+const miniatures = {};
+let miniaturesLe = 0;
+async function chargerMiniatures() {
+  if (Date.now() - miniaturesLe > 50 * 60e3) { for (const k of Object.keys(miniatures)) delete miniatures[k]; miniaturesLe = Date.now(); }
+  const manquent = [...new Set($$('[data-mini]').map((x) => Number(x.dataset.mini)).filter((r) => !(r in miniatures)))];
+  if (manquent.length) {
+    try { Object.assign(miniatures, Object.fromEntries(manquent.map((r) => [r, null])), (await conf({ action: 'annonce_photos_miniatures', refs: manquent })).photos || {}); } catch { return; }
+  }
+  for (const d of $$('[data-mini]')) { const u = miniatures[d.dataset.mini]; if (u && !d.querySelector('img')) d.innerHTML = `<img src="${esc(u)}" alt="" loading="lazy">`; else if (!u) d.classList.add('membre-photo-vide'); }
 }
 
 function ouvrirCompte(id) {
