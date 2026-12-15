@@ -1235,10 +1235,11 @@ function rendreDetail(d) {
     <div class="tdb-carte"><h3 style="margin-top:0"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Offrir</h3>
       <p class="aide">Reste à utiliser : ${d.credits.match} match(s), ${d.credits.speed_dating} soirée(s), ${d.credits.coaching} coaching(s). La personne est prévenue.</p>
       <form class="fiche-offrir" data-offrir>
-        <label>Quoi<select name="quoi"><option value="match">Match</option><option value="speed_dating">Speed dating</option><option value="coaching">Coaching</option><option value="produit">Produit</option>${(d.annonces || []).length ? `<option value="formule_passion">Formule Passion</option><option value="formule_prestige">Formule Prestige</option>${d.formule_offerte ? '<option value="formule_">Reprendre la formule offerte</option>' : ''}` : ''}</select></label>
+        <label>Quoi<select name="quoi"><option value="match">Match</option><option value="speed_dating">Speed dating</option><option value="avant">Mise en avant (7 jours)</option><option value="coeur_message">Cœur avec message</option><option value="qui_choisi">Voir qui l’a choisi·e (24 h)</option><option value="match_lamia">Match par Lamia</option><option value="live_priorite">Passage en priorité en live</option><option value="coaching">Coaching</option><option value="produit">Produit</option>${(d.annonces || []).length ? `<option value="formule_passion">Formule Passion</option><option value="formule_prestige">Formule Prestige</option>${d.formule_offerte ? '<option value="formule_">Reprendre la formule offerte</option>' : ''}` : ''}</select></label>
         <label data-offrir-nombre>Combien<select name="quantite">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<option>${n}</option>`).join('')}</select></label>
         <label data-offrir-produit hidden>Produit<select name="product_id">${(d.produits || []).map((p) => `<option value="${esc(p.id)}" data-numerique="${p.product_type === 'digital' ? '1' : ''}">${esc(p.name)}${Number.isInteger(p.stock_qty) ? ` (stock ${p.stock_qty})` : ''}</option>`).join('')}</select></label>
         <div data-offrir-adresse hidden><label>Adresse<input name="line1" maxlength="200"></label><label>Code postal<input name="postal_code" maxlength="20"></label><label>Ville<input name="city" maxlength="100"></label><label>Pays<input name="country" maxlength="60" value="France"></label></div>
+        <label style="grid-column:1/-1">Ton message <small>(facultatif, envoyé avec le cadeau)</small><textarea name="message" maxlength="500" rows="2" placeholder="Un petit cadeau pour toi, belles rencontres !"></textarea></label>
         <button class="btn btn-ink" type="submit">Offrir</button><p class="aide" data-offrir-statut role="status" style="grid-column:1/-1;margin:0"></p>
       </form>
       ${d.cadeaux.length ? `<p class="aide">Déjà offert : ${d.cadeaux.map((x) => `${x.quantite} ${{ mise_en_relation: 'match', speed_dating: 'speed dating', coaching: 'coaching' }[x.type] || x.type} (${esc(date(x.le, { day: 'numeric', month: 'short' }))})`).join(' · ')}</p>` : ''}</div>
@@ -1460,14 +1461,14 @@ $('[data-compte-detail]').addEventListener('submit', async (e) => {
     const formule = quoi.slice(8), ref = detailCourant.annonces?.[0]?.ref, nom = { passion: 'Passion', prestige: 'Prestige' }[formule];
     try {
       await conf({ action: 'live_outil_membre_formule', ref, formule });
-      if (formule) await conf({ action: 'live_outil_membre_ecrire', ref, texte: `Bonne nouvelle : je t’offre la formule ${nom}. Elle est déjà active sur ton compte. Lamia` }).catch(() => null);
+      if (formule) await conf({ action: 'live_outil_membre_ecrire', ref, texte: `Bonne nouvelle : je t’offre la formule ${nom}. Elle est déjà active sur ton compte.${f.elements.message.value.trim() ? `\n\n${f.elements.message.value.trim()}` : ''}\n\nLamia` }).catch(() => null);
       message(formule ? `Formule ${nom} offerte, la personne est prévenue.` : 'Formule offerte reprise.');
       chargerDetail({ user_id: detailCourant.compte.id });
     } catch (err) { st.textContent = { injoignable: 'Cette personne n’a pas d’email : impossible de lui offrir une formule.', not_found: 'Profil introuvable.', offre_moderateur: 'C’est un modérateur : sa formule se gère dans « Modérateurs ».' }[err.code] || 'Ça n’a pas abouti. Réessaie dans un instant.'; }
     return;
   }
   try {
-    await conf({ action: 'annonce_offrir', user_id: detailCourant.compte.id, quoi, quantite: f.elements.quantite.value, product_id: f.elements.product_id.value, adresse: { line1: f.elements.line1.value, postal_code: f.elements.postal_code.value, city: f.elements.city.value, country: f.elements.country.value } });
+    await conf({ action: 'annonce_offrir', user_id: detailCourant.compte.id, quoi, message: f.elements.message.value.trim(), quantite: f.elements.quantite.value, product_id: f.elements.product_id.value, adresse: { line1: f.elements.line1.value, postal_code: f.elements.postal_code.value, city: f.elements.city.value, country: f.elements.country.value } });
     message('Cadeau offert, la personne est prévenue.');
     chargerDetail({ user_id: detailCourant.compte.id });
   } catch (err) { st.textContent = ERREURS[err.code] || ERREURS[err.message] || 'Ça n’a pas abouti. Réessaie dans un instant.'; }
