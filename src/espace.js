@@ -910,7 +910,8 @@ async function suivi(el, p) {
     f.sd ? `<li><strong>Speed dating</strong> : ${f.sd} inclus par mois</li>` : '',
     u.mise_en_relation || u.speed_dating ? `<li><strong>Achetés à l’unité</strong> : ${u.mise_en_relation || 0} place(s) de match · ${u.speed_dating || 0} place(s) de speed dating</li>` : '',
   ].filter(Boolean).join('');
-  const changer = window.LFB_PLAY || p.algerie ? '' : ` <a class="text-link" href="/abonnement/">${cle === 'decouverte' ? 'Voir les formules' : 'Changer'}</a>`;
+  // Un vrai bouton pour s'abonner (15 déc. 2026 : le petit lien « Voir les formules » passait inaperçu).
+  const changer = window.LFB_PLAY || p.algerie ? '' : cle === 'decouverte' ? ` <a class="po-btn" href="/abonnement/">Passer à Passion ou Prestige</a>` : ` <a class="text-link" href="/abonnement/">Changer</a>`;
   const badgeFormule = `<p class="espace-formule is-${esc(cle)}">Ta formule : <strong>${esc(f.nom)}</strong> <small>(${esc(f.prix)})</small>${changer}</p>`;
   const demandes = '<p><a class="text-link" href="#coeurs-envoyes">Retrouver mes cœurs envoyés et leurs réponses</a></p>';
   const heure = (d) => new Date(d).toLocaleTimeString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { hour: '2-digit', minute: '2-digit' });

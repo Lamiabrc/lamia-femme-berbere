@@ -4249,6 +4249,8 @@ a.lien-en-direct::after { content: ""; position: absolute; top: -3px; right: -9p
 .espace-formule { display: inline-block; margin: 0 0 10px; padding: 6px 14px; border-radius: 999px; background: #F1ECF7; border: 1px solid #D9CCE8; }
 .espace-formule.is-passion { background: #FBE9EF; border-color: #E9B9C9; }
 .espace-formule.is-prestige { background: #FFF5DD; border-color: #C9A24A; }
+.espace-formule.is-decouverte { border-radius: 16px; }
+.espace-formule .po-btn { display: inline-flex; margin: 8px 0 2px; }
 /* « Comment ça marche » : trois boutons (15 nov. 2026) */
 .guide-trois { display: grid; gap: 10px; margin: 18px 0 8px; text-align: left; }
 .guide-bouton { border-radius: 18px; background: #fff; border: 1px solid #E8D6D2; box-shadow: 0 6px 18px -14px rgba(110, 70, 78, .45); overflow: hidden; }

@@ -1,10 +1,13 @@
 // Version Google Play de l'appli : abonnements et places ne s'y achètent pas (règle de Google sur les paiements).
-// Elle s'ouvre sur /?source=play ; le navigateur s'en souvient ensuite. Le site et l'appli installée depuis le site ne changent pas.
+// Elle s'ouvre sur /?source=play ; l'onglet de l'appli s'en souvient ensuite. Le site et l'appli installée depuis le site ne changent pas.
 (function () {
   var cle = 'lfb-version-play', play = false;
   try {
-    if (/[?&]source=play\b/.test(location.search) || document.referrer.indexOf('android-app://') === 0) localStorage.setItem(cle, '1');
-    play = localStorage.getItem(cle) === '1';
+    // Mémoire de l'onglet seulement (15 déc. 2026) : sur Android, l'appli Play et Chrome partagent le stockage du site ;
+    // avec localStorage, ouvrir une fois la version Play cachait ensuite les formules dans Chrome et l'appli installée.
+    localStorage.removeItem(cle);
+    if (/[?&]source=play\b/.test(location.search) || document.referrer.indexOf('android-app://') === 0) sessionStorage.setItem(cle, '1');
+    play = sessionStorage.getItem(cle) === '1';
   } catch (e) { /* stockage indisponible : version normale */ }
   if (!play) return;
   window.LFB_PLAY = true;
