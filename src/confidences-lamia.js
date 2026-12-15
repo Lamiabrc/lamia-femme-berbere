@@ -508,7 +508,12 @@ async function chargerDemandes() {
   if (!box) return;
   try {
     const { demandes } = await api({ action: 'matchs_demandes', statut: 'mis_en_relation' }, await jetonFrais());
-    const enCours = demandes.filter((d) => d.statut === 'mis_en_relation');
+    // Un seul match par couple (15 déc. 2026) : quand les deux se sont choisis, il y a deux cœurs « en relation »
+    // pour le même match ; on garde le plus récent.
+    const vus = new Set();
+    const enCours = demandes.filter((d) => d.statut === 'mis_en_relation')
+      .sort((x, y) => String(y.updated_at || y.created_at).localeCompare(String(x.updated_at || x.created_at)))
+      .filter((d) => { const a = Number(d.demandeur?.ref), b = Number(d.cible_ref ?? d.cible?.ref); const cle = `${Math.min(a, b)}-${Math.max(a, b)}`; if (vus.has(cle)) return false; vus.add(cle); return true; });
     $('[data-n-demandes]').textContent = enCours.length ? `(${enCours.length})` : '';
     if (!enCours.length) { box.innerHTML = '<p class="cl-vide">Aucun match en cours.</p>'; return; }
     const qui = (p) => (p?.ref ? `<b>n° ${esc(p.ref)}</b>${p.genre || p.age ? ` · ${p.genre === 'femme' ? 'Femme' : p.genre === 'homme' ? 'Homme' : 'Profil'}${p.age ? `, ${esc(p.age)} ans` : ''}${p.ville ? `, ${esc(p.ville)}` : ''}` : ''}` : 'profil retiré');
