@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../public/matchs-a-relayer.js', import.meta.url), 'utf8');
-const { carteMatchARelayer, lienReseauRelais } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const { carteMatchARelayer, lienReseauRelais, monterMatchsARelayer } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 const demande = {
   id: 'demande-1', created_at: '2026-12-16T15:00:00Z', transmis_at: null,
@@ -41,4 +41,33 @@ test('seuls les liens HTTPS des réseaux reconnus sont ouverts', () => {
   for (const lien of ['javascript:alert(1)', 'https://tiktok.com.evil.example/@x', 'https://user:pass@www.tiktok.com/@x', 'http://www.tiktok.com/@x']) assert.equal(lienReseauRelais(lien), '');
   assert.equal(lienReseauRelais('https://www.tiktok.com/@x'), 'https://www.tiktok.com/@x');
   assert.equal(lienReseauRelais('https://instagram.com/x'), 'https://instagram.com/x');
+});
+
+test('la navigation demande une page de vingt puis remet le filtre historique à la première page', async () => {
+  const element = () => ({ innerHTML: '', textContent: '', checked: false, listeners: {}, addEventListener(nom, fn) { this.listeners[nom] = fn; }, setAttribute() {}, contains() { return false; }, after() {}, scrollIntoView() {} });
+  const liste = element(), statut = element(), tout = element(), nav = element(), actualiser = element();
+  const noeuds = { '[data-matchs-relayer-liste]': liste, '[data-matchs-relayer-statut]': statut, '[data-matchs-relayer-tout]': tout, '[data-matchs-relayer-actualiser]': actualiser };
+  const racine = { ...element(), querySelector: (s) => noeuds[s], querySelectorAll: () => [], createElement: () => nav };
+  const appels = [];
+  const ui = monterMatchsARelayer({ racine, appel: async (b) => {
+    appels.push(b);
+    return { ok: true, total: 45, total_a_transmettre: 43, total_filtres: b.inclure_transmis ? 45 : 43, offset: b.offset, demandes: Array.from({ length: 20 }, (_, i) => ({ ...demande, id: `demande-${b.offset + i}`, demandeur: { ref: b.offset + i + 1, description: 'Présentation anonyme.' } })) };
+  } });
+  await ui.charger();
+  assert.deepEqual(appels[0], { action: 'annonce_matchs_a_relayer', offset: 0, limite: 20, inclure_transmis: false });
+  assert.equal((liste.innerHTML.match(/data-match-relai="/g) || []).length, 20);
+  assert.match(nav.innerHTML, /Demandes 1 à 20 sur 43/);
+  assert.match(statut.textContent, /43 demandes à transmettre · 2 déjà transmises/);
+  const page = { disabled: false, dataset: { matchRelaiPage: 'suivante' } };
+  await racine.listeners.click({ target: { closest: (s) => s === '[data-match-relai-page]' ? page : null } });
+  assert.equal(appels.at(-1).offset, 20);
+  assert.match(nav.innerHTML, /Demandes 21 à 40 sur 43/);
+  tout.checked = true;
+  tout.listeners.change();
+  await new Promise(setImmediate);
+  assert.deepEqual(appels.at(-1), { action: 'annonce_matchs_a_relayer', offset: 0, limite: 20, inclure_transmis: true });
+  assert.match(nav.innerHTML, /Demandes 1 à 20 sur 45/);
+  ui.effacer();
+  assert.equal(liste.innerHTML, '');
+  assert.equal(nav.innerHTML, '');
 });

@@ -31,23 +31,36 @@ export function monterMatchsARelayer({ appel, racine = document }) {
   const liste = racine.querySelector('[data-matchs-relayer-liste]');
   const statut = racine.querySelector('[data-matchs-relayer-statut]');
   const tout = racine.querySelector('[data-matchs-relayer-tout]');
+  const documentRacine = racine.ownerDocument || racine;
+  const pagination = liste ? documentRacine.createElement('nav') : null;
+  if (pagination) {
+    pagination.className = 'match-relai-pagination actions';
+    pagination.setAttribute('aria-label', 'Pages des demandes à transmettre');
+    liste.after(pagination);
+  }
   let demandes = [], empreinte = '', numero = 0, enChargement = false;
+  let offset = 0, totalFiltres = 0;
+  const limite = 20;
   const afficher = () => {
     if (!liste) return;
     const visibles = demandes.filter((d) => tout?.checked || !d.transmis_at);
     liste.innerHTML = visibles.map(carteMatchARelayer).join('') || '<p class="tdb-carte">Aucune demande à transmettre pour le moment.</p>';
+    pagination.innerHTML = totalFiltres > limite ? `<button type="button" class="btn btn-line" data-match-relai-page="precedente" ${offset === 0 ? 'disabled' : ''}>Précédentes</button><span>Demandes ${offset + 1} à ${Math.min(offset + limite, totalFiltres)} sur ${totalFiltres}</span><button type="button" class="btn btn-line" data-match-relai-page="suivante" ${offset + limite >= totalFiltres ? 'disabled' : ''}>Suivantes</button>` : '';
   };
-  async function charger({ forcer = false } = {}) {
+  async function charger({ forcer = false, pageOffset = offset } = {}) {
     if (!liste || (enChargement && !forcer)) return;
     const n = ++numero; enChargement = true;
+    if (statut && (!empreinte || forcer)) statut.textContent = 'Chargement des demandes…';
     try {
-      const d = await appel({ action: 'annonce_matchs_a_relayer' });
+      const d = await appel({ action: 'annonce_matchs_a_relayer', offset: pageOffset, limite, inclure_transmis: Boolean(tout?.checked) });
       if (n !== numero) return;
       const lignes = Array.isArray(d.demandes) ? d.demandes : [];
       const aFaire = d.total_a_transmettre ?? lignes.filter((x) => !x.transmis_at).length;
+      offset = Number.isSafeInteger(d.offset) ? d.offset : offset;
+      totalFiltres = d.total_filtres ?? lignes.length;
       racine.querySelectorAll('[data-matchs-relayer-nombre]').forEach((el) => { el.textContent = String(aFaire); el.hidden = !aFaire; });
       racine.querySelectorAll('[data-matchs-relayer-raccourci]').forEach((el) => { el.hidden = !aFaire; });
-      const version = JSON.stringify(lignes);
+      const version = JSON.stringify({ lignes, offset, totalFiltres });
       if (forcer || version !== empreinte) {
         if (!forcer && liste.contains(racine.activeElement) && racine.activeElement?.matches('textarea')) {
           if (statut) statut.textContent = 'La liste a changé. Actualise quand ton message est prêt.';
@@ -61,8 +74,15 @@ export function monterMatchsARelayer({ appel, racine = document }) {
     } finally { if (n === numero) enChargement = false; }
   }
   racine.querySelector('[data-matchs-relayer-actualiser]')?.addEventListener('click', () => void charger({ forcer: true }));
-  tout?.addEventListener('change', afficher);
+  tout?.addEventListener('change', () => { void charger({ forcer: true, pageOffset: 0 }); });
   racine.addEventListener('click', async (e) => {
+    const page = e.target.closest('[data-match-relai-page]');
+    if (page && !page.disabled && !enChargement) {
+      const pageOffset = page.dataset.matchRelaiPage === 'suivante' ? offset + limite : Math.max(0, offset - limite);
+      await charger({ forcer: true, pageOffset });
+      liste.scrollIntoView({ block: 'start' });
+      return;
+    }
     const copier = e.target.closest('[data-match-relai-copier]');
     const transmis = e.target.closest('[data-match-relai-transmis]');
     const bouton = copier || transmis;
@@ -91,5 +111,5 @@ export function monterMatchsARelayer({ appel, racine = document }) {
     } catch { st.textContent = 'Ce n’est pas enregistré. Actualise la liste puis réessaie.'; }
     finally { bouton.disabled = false; }
   });
-  return { charger, effacer() { numero++; enChargement = false; demandes = []; empreinte = ''; if (liste) liste.innerHTML = ''; } };
+  return { charger, effacer() { numero++; enChargement = false; demandes = []; empreinte = ''; offset = 0; totalFiltres = 0; if (liste) liste.innerHTML = ''; if (pagination) pagination.innerHTML = ''; } };
 }

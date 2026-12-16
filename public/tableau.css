@@ -737,4 +737,5 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .match-relai-description { white-space: pre-line; font-size: 18px; line-height: 1.65; max-width: 75ch; }
 .match-relai textarea { width: 100%; box-sizing: border-box; min-height: 190px; font-size: 16px; line-height: 1.55; }
 .match-relai-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.match-relai-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-block: 24px; }
 [data-panel="matchs-a-relayer"] > .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
