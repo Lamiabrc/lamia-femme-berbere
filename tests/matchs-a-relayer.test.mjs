@@ -52,6 +52,68 @@ function fixture(initial = {}) {
   return { db, appels, ctx, run };
 }
 
+function fileDe(nombre, transmis = []) {
+  return fixture({
+    annonces: Array.from({ length: nombre }, (_, n) => auteur(n + 1)),
+    annonce_interets: Array.from({ length: nombre }, (_, n) => demande(n + 1, 6001, { created_at: new Date(new Date(date).getTime() - n * 3600000).toISOString() })),
+    platform_settings: transmis.map((n) => ({ key: `${CLE_MATCH_RELAYE}${ID(n + 200)}`, value: { transmis_at: date } })),
+  });
+}
+
+test('pagination par défaut : vingt demandes et compteurs portant sur toute la file éligible', async () => {
+  const f = fileDe(43);
+  const r = await f.run();
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.total, r.total_a_transmettre, r.total_filtres, r.offset, r.limite, r.demandes.length], [43, 43, 43, 0, 20, 20]);
+  assert.deepEqual([r.demandes[0].id, r.demandes.at(-1).id], [ID(201), ID(220)]);
+  const page = await f.run('annonce_matchs_a_relayer', { offset: 20, limite: 20 });
+  assert.deepEqual([page.offset, page.demandes.length, page.demandes[0].id, page.demandes.at(-1).id], [20, 20, ID(221), ID(240)]);
+});
+
+test('le filtre des demandes transmises précède la pagination et conserve les compteurs globaux', async () => {
+  const f = fileDe(32, [1, 2, 4, 8, 12]);
+  const r = await f.run('annonce_matchs_a_relayer', { offset: 5, limite: 5 });
+  assert.deepEqual([r.total, r.total_a_transmettre, r.total_filtres], [32, 27, 27]);
+  assert.deepEqual(r.demandes.map((d) => d.id), [210, 211, 213, 214, 215].map(ID));
+  const tout = await f.run('annonce_matchs_a_relayer', { offset: 5, limite: 5, inclure_transmis: true });
+  assert.deepEqual([tout.total, tout.total_a_transmettre, tout.total_filtres], [32, 27, 32]);
+  assert.deepEqual(tout.demandes.map((d) => d.id), [206, 207, 208, 209, 210].map(ID));
+  assert.equal(tout.demandes.find((d) => d.id === ID(208)).transmis_at, date);
+});
+
+test('pagination : paramètres stricts, limites 1 et 50, retour à la dernière page non vide', async () => {
+  const f = fileDe(53);
+  for (const body of [
+    ...[-1, 0.5, '20', null, false, Number.MAX_SAFE_INTEGER + 1].map((offset) => ({ offset })),
+    ...[0, 51, -1, 1.5, '20', null, true].map((limite) => ({ limite })),
+    ...[null, 'false', 0, 1, [], {}].map((inclure_transmis) => ({ inclure_transmis })),
+  ]) {
+    const r = await f.run('annonce_matchs_a_relayer', body, { read: async () => { throw new Error('validation avant lecture'); } });
+    assert.equal(r.status, 400, JSON.stringify(body));
+  }
+  assert.equal((await f.run('annonce_matchs_a_relayer', { limite: 1 })).demandes.length, 1);
+  assert.equal((await f.run('annonce_matchs_a_relayer', { limite: 50 })).demandes.length, 50);
+  for (const offset of [53, 2000, Number.MAX_SAFE_INTEGER]) {
+    const r = await f.run('annonce_matchs_a_relayer', { offset });
+    assert.deepEqual([r.offset, r.limite, r.demandes.length], [40, 20, 13]);
+    assert.equal(r.demandes[0].id, ID(241));
+  }
+});
+
+test('le marquage de la dernière demande ramène à la page précédente, puis une file vide repart à zéro', async () => {
+  const f = fileDe(21);
+  const derniere = await f.run('annonce_matchs_a_relayer', { offset: 20 });
+  assert.deepEqual([derniere.offset, derniere.demandes.length, derniere.demandes[0].id], [20, 1, ID(221)]);
+  assert.equal((await f.run('annonce_match_a_relayer_note', { id: ID(221), transmis: true })).status, 200);
+  const apres = await f.run('annonce_matchs_a_relayer', { offset: 20 });
+  assert.deepEqual([apres.total, apres.total_a_transmettre, apres.total_filtres, apres.offset, apres.demandes.length], [21, 20, 20, 0, 20]);
+  f.db.platform_settings = Array.from({ length: 21 }, (_, n) => ({ key: `${CLE_MATCH_RELAYE}${ID(n + 201)}`, value: { transmis_at: date } }));
+  const vide = await f.run('annonce_matchs_a_relayer', { offset: 40 });
+  assert.deepEqual([vide.total, vide.total_a_transmettre, vide.total_filtres, vide.offset, vide.demandes.length], [21, 0, 0, 0, 0]);
+  const inclus = await f.run('annonce_matchs_a_relayer', { offset: 40, inclure_transmis: true });
+  assert.deepEqual([inclus.total, inclus.total_a_transmettre, inclus.total_filtres, inclus.offset, inclus.demandes.length], [21, 0, 21, 20, 1]);
+});
+
 test('message à transmettre : TikTok et validation de la cible, description publique du demandeur', async () => {
   const a = auteur(1, { prenom: 'IdentitePrivee', email: 'secret@example.invalid', phone: '0612345678', matching: { notes: 'note confidentielle', contactReseau: '@demandeurPrive' }, photos: ['photo-privee.jpg'], profil: 'IdentitePrivee aime marcher. Mon email secret@example.invalid, tiktok @demandeurPrive et 06 12 34 56 78.', recherche: 'Une relation stable, voir https://confidentiel.invalid/.' });
   const f = fixture({ annonces: [a], contacts_lamia: [{ ref: 6001, reseau: 'tiktok', pseudo: 'ancienDestinataire', envoye_at: date }] });
@@ -111,6 +173,8 @@ test('transmis est suivi par demande : une deuxième demande vers la même perso
   assert.equal(f.db.platform_settings[0].key, `${CLE_MATCH_RELAYE}${ID(201)}`);
   r = await f.run();
   assert.deepEqual([r.total, r.total_a_transmettre], [2, 1]);
+  assert.deepEqual(r.demandes.map((d) => d.id), [ID(202)]);
+  r = await f.run('annonce_matchs_a_relayer', { inclure_transmis: true });
   assert.equal(r.demandes.find((d) => d.id === ID(201)).transmis_at, date);
   assert.equal(r.demandes.find((d) => d.id === ID(202)).transmis_at, null);
   assert.deepEqual(f.db.contacts_lamia, []);
