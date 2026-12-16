@@ -12,6 +12,7 @@
 <link rel="manifest" href="/maison.webmanifest">
 <link rel="stylesheet" href="/assets/maison.css">
 <link rel="stylesheet" href="/tableau.css">
+<link rel="stylesheet" href="/lecture-profil.css">
 </head>
 <body class="tdb">
 <header class="tdb-top">
@@ -33,6 +34,7 @@
         <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
         <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</button>
         <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils et membres</button>
+        <button type="button" data-tab="matchs-a-relayer"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs à transmettre <span class="tdb-pastille" data-matchs-relayer-nombre hidden></span></button>
         <p class="tdb-groupe">Live</p>
         <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
         <button type="button" data-tab="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer un profil</button>
@@ -67,6 +69,7 @@
   <section data-panel="accueil" hidden>
     <h1 class="tdb-titre">Bonjour Lamia</h1>
     <p><button type="button" class="btn btn-ink" data-go="creer-profil">Créer un profil et son annonce</button></p>
+    <p data-matchs-relayer-raccourci hidden><button type="button" class="btn btn-ink" data-go="matchs-a-relayer">Matchs à transmettre aux fiches sans compte <b data-matchs-relayer-nombre hidden></b></button></p>
     <!-- Ce qui compte en premier (Lamia, 16 nov. 2026) : les abonnés et l'argent généré. Le reste n'est qu'un moyen. -->
     <div class="tdb-essentiel" aria-label="L’essentiel">
       <button type="button" class="tdb-gros" data-go="ventes"><span>Abonnés</span><strong data-k="abonnes">—</strong><small data-k="abonnes-detail"></small></button>
@@ -134,6 +137,14 @@
     <div class="tdb-entete"><h1 class="tdb-titre">Matchs et validations</h1><div class="tdb-raccourcis"><a class="btn btn-line" href="/confidences-lamia/">Messages</a></div></div>
     <p class="aide">Valider les nouveaux profils, matcher, dématcher, prévenir les membres, voir les abonnés.</p>
     <iframe class="tdb-rencontres" data-rencontres title="Gestion des rencontres" loading="lazy"></iframe>
+  </section>
+
+  <section data-panel="matchs-a-relayer" hidden>
+    <h1 class="tdb-titre">Matchs à transmettre</h1>
+    <p>Une personne s’intéresse à une fiche du live qui n’a pas encore de compte. Préviens-la sur son réseau avec la présentation de la personne intéressée.</p>
+    <div class="actions"><button type="button" class="btn btn-line" data-matchs-relayer-actualiser>Actualiser</button><label><input type="checkbox" data-matchs-relayer-tout> Voir aussi les demandes déjà transmises</label></div>
+    <p class="aide" role="status" data-matchs-relayer-statut></p>
+    <div data-matchs-relayer-liste></div>
   </section>
 
   <section data-panel="activite" hidden>
