@@ -75,6 +75,34 @@ const RACHID = { id: 'u-rachid', email: 'rachid@example.com', user_metadata: { f
 const annonceNina = () => ({ id: 'a-nina', ref: 11, user_id: 'u-nina', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false, test: false, visible_anonyme: true, anonyme_ok: true, birth_date: '1990-01-01', pays: 'France', matching: { religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire' }, age_min: 25, age_max: 60, profil: 'p', recherche: 'r' });
 const lire = async (r) => ({ status: r.status, ...(await r.json()) });
 
+test('cœur vers une fiche sans compte : une seule alerte à transmettre, même au second clic', async () => {
+  for (const action of ['annonce_swipe', 'annonce_interet']) {
+    const { db, ctx } = base({ annonces: [annonceNina()], profils_outil: [FICHE(100001, null, 'homme')] });
+    const alertes = [], courriels = [];
+    const c = { ...ctx(NINA), alerter: async (a) => { alertes.push(a); }, email: async (...args) => { courriels.push(args); return true; } };
+    for (let n = 0; n < 2; n += 1) {
+      const r = await lire(await handleAnnonces(action, { ref: 100001, choix: 'oui' }, c));
+      assert.equal(r.status, 200, action);
+    }
+    assert.equal(db.annonce_interets.length, 1, action);
+    const nouvelles = alertes.filter((a) => a.tag === 'match_a_relayer');
+    assert.equal(nouvelles.length, 1, action);
+    assert.equal(nouvelles[0].lien, '/tableau-de-bord/#matchs-a-relayer');
+    assert.match(nouvelles[0].titre, /n° 11 → fiche n° 100001/);
+    assert.equal(alertes.length, 1, 'pas de deuxième alerte générique pour la même demande');
+    assert.equal(courriels.length, 0, 'aucun email vers une personne sans compte');
+  }
+});
+
+test('fiche liée à un compte et non validée : aucun intérêt ni alerte de relai', async () => {
+  const { db, ctx } = base({ annonces: [annonceNina()], profils_outil: [FICHE(100001, 'u-rachid', 'homme')] });
+  const alertes = [];
+  const r = await lire(await handleAnnonces('annonce_swipe', { ref: 100001, choix: 'oui' }, { ...ctx(NINA), alerter: async (a) => { alertes.push(a); } }));
+  assert.equal(r.status, 403);
+  assert.equal(db.annonce_interets.length, 0);
+  assert.equal(alertes.filter((a) => a.tag === 'match_a_relayer').length, 0);
+});
+
 test('accord pour plusieurs matchs : un échec de sauvegarde ne confirme ni ne déclenche de mise en relation',async()=>{
   const {db,ctx}=base({annonces:[annonceNina()]});
   const c=ctx(NINA),appel=c.call;

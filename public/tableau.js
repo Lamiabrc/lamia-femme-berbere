@@ -6,6 +6,8 @@ import { createClient } from '/vendor/supabase.mjs';
 import { monterFichesAdmin } from '/fiches-admin.js';
 import { monterMatchDirect } from '/match-direct.js';
 import { rendreModerationPhotos, monterModerationPhotos } from '/moderation-photos.js';
+import { monterMatchsARelayer } from '/matchs-a-relayer.js';
+import { rendreLectureProfil } from '/lecture-profil.js';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -19,6 +21,7 @@ const GRAVITE = { red: 'Danger', orange: 'Inquiétant', yellow: 'À surveiller' 
 
 let comptes = null;
 let token = null, data = null, produits = [], categories = [], edition = null, aller = '';
+const matchsARelayer = monterMatchsARelayer({ appel: (body) => conf(body) });
 const fichesAdmin = monterFichesAdmin({ appel: async (body) => {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || session?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), {code:'forbidden'});
@@ -63,6 +66,7 @@ function ouvrir(tab) {
   if (tab === 'application') { chargerReseaux(); chargerJournal(); chargerRecommandes(); chargerModerateurs(); chargerBeta(); }
   if (tab === 'soirees') { chargerSalons(); if ($('[data-bilan-pli]')?.open) chargerBilan(); }
   if (tab === 'activite') chargerActivite();
+  if (tab === 'matchs-a-relayer' || tab === 'accueil') void matchsARelayer.charger();
   if (tab === 'agence') { chargerAgence(); chargerCoaching(); }
   if (tab === 'comptes') chargerAlertes();
   if (tab === 'comptes' && !comptes) chargerComptes();
@@ -241,8 +245,8 @@ document.addEventListener('click', (e) => {
   box.insertAdjacentHTML('beforeend', `<div data-afaire-valider-liste style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px">${l.map((p) => `<button type="button" class="btn btn-line" data-voir-ref="${esc(p.ref)}">n° ${esc(p.ref)}${p.prenom ? ` · ${esc(p.prenom)}` : ''}</button>`).join('')}</div>`);
 });
 // Une action faite disparaît : la liste se met à jour au retour sur l'onglet et toutes les minutes.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && token) aFaire().catch(() => {}); });
-setInterval(() => { if (!document.hidden && token) aFaire().catch(() => {}); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) { aFaire().catch(() => {}); void matchsARelayer.charger(); } });
+setInterval(() => { if (!document.hidden && token) { aFaire().catch(() => {}); void matchsARelayer.charger(); } }, 60000);
 // La liste des signalements à traiter, sous la carte, ouverte par « Traiter ».
 const SECU_GRAVITE = { red: 'Urgent', orange: 'À regarder', yellow: 'Léger' };
 // Un signalement envoyé depuis la page « sécurité » : Lamia le lit ici, sans quitter le tableau de bord.
@@ -1172,6 +1176,24 @@ let nomsRefs = {};
 const refBouton = (r) => `<button type="button" class="fiche-ref" data-voir-ref="${esc(r)}">${nomsRefs[r] ? `${esc(nomsRefs[r])} · ` : ''}n° ${esc(r)}</button>`;
 const quand = (d) => (d ? date(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 const avecRefs = (t) => esc(t).replace(/n°\s*(\d+)/g, (_, r) => refBouton(r));
+document.addEventListener('click', async (e) => {
+  const bouton = e.target.closest('[data-copier-lecture-profil]');
+  if (!bouton || bouton.disabled) return;
+  const bloc = bouton.closest('[data-lecture-profil]');
+  if (!bloc) return;
+  const texte = [...bloc.querySelectorAll('[data-lecture-presentation], [data-lecture-recherche]')].map((p) => p.textContent.trim()).filter(Boolean).join('\n\n');
+  const statut = bloc.querySelector('[data-lecture-statut]');
+  bouton.disabled = true;
+  let copie = false;
+  try { await navigator.clipboard.writeText(texte); copie = true; } catch {
+    const champ = document.createElement('textarea');
+    champ.value = texte; champ.style.position = 'fixed'; champ.style.left = '-9999px'; document.body.append(champ); champ.select();
+    try { copie = document.execCommand('copy'); } catch { /* lecture et copie manuelle disponibles */ }
+    champ.remove();
+  }
+  if (statut) statut.textContent = copie ? 'Présentation copiée.' : 'Sélectionne les deux paragraphes pour les copier manuellement.';
+  bouton.disabled = false;
+});
 // Le profil complet : tout ce que la personne a rempli, ses photos et ses vidéos. La pièce d'identité n'est jamais affichée.
 const LIBELLES = { situationAdministrative: 'Situation administrative', proprietaire: 'Propriétaire', fumeurRecherche: 'Tabac recherché', alcoolRecherche: 'Alcool recherché', sportRecherche: 'Sport recherché', chemmaRecherche: 'Chemma recherchée', belleFamille: 'Belle-famille', impressionEchange: 'Échanges', gestionEmotionnelle: 'Émotions', rapportReseaux: 'Réseaux sociaux', tailleMinRechercheCm: 'Taille minimum recherchée', acceptePlusieursEnfants: 'Accepte plusieurs enfants', situation: 'Situation', origineTags: 'Origine', villageOrigine: 'Village d’origine', langue: 'Langues', enfants: 'Enfants', nbEnfants: 'Nombre d’enfants', ageEnfants: 'Âge des enfants', desirEnfants: 'Désir d’enfants', niveauEtudeCategorie: 'Études', niveauEtudeDetail: 'Détail des études', etudesPaysObtention: 'Pays du diplôme', profession: 'Profession', tailleCm: 'Taille (cm)', religion: 'Religion', pratique: 'Pratique', religionTexte: 'Sur la religion', autresModeVie: 'Mode de vie', fumeur: 'Tabac', sport: 'Sport', alcool: 'Alcool', chemma: 'Chemma', caracteristiques: 'Caractéristiques', mobiliteGeographique: 'Mobilité', visionFinanciere: 'Vision financière', zoneGeo: 'Zone recherchée', paysRechercheDetail: 'Pays recherché', regionRechercheDetail: 'Région recherchée', origineRechercheTags: 'Origine recherchée', religionRecherche: 'Religion recherchée', pratiqueRecherche: 'Pratique recherchée', etudesRecherche: 'Études recherchées', rechercheFemmeHidjabiste: 'Hidjab recherché', caracteristiquesRecherche: 'Caractéristiques recherchées', accepteDivorce: 'Accepte divorcé·e', accepteEnfants: 'Accepte des enfants', accepteVeuf: 'Accepte veuf·ve', kabyleUniquement: 'Kabyle uniquement', contactReseau: 'Réseau social', tiktokLive: 'TikTok du live' };
 const CACHES = new Set(['hygieneVie', 'situation']);
@@ -1218,7 +1240,7 @@ function rendreDetail(d) {
   const complet = [...(d.annonces || []).map(profilComplet), ...(d.fiches || []).map((f) => ficheComplete(f, (d.annonces || []).reduce((n, a) => n + (a.medias || []).filter((m) => m.kind === 'photo').length, 0)))].join('');
   // Replié par défaut : la fiche se lit sans long défilement ; on ouvre le profil complet seulement si besoin (1er déc. 2026).
   const nums = [...(d.annonces || []).map((a) => `profil n° ${a.ref}`), ...(d.fiches || []).map((f) => `fiche n° ${f.ref}`)].join(' · ');
-  const blocComplet = complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '';
+  const blocComplet = rendreLectureProfil(d) + (complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '');
   if (d.sans_compte) {
     box.innerHTML = `${pourquoi}${cartePause(d)}${carteValider(d)}<div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui}</ul><p class="aide">Cette personne n’a pas de compte.${(d.fiches || []).some((f) => f.pseudo || f.lien_reseau) ? ` Pseudo : ${esc((d.fiches || []).map((f) => f.pseudo).filter(Boolean).join(', ') || '—')} · Lien réseau : ${esc((d.fiches || []).map((f) => f.lien_reseau).filter(Boolean).join(', ') || '—')}.` : ' Son prénom et ses contacts sont dans ton outil de live (cherche ce n° dans « Le site »).'}</p></div>${blocComplet}${(d.choisi_par || []).length ? `<div class="tdb-carte"><h3 style="margin-top:0">Choisie par</h3><ul class="fiche-liste">${d.choisi_par.map((x) => `<li>${refBouton(x.ref)} ${esc(x.prenom || '')}<small>${esc(STATUT_DEMANDE[x.statut] || x.statut)} · ${esc(quand(x.le))}</small></li>`).join('')}</ul></div>` : ''}`;
     return;
@@ -1409,7 +1431,7 @@ function suivreHashProfil() {
   voirMembre(m[1]).catch(() => {});
   return true;
 }
-addEventListener('hashchange', () => { if (token) suivreHashProfil(); });
+addEventListener('hashchange', () => { if (!token) return; if (location.hash === '#matchs-a-relayer') { fermerCompte(); ouvrir('matchs-a-relayer'); } else suivreHashProfil(); });
 $('[data-compte-detail]').addEventListener('click', async (e) => {
   const voir = e.target.closest('[data-voir-ref]');
   if (voir) return ouvrirParRef(voir.dataset.voirRef);
@@ -1648,10 +1670,11 @@ async function demarrer() {
   $('[data-moi]').hidden = !session;
   if (session) $('[data-moi-email]').textContent = session.user.email;
   if (session && !admin) message('Ce compte n’a pas le rôle administratrice.', true);
-  if (!admin) return;
+  if (!admin) { matchsARelayer.effacer(); return; }
+  void matchsARelayer.charger();
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'match-direct', 'creer-profil', 'fiches', 'application', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
+  ouvrir(['accueil', 'activite', 'rencontres', 'comptes', 'matchs-a-relayer', 'match-direct', 'creer-profil', 'fiches', 'application', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
   if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
