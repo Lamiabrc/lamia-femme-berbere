@@ -5,7 +5,7 @@ const JALONS = { demande: 'Date de demande renseignée', familles: 'Présentatio
 const ALERTES = { partenaire_attendu: 'Le ou la partenaire n’a pas encore rejoint l’espace.', sans_activite_7j: 'Aucun nouvel ajout partagé ces 7 derniers jours.' };
 
 export function rendreCouples(couples) {
-  if (!couples.length) return '<p class="tdb-carte">Aucun espace de couple sur cette page.</p>';
+  if (!couples.length) return '<p class="tdb-carte">Aucun couple à deux à afficher sur cette page.</p>';
   return couples.map((c) => `<article class="tdb-carte tdb-couple">
     <header><h2>${c.membres.map((m) => esc(m.prenom)).join(' et ') || 'Espace de couple'}</h2><span class="tdb-couple-etat">${esc(ETATS[c.statut] || 'Espace de couple')}</span></header>
     <ul class="tdb-couple-membres">${c.membres.map((m) => `<li><strong>${esc(m.prenom)}</strong>${m.test ? ' · compte de test' : ''}${m.refs.length ? ` · ${m.refs.map((r) => `<button type="button" class="link-button" data-voir-ref="${esc(r)}">Profil n° ${esc(r)}</button>`).join(' · ')}` : ' · sans profil de rencontre'}</li>`).join('')}</ul>
@@ -45,8 +45,7 @@ export function monterCouplesAdmin({ appel, racine = document }) {
       if (!d.ok || d.version !== 1 || !Array.isArray(d.couples)) throw new Error('couples_indisponibles');
       page = d.page; suite = Boolean(d.suite);
       liste.innerHTML = rendreCouples(d.couples);
-      const duos = d.couples.filter((c) => c.membres.length >= 2).length;
-      $('[data-couples-resume]').textContent = `${d.couples.length} espace(s) sur cette page · ${duos} à deux · ${d.couples.length - duos} en attente du partenaire`;
+      $('[data-couples-resume]').textContent = `${d.couples.length} couple(s) à deux sur cette page`;
       $('[data-couples-page]').textContent = `Page ${page + 1}`;
       statut.textContent = `Relevé actualisé le ${DATE(d.genere_le)} à ${new Date(d.genere_le).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}.`;
     } catch (e) {
