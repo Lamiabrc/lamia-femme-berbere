@@ -739,3 +739,17 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .match-relai-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .match-relai-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-block: 24px; }
 [data-panel="matchs-a-relayer"] > .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+/* Suivi des espaces de couple, lisible dans le logiciel de Lamia et sur téléphone. */
+.tdb-couples-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.tdb-couple{margin:0;min-width:0}
+.tdb-couple header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tdb-couple h2{margin:0;font-size:1.2rem;overflow-wrap:anywhere}
+.tdb-couple-etat{border:1px solid #d5c6e4;border-radius:20px;padding:4px 10px;font-size:.8rem;color:#514067;background:#f6f1fa}
+.tdb-couple-membres{padding-left:18px;font-size:.9rem}
+.tdb-couple-membres .link-button{text-align:left}
+.tdb-couple-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.tdb-couple-chiffres dt{font-size:.8rem;line-height:1.4;color:#686277}
+.tdb-couple-chiffres dd{margin:3px 0 0;font-weight:600;line-height:1.5}
+.tdb-couple-jalons,.tdb-couple-alertes{padding-left:18px;font-size:.9rem;line-height:1.7}
+.tdb-couple-alertes{color:#665034}
+.tdb-couples-pages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;margin:24px 0}
