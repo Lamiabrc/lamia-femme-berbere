@@ -7,6 +7,7 @@ import { capaciteMatchs, libelleInteret, titreDiscussion } from './etat-matchs.m
 import { etatCoeurEnvoye, rendreCoeurAnime } from './coeurs-envoyes.mjs';
 import { MOTS_AMOUR, lireMot } from './mots-amour.mjs';
 import { rendreAvisPhotos, stylePhotos } from '/moderation-photos.js';
+import { lireCouple, effacerCouple } from './couple-synchronisation.mjs';
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
 const aideQ = (texte) => `<details class="aide-q"><summary aria-label="Comprendre"><span aria-hidden="true">?</span></summary><p>${texte}</p></details>`;
@@ -19,10 +20,7 @@ function themeCelib(genre, garder = true) {
   const h = document.querySelector('[data-tayri-hero]'); if (h) h.src = `/images/celib/hero-${genre}.webp`;
   document.querySelectorAll('[data-tayri-img]').forEach((im) => { im.src = `/images/celib/onglet-${im.dataset.tayriImg}-${genre}.webp`; });
 }
-{ let g = null; try { g = localStorage.getItem('lfb-mon-genre'); } catch { /* */ } themeCelib(g || 'femme', false);
-  // En couple : l'en-tête célibataire n'a pas lieu d'être.
-  // Seulement pour un vrai couple (les deux dans l'espace) : un espace créé seul·e ne cache plus Découvrir et Mes matchs (28 nov. 2026).
-  try { if (JSON.parse(localStorage.getItem('lfb-en-couple') || '{}').duo) document.querySelector('.tayri-espace-tete')?.remove(); } catch { /* */ } }
+{ let g = null; try { g = localStorage.getItem('lfb-mon-genre'); } catch { /* */ } themeCelib(g || 'femme', false); }
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -112,6 +110,8 @@ const photosMatch = new Map();
 try { const r = new URLSearchParams(location.search).get('retour'); if (r && /^\/[a-z0-9-]/i.test(r)) localStorage.setItem('lfb-retour', r); } catch { /* */ }
 async function render() {
   const { data: { session } } = await supabase.auth.getSession();
+  const couple = lireCouple(session?.user?.id);
+  const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(couple?.duo);
   if (session && !recovering) { try { const r = localStorage.getItem('lfb-retour'); if (r) { localStorage.removeItem('lfb-retour'); location.replace(r); return; } } catch { /* */ } }
   $('[data-espace-newpass]').hidden = !recovering;
   $('[data-espace-out]').hidden = !!session || recovering;
@@ -1016,6 +1016,7 @@ $('[data-espace-newpass]').addEventListener('submit', async (e) => {
 document.querySelectorAll('[data-espace-logout]').forEach((b) => b.addEventListener('click', async (e) => {
   e.currentTarget.disabled = true;
   e.currentTarget.textContent = 'Déconnexion…';
+  effacerCouple();
   try { await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 3000))]); } catch { /* on nettoie quand même */ }
   try { Object.keys(localStorage).filter((k) => k.startsWith('sb-')).forEach((k) => localStorage.removeItem(k)); } catch { /* stockage indisponible */ }
   location.replace(`${['en', 'ar', 'kab'].includes(document.documentElement.lang) ? `/${document.documentElement.lang}` : ''}/mon-espace/`);
@@ -1056,7 +1057,7 @@ if (/[#&]error_code=otp_expired\b/.test(location.hash)) {
   st?.closest('form')?.scrollIntoView({ block: 'center' });
   history.replaceState(null, '', location.pathname);
 }
-supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recovering = true; render(); });
+supabase.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') recovering = true; if (!session) effacerCouple(); else lireCouple(session.user?.id); render(); });
 render();
 
 // Fiche créée en live avec Lamia, reliée à ce compte depuis le lien personnel.
@@ -1623,6 +1624,7 @@ document.querySelector('[data-espace-supprimer]')?.addEventListener('submit', as
   try {
     const { data: { session } } = await supabase.auth.getSession();
     await appelProfil({ action: 'annonce_supprimer_compte', confirmation }, session);
+    effacerCouple();
     await supabase.auth.signOut().catch(() => {});
     say(st, 'Ton compte est supprimé. Merci d’être passé·e chez Lamia, prends soin de toi.');
     setTimeout(() => { location.href = '/'; }, 2500);

@@ -13,7 +13,7 @@ body.tayri-shell[data-tayri-univers] :is(main,.po-app,.tayri-accueil) { backgrou
 .tayri-shell .tayri-parcours-carte { background:#fff; border-color:#d8e1ef; }
 .tayri-shell .site-footer,.tayri-shell .tayri-raccourcis-outil { background:#fff!important; color:var(--ty-encre); }
 body.tayri-shell[data-tayri-univers] header.site-header.tayri-header { background:linear-gradient(115deg,#273b80,#6b43a8)!important; color:#fff; border-bottom:2px solid #b89550!important; }
-body.tayri-shell[data-tayri-univers] .tayri-header :is(.brand,.brand strong,.brand small,summary,.cloche) { color:#fff!important; -webkit-text-fill-color:#fff; }
+body.tayri-shell[data-tayri-univers] .tayri-header :is(.brand,.brand strong,.brand small,.maison-menu > summary,.cloche) { color:#fff!important; -webkit-text-fill-color:#fff; }
 body.tayri-shell[data-tayri-univers] .tayri-header .brand img { background:transparent!important; border-radius:0!important; padding:0!important; }
 body.tayri-shell[data-tayri-univers] :is(h1,h2,h3) { font-family:var(--serif)!important; }
 body.tayri-shell[data-tayri-univers] :is(p,label,legend,input,select,textarea,button,summary,.brand,.tayri-barre,.tayri-barre *) { font-family:var(--sans)!important; }

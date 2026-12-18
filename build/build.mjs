@@ -259,10 +259,11 @@ function header(room, path) {
     <details class="maison-menu" data-maison-menu>
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
-        <div class="maison-menu-etage"><p>Rencontres</p><ul><li><a href="/rencontres/#profils-anonymes"><strong>Les profils</strong></a></li><li><a href="/rencontres/swipe/"><strong>Swiper les profils</strong></a></li><li><a href="/rencontres/#confier"><strong>Créer mon profil</strong></a></li><li><a href="/speed-dating/"><strong>Speed dating</strong></a></li><li><a href="/agence-matrimoniale/"><strong>Agence matrimoniale</strong></a></li><li><a href="/abonnement/"><strong>Les formules</strong></a></li><li><a href="/salon/"><strong>Le live</strong></a></li><li><a href="/confidences/"><strong>Écrire à Lamia</strong></a></li></ul></div>
-        <div class="maison-menu-etage"><p>La boutique et la Maison</p><ul><li><a href="/boutique/"><strong>Toute la boutique</strong></a></li><li><a href="/ecrin/"><strong>L’Écrin · bijoux kabyles</strong></a></li><li><a href="/bibliotheque/"><strong>La Bibliothèque</strong></a></li><li><a href="/grenier/"><strong>Le Grenier</strong></a></li><li><a href="/werdi-ouvre-les-yeux/"><strong>Le livre Werdi</strong></a></li><li><a href="/lamia-brechet/"><strong>Qui est Lamia</strong></a></li><li><a href="/galerie/"><strong>La galerie</strong></a></li></ul></div>
-        <div class="maison-menu-etage maison-menu-langues"><p>Langue</p><ul><li><a href="/" hreflang="fr" lang="fr"><strong>Français</strong></a></li><li><a href="/en/" hreflang="en" lang="en"><strong>English</strong></a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl"><strong>العربية</strong></a></li><li><a href="/kab/" hreflang="kab" lang="kab"><strong>Taqbaylit</strong></a></li></ul></div>
-        <div class="maison-menu-etage"><p>Mon compte</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/">Notre couple</a></li><li><a href="/espace-couple/">TAYRI pour les couples</a></li><li><a href="/application/"><strong>L’application</strong></a></li></ul></div>
+        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
+        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Les profils</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Agence matrimoniale</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
+        <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
+        <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
+        <div class="maison-menu-etage maison-menu-application"><a href="/application/">Installer TAYRI</a></div>
       </div>
     </details>
     <a class="cloche" href="/nouveautes/" aria-label="Les nouveautés"><svg class="ico" aria-hidden="true"><use href="/icones.svg#cloche"/></svg><b data-cloche-point hidden></b></a>
@@ -294,7 +295,7 @@ function footer() {
     <ul>
       <li><a href="/lamia-brechet/">Qui est Lamia</a></li>
       <li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li>
-      <li><a href="/application/" data-installer>L’application de la Maison</a></li>
+      <li><a href="/application/">L’application de la Maison</a></li>
       <li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok @lamiafemmeberbere</a></li>
       <li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li>
       <li><a href="https://www.facebook.com/femmeberberes/" rel="noopener" target="_blank">Facebook Femme Berbère</a></li>
@@ -1686,7 +1687,7 @@ const tableauFormules = () => {
     ['Échange de numéros avec votre accord à tous les deux', 'Si ton match est abonné·e', 'Inclus, même si ton match ne l’est pas', 'Inclus, même si ton match ne l’est pas'],
     ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
     ['Profil prioritaire dans le matching', non, non, oui],
-    ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', '7 jours chaque mois'],
+    ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', `${pr.avantJours} jours chaque mois`],
     ['Cœurs animés inclus', d.coeursMois ? `${d.coeursMois} chaque mois` : 'Aucun cœur offert', `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
     ['Love coaching avec Lamia', 'À l’unité', 'À l’unité', '-20 %'],
   ];
@@ -2244,11 +2245,12 @@ page(
     description: 'Installe TAYRI : profils kabyles vérifiés, swipe, live et speed dating pour te rencontrer, puis votre espace de couple virtuel jusqu’au mariage.',
     path: '/application/',
     room: roomBySlug.boutique,
-    body: `<section class="room-head"><p class="room-name"><span class="pip" aria-hidden="true"></span>L’application</p><h1>TAYRI, l’application de Lamia</h1><p class="lead">Installe TAYRI sur ton téléphone : une icône sur ton écran d’accueil pour te rencontrer (profils vérifiés, swipe, live), puis, une fois à deux, <a class="text-link" href="/espace-couple/">votre espace de couple</a>. Rien de lourd à télécharger.</p>
-<p class="bal-actions"><button type="button" class="btn btn-ink btn-installer" data-installer-bouton><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Installer l’application</button><span data-installee hidden>✓ L’application est déjà installée sur cet appareil.</span></p></section>
-<section class="article"><h2>Sur Android</h2><ol><li>Ouvre lamia-femme-berbere.com dans Chrome.</li><li>Touche le bouton « Installer l’application » ci-dessus, ou le menu ⋮ puis « Installer l’application ».</li><li>Confirme : l’icône de la Maison apparaît sur ton écran d’accueil.</li></ol>
+    body: `<section class="room-head"><p class="room-name"><span class="pip" aria-hidden="true"></span>L’application</p><h1>TAYRI, l’application de Lamia</h1><p class="lead">Retrouve les rencontres, tes messages et <a class="text-link" href="/espace-couple/">votre espace de couple</a> avec le même compte, sur le site et dans TAYRI.</p>
+<p>Tu peux installer la version web sur ton écran d’accueil, depuis ton navigateur.</p><p class="bal-actions"><button type="button" class="btn btn-ink btn-installer" data-installer-bouton><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Installer la version web</button><span data-installee hidden>✓ La version web est déjà installée sur cet appareil.</span></p></section>
+<section class="article"><h2>Sur Android, depuis Chrome</h2><ol><li>Ouvre lamia-femme-berbere.com dans Chrome.</li><li>Touche le bouton « Installer la version web » ci-dessus, ou le menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li><li>Confirme : l’icône TAYRI apparaît sur ton écran d’accueil.</li></ol>
 <h2>Sur iPhone</h2><ol><li>Ouvre lamia-femme-berbere.com dans Safari.</li><li>Touche le bouton Partager (le carré avec une flèche vers le haut).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li></ol>
-<p>L’application se met à jour toute seule, en même temps que le site. Tes paiements restent sécurisés de la même façon.</p></section>`,
+<p>La version web se met à jour en même temps que le site. Retrouve tes formules et tes achats dans <a class="text-link" href="/mon-espace/">Mon espace</a>.</p>
+<h2>Si tu utilises la version Google Play</h2><p>Connecte-toi avec ton compte habituel : tes profils, messages et abonnements déjà actifs sont retrouvés. Les achats d’abonnements et d’options numériques ne sont pas disponibles dans cette version. Les fonctions gratuites restent accessibles.</p></section>`,
   })
 );
 
@@ -2388,7 +2390,7 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
-for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));

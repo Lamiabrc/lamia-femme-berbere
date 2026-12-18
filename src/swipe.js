@@ -2,17 +2,35 @@
 // Anonyme : on ne voit que des numéros de profil. Quand deux personnes se choisissent, Lamia est alertée et fait la mise en relation.
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
 // « Qui m'a choisi·e » (Passion, Prestige) : ces profils passent en tête.
-import { api, esc, PUBLIC_KEY, matchsOuverts, matchPleinHtml } from './confidences-commun.js';
+import { api as apiConfidences, esc, PUBLIC_KEY, matchPleinHtml } from './confidences-commun.js';
 import { O, lib, paysSwipe, paysDisponibles, secteurLisible, foiEtVie, badgesProfil, origineLisible, metierEtReligion } from './matching-options.mjs';
 import { SINCERITE_HTML, brancherSincerite } from './sincerite.js';
 import { SIGNALEMENT_HTML, lireSignalement } from './signaler.js';
 import { createClient } from '/vendor/supabase.mjs';
 import { rendreCoeurAnime } from './coeurs-envoyes.mjs';
+import { actionClavierSwipe, bornerHistoriqueSwipe, lireHistoriqueSwipe, ecrireHistoriqueSwipe, creerLecteurSessionSwipe } from '/swipe-parcours.mjs';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
 const zone = document.querySelector('[data-swipe]');
 const compteur = document.querySelector('[data-swipe-compteur]');
 let infosAbo = {}, creditsCoeur = 0, coeursPayants = false, achatCoeurActif = false, utilisateurCourant = null;
+const lireSession = creerLecteurSessionSwipe(supabase.auth, { compte: () => utilisateurCourant });
+function signalerSession(err) {
+  if (!['login_required', 'session_changee'].includes(err.code)) return false;
+  if (err.swipeSessionSignalee) return true;
+  err.swipeSessionSignalee = true;
+  const changement = err.code === 'session_changee';
+  fenetre(`<h2>${changement ? 'Ton compte a changé' : 'Ta connexion a expiré'}</h2><p>${changement ? 'Recharge les profils depuis ton compte avant de continuer.' : 'Reconnecte-toi pour continuer à découvrir et choisir les profils.'}</p><p><a class="po-btn" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">${changement ? 'Retourner à mon espace' : 'Me reconnecter'}</a></p>`, 'swipe-session');
+  return true;
+}
+async function jetonCourant() {
+  try { return (await lireSession()).access_token; }
+  catch (err) { signalerSession(err); throw err; }
+}
+async function api(body) {
+  try { return await apiConfidences(body, await jetonCourant()); }
+  catch (err) { signalerSession(err); throw err; }
+}
 // L'espace célibataire d'après les maquettes de Lamia (17 nov. 2026) : bleu nuit pour un homme, rose pour une femme (le titulaire du compte).
 function theme(genre, garder = true) {
   if (!['homme', 'femme'].includes(genre)) return;
@@ -23,7 +41,7 @@ function theme(genre, garder = true) {
 }
 // Avant de connaître le genre (premier passage, compte sans profil comme celui de Lamia) : le rose, sans le retenir.
 { let g = null; try { g = localStorage.getItem('lfb-mon-genre'); } catch { /* */ } theme(g || 'femme', false); }
-let tour = 1, tourAnnonce = false, dejaCharge = false, enRecharge = false, envoi = Promise.resolve(), tous = [], profils = [], token = null, occupe = false, quota = { limite: null, restants: null }, choisi = { nombre: 0, refs: [] }, matchs = { actifs: 0, limite: 1, formule: 'decouverte' }, coeurs = 0;
+let tour = 1, tourAnnonce = false, dejaCharge = false, enRecharge = false, envoi = Promise.resolve(), tous = [], profils = [], occupe = false, quota = { limite: null, restants: null }, choisi = { nombre: 0, refs: [] }, matchs = { actifs: 0, limite: 1, formule: 'decouverte' }, coeurs = 0;
 const bandeau = document.querySelector('[data-swipe-infos]');
 
 const message = (html) => { zone.innerHTML = `<div class="swipe-message">${html}</div>`; document.querySelector('[data-swipe-boutons]').hidden = true; };
@@ -137,9 +155,10 @@ async function chercherProfil(valeur, { discret = false } = {}) {
     // Les références données en live sont consultables même hors filtres.
     // Le serveur vérifie toujours visibilité, blocages et confidentialité.
     try {
-      const resultat = await api({ action: 'annonce_swipe_chercher', ref }, token);
+      const resultat = await api({ action: 'annonce_swipe_chercher', ref });
       p = resultat.profil;
     } catch (e) {
+      if (signalerSession(e)) return;
       return dire(e.code === 'profil_indisponible'
         ? `Le profil n° ${ref} est indisponible ou ne peut pas être affiché.`
         : 'Recherche indisponible pour le moment. Réessaie.');
@@ -302,13 +321,16 @@ let chargeFait = false; // la pile a été chargée au moins une fois (pour dist
 function demanderSincerite() {
   const d = fenetre(SINCERITE_HTML, 'swipe-sincerite');
   d.querySelector('[data-fermer]')?.closest('p')?.remove();
-  brancherSincerite(d, async () => token, () => { sincerite = true; d.remove(); toast('Merci. Tu peux envoyer tes cœurs.'); });
+  brancherSincerite(d, jetonCourant, () => { sincerite = true; d.remove(); toast('Merci. Tu peux envoyer tes cœurs.'); });
   return d;
 }
 async function limiteAtteinte() {
   vibrer(80);
-  const ouverts = token ? await matchsOuverts(token) : [];
-  return fenetre(`<p class="swipe-match-coeurs" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg></p>${matchPleinHtml(ouverts, infosAbo)}`);
+  try {
+    const r = await api({ action: 'annonce_discussions' });
+    const ouverts = (r.discussions || []).filter((d) => d.ouverte && !d.dematch);
+    return fenetre(`<p class="swipe-match-coeurs" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg></p>${matchPleinHtml(ouverts, infosAbo)}`);
+  } catch (err) { if (!signalerSession(err)) toast('Tes matchs ne peuvent pas être vérifiés pour le moment. Réessaie.'); }
 }
 // Toujours à portée de main pendant le swipe : s'abonner, ou monter en Prestige.
 function boutonAbo(formule, algerie) {
@@ -337,7 +359,7 @@ function moderer(ref) {
     const sig = lireSignalement(d, d.querySelector('[data-moderer-statut]'));
     if (!sig) return;
     d.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-    try { await api({ action, ref, ...sig }, token); fin(); }
+    try { await api({ action, ref, ...sig }); fin(); }
     catch { d.querySelectorAll('button').forEach((x) => { x.disabled = false; }); d.querySelector('[data-moderer-statut]').textContent = 'Ça n’a pas abouti. Réessaie dans un instant.'; }
   };
   d.querySelector('[data-bloquer]').addEventListener('click', () => envoyer('annonce_bloquer_signaler', () => { d.remove(); tous = tous.filter((p) => p.ref !== ref); profils = profils.filter((p) => p.ref !== ref); historique = historique.filter((x) => x.profil.ref !== ref); garderDernier(); majAnnuler(); afficher(); toast('C’est fait. Vous ne vous verrez plus, Lamia est prévenue.'); }));
@@ -364,23 +386,31 @@ zone.addEventListener('click', (e) => {
 // Revenir en arrière (Lamia, 16 nov. 2026) : le dernier profil pour tout le monde, jusqu'à 10 en Passion, sans limite en Prestige.
 // Les profils passés restent annulables même après avoir fermé l'appli (fiches anonymes gardées sur ce téléphone).
 let retourMax = 1;
-function annulerDernier() {
+async function annulerDernier() {
   if (!historique.length || occupe) return;
-  const d = historique.pop(); garderDernier();
-  api({ action: 'annonce_swipe_annuler', ref: d.profil.ref }, token).catch((err) => { if (err.code === 'retour_limite') toast('Revenir plus loin en arrière : avec la formule Passion (10 profils) ou Prestige (sans limite).'); });
-  if (d.choix === 'oui') coeurs = Math.max(0, coeurs - 1);
-  tous = [d.profil, ...tous.filter((p) => p.ref !== d.profil.ref)]; profils = [d.profil, ...profils.filter((p) => p.ref !== d.profil.ref)];
-  majAnnuler(); afficher(); vibrer(10);
-  zone.lastElementChild?.classList.add('is-retour');
+  const d = historique[historique.length - 1];
+  occupe = true; majAnnuler();
+  try {
+    const resultat = await api({ action: 'annonce_swipe_annuler', ref: d.profil.ref });
+    if (resultat?.ok !== true) throw new Error('annulation_non_confirmee');
+    historique.pop(); garderDernier();
+    if (d.choix === 'oui') coeurs = Math.max(0, coeurs - 1);
+    tous = [d.profil, ...tous.filter((p) => Number(p.ref) !== Number(d.profil.ref))]; profils = [d.profil, ...profils.filter((p) => Number(p.ref) !== Number(d.profil.ref))];
+    afficher(); vibrer(10);
+    zone.lastElementChild?.classList.add('is-retour');
+  } catch (err) {
+    if (signalerSession(err)) return;
+    toast(err.code === 'retour_limite' ? 'Revenir plus loin en arrière : avec la formule Passion (10 profils) ou Prestige (sans limite).' : err.code === 'swipe_non_annulable' ? 'Ce choix ne peut plus être annulé : il a déjà été traité ou un match existe. Actualise les profils.' : 'L’annulation n’a pas été confirmée. Ton dernier choix est conservé : réessaie.');
+  } finally { occupe = false; majAnnuler(); }
 }
-const CLE_DERNIER = 'lfb-swipe-historique';
 let historique = [];
-function garderDernier() { try { localStorage.setItem(CLE_DERNIER, JSON.stringify(historique.slice(-50))); } catch { /* */ } }
+function garderDernier() { try { ecrireHistoriqueSwipe(localStorage, utilisateurCourant, historique, retourMax); } catch { /* stockage indisponible */ } }
 function restaurerDernier() {
-  try { const h = JSON.parse(localStorage.getItem(CLE_DERNIER) || '[]'); if (Array.isArray(h)) { historique = h.filter((d) => d?.profil?.ref); majAnnuler(); } } catch { /* */ }
+  try { historique = lireHistoriqueSwipe(localStorage, utilisateurCourant, retourMax); } catch { historique = []; }
+  garderDernier(); majAnnuler();
 }
-function noterSwipe(d) { historique.push(d); if (retourMax && historique.length > retourMax) historique = historique.slice(-retourMax); garderDernier(); majAnnuler(); }
-const majAnnuler = () => { const b = document.querySelector('[data-swipe-annuler]'); if (b) b.disabled = !historique.length; };
+function noterSwipe(d) { historique = bornerHistoriqueSwipe([...historique, d], retourMax); garderDernier(); majAnnuler(); }
+const majAnnuler = () => { const b = document.querySelector('[data-swipe-annuler]'); if (b) b.disabled = occupe || !historique.length; };
 
 // Le centre du premier élément visible à l'écran : les cœurs partent du bouton touché, sinon du bouton cœur, sinon de la carte.
 function centreVisible(...els) {
@@ -397,11 +427,11 @@ async function choisir(choix, mot, origine = null, coeurConfirme = false) {
   if (choix === 'oui' && !sincerite) { demanderSincerite(); return false; }
   if (choix === 'oui' && matchs.limite && matchs.actifs >= matchs.limite) { limiteAtteinte(); return false; }
   if (choix === 'oui' && coeursPayants && !coeurConfirme) { ouvrirCoeur(ref); return false; }
-  occupe = true;
+  occupe = true; majAnnuler();
   const el = zone.querySelector(`.swipe-carte[data-ref="${ref}"]`);
   const depart = choix !== 'oui' ? null : Array.isArray(origine) ? origine : centreVisible(origine, document.querySelector('[data-swipe-oui]'), el);
   try {
-    envoi = api({ action: 'annonce_swipe', ref, choix, ...(typeof mot === 'string' ? { message: mot } : {}), ...(coeurConfirme ? { coeur_anime: true } : {}) }, token);
+    envoi = api({ action: 'annonce_swipe', ref, choix, ...(typeof mot === 'string' ? { message: mot } : {}), ...(coeurConfirme ? { coeur_anime: true } : {}) });
     const r = await envoi;
     // Un refus serveur ne retire ni le profil de la pile, ni un crédit affiché.
     if (Number.isFinite(r?.coeurs_message)) creditsCoeur = Math.max(0, r.coeurs_message);
@@ -423,6 +453,7 @@ async function choisir(choix, mot, origine = null, coeurConfirme = false) {
     else if (choix === 'oui') toast(r?.deja ? `Ton cœur vers le n° ${ref} est déjà enregistré.` : mot ? `Ton cœur animé et ton mot sont envoyés au n° ${ref}.` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}`);
     return true;
   } catch (err) {
+    if (signalerSession(err)) return false;
     if (err.code === 'profil_non_verifie') toast('Cette rencontre attend la validation de Lamia. Retrouve le suivi dans Mon espace.');
     else if (err.code === 'profil_incomplet') fenetre(`<h2>Complète ton profil</h2><p>Il te manque : <strong>${esc((err.data?.manques || []).join(', '))}</strong>.</p><p><a class="po-btn" href="/mon-espace/#completer">Compléter mon profil</a></p>`);
     else if (err.code === 'sincerite_requise') { sincerite = false; demanderSincerite(); }
@@ -433,7 +464,7 @@ async function choisir(choix, mot, origine = null, coeurConfirme = false) {
     else if (err.code === 'limite_matchs') { matchs = { ...matchs, actifs: err.actifs ?? matchs.limite }; infos(); limiteAtteinte(); }
     else toast('Ton choix n’a pas pu être confirmé. Le profil reste ici : réessaie.');
     return false;
-  } finally { occupe = false; }
+  } finally { occupe = false; majAnnuler(); }
 }
 
 // Glisser au doigt ou à la souris. La carte revient en place avant une confirmation ou un achat.
@@ -473,7 +504,7 @@ function brouillonCoeur() {
 }
 function conserverCoeur(b) { try { sessionStorage.setItem(cleBrouillonCoeur(), JSON.stringify(b)); return true; } catch { return false; } }
 async function actualiserCreditsCoeur() {
-  const liste = await api({ action: 'annonce_swipe_liste' }, token);
+  const liste = await api({ action: 'annonce_swipe_liste' });
   creditsCoeur = Math.max(0, Number(liste.coeurs_message) || 0);
   coeursPayants = liste.coeurs_payants === true; achatCoeurActif = liste.coeur_anime_achat_actif === true;
   infos(); return creditsCoeur;
@@ -515,12 +546,13 @@ function ouvrirCoeur(ref = profils[0]?.ref, avis = '') {
     if (!conserverCoeur(b)) { st.textContent = 'Le brouillon n’a pas pu être conservé. Le paiement n’a pas été ouvert.'; return; }
     const bouton = e.currentTarget; bouton.disabled = true; st.textContent = 'Ouverture du paiement de 2 €…';
     try {
-      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'coeur_anime', ref: Number(ref), cgv_accepted: true }), signal: AbortSignal.timeout(20000) });
+      const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await jetonCourant()}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'coeur_anime', ref: Number(ref), cgv_accepted: true }), signal: AbortSignal.timeout(20000) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw Object.assign(new Error('paiement'), { code: j.error });
       location.href = j.url;
     } catch (err) {
       b.paiement = false; conserverCoeur(b); bouton.disabled = false;
+      if (signalerSession(err)) return;
       if (err.code === 'coeur_disponible') { try { await actualiserCreditsCoeur(); ouvrirCoeur(Number(ref), 'Ton cœur est déjà disponible, sans nouveau paiement.'); } catch { st.textContent = 'Actualise les cœurs disponibles avant de payer à nouveau.'; } }
       else st.textContent = err.code === 'paiement_indisponible' ? 'Le paiement est indisponible pour le moment. Ton mot est conservé.' : 'Le paiement n’a pas pu s’ouvrir. Ton mot est conservé.';
     }
@@ -537,11 +569,12 @@ async function retourAchatCoeur() {
     const id = params.get('session_id');
     if (/^cs_(test|live)_[\w]+$/.test(id || '')) {
       try {
-        const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_confirmer', session_id: id }), signal: AbortSignal.timeout(20000) });
+        const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await jetonCourant()}` }, body: JSON.stringify({ action: 'abonnement_confirmer', session_id: id }), signal: AbortSignal.timeout(20000) });
         const j = await r.json();
+        if (!r.ok || j.error) throw Object.assign(new Error('confirmation'), { code: j.error });
         await actualiserCreditsCoeur();
         if (r.ok && j.type === 'coeur_anime' && j.statut === 'paye' && creditsCoeur > 0) avis = 'Paiement confirmé : ton cœur est disponible. Vérifie ton mot, puis confirme son envoi.';
-      } catch { /* aucun envoi sur une simple adresse de retour */ }
+      } catch (err) { if (signalerSession(err)) return; /* aucun envoi sur une simple adresse de retour */ }
     }
   }
   if (b) { b.paiement = params.get('paiement') === 'ok' && creditsCoeur === 0; conserverCoeur(b); }
@@ -550,17 +583,21 @@ async function retourAchatCoeur() {
 document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => ouvrirCoeur());
 
 document.querySelector('[data-swipe-annuler]')?.addEventListener('click', annulerDernier);
-addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre')) return; if (e.key === 'ArrowRight') choisir('oui'); if (e.key === 'ArrowLeft') choisir('non'); if (e.key === 'Backspace') annulerDernier(); });
+addEventListener('keydown', (e) => {
+  const action = actionClavierSwipe(e);
+  if (!action) return;
+  e.preventDefault();
+  if (action === 'annuler') annulerDernier(); else choisir(action);
+});
 
 (async () => {
-  const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }));
-  if (!session) return message('<h2>Connecte-toi pour swiper</h2><p>Il faut un compte et un profil pour découvrir les profils et dire lesquels t’intéressent.</p><p class="po-actions"><a class="po-btn" href="/rencontres/#confier">Créer mon compte et mon profil</a><a class="po-btn-verre" href="/mon-espace/">Me connecter</a></p>');
-  token = session.access_token; utilisateurCourant = session.user.id;
   try {
+    const session = await lireSession();
+    utilisateurCourant = session.user.id;
     let adresse;
     let formule, algerie;
     let liste;
-    ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste' }, token));
+    ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste' }));
     sincerite = liste.sincerite !== false; try { if (sincerite) localStorage.setItem('lfb-charte', '1'); } catch {}
     profilInvisible = Boolean(liste.invisible); aCompleterSwipe = liste.a_completer || [];
     chargeFait = true;
@@ -568,7 +605,6 @@ addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre'
     creditsCoeur = liste.coeurs_message || 0; coeursPayants = liste.coeurs_payants === true; achatCoeurActif = liste.coeur_anime_achat_actif === true;
     theme(liste.genre === 'femme' ? 'homme' : liste.genre === 'homme' ? 'femme' : null);
     retourMax = liste.retour === null ? 0 : (liste.retour || 1); // 0 = sans limite
-    if (retourMax && historique.length > retourMax) { historique = historique.slice(-retourMax); garderDernier(); majAnnuler(); }
     boutonAbo(formule, algerie);
     infosAbo = { formule, algerie };
     dejaCharge = true;
@@ -587,6 +623,8 @@ addEventListener('keydown', (e) => { if (document.querySelector('.swipe-fenetre'
     if (voulu) await chercherProfil(voulu, { discret: !new URLSearchParams(location.search).get('profil') });
     await retourAchatCoeur();
   } catch (err) {
+    if (err.code === 'login_required' && !utilisateurCourant) return message('<h2>Connecte-toi pour swiper</h2><p>Il faut un compte et un profil pour découvrir les profils et dire lesquels t’intéressent.</p><p class="po-actions"><a class="po-btn" href="/rencontres/#confier">Créer mon compte et mon profil</a><a class="po-btn-verre" href="/mon-espace/">Me connecter</a></p>');
+    if (signalerSession(err)) return;
     if (err.code === 'annonce_en_pause') return message('<h2>Ton annonce est en pause</h2><p>Reprends-la dans ton espace pour découvrir les profils.</p><p><a class="po-btn" href="/mon-espace/">Aller à mon espace</a></p>');
     if (err.code === 'photos_requises') return message('<h2>Ajoute 2 photos</h2><p>Puis les profils s’affichent ici.</p><p><a class="po-btn" href="/mon-espace/#photos">Ajouter mes photos</a></p>');
     if (err.code === 'fiche_a_confirmer') return message(`<h2>Confirme ta fiche</h2><p>Puis les profils s’affichent ici.</p><p><a class="po-btn" href="${String(err.data?.lien || '/mon-espace/').replace(/"/g, '')}">Confirmer ma fiche</a></p>`);
@@ -606,9 +644,9 @@ async function recharger() {
   try {
     await envoi.catch(() => {});
     tourAnnonce = false;
-    ({ profils: tous, quota, choisi, matchs = matchs } = await api({ action: 'annonce_swipe_liste' }, token));
+    ({ profils: tous, quota, choisi, matchs = matchs } = await api({ action: 'annonce_swipe_liste' }));
     appliquer();
-  } catch { message('<h2>Les profils ne s’affichent pas pour le moment</h2><p>Réessaie dans un instant.</p>'); }
+  } catch (err) { if (!signalerSession(err)) message('<h2>Les profils ne s’affichent pas pour le moment</h2><p>Réessaie dans un instant.</p>'); }
   enRecharge = false;
 }
 
@@ -620,10 +658,11 @@ document.addEventListener('click', async (e) => {
   if (!boite.querySelector('[data-lamia-cgv]').checked) return toast('Coche les conditions de vente pour continuer.');
   b.disabled = true;
   try {
-    const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'match_lamia', ref: b.dataset.lamiaMatch, cgv_accepted: true }) });
+    const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await jetonCourant()}` }, body: JSON.stringify({ action: 'abonnement_payer', unite: 'match_lamia', ref: b.dataset.lamiaMatch, cgv_accepted: true }) });
     const j = await r.json().catch(() => ({}));
+    if (signalerSession({ code: j.error })) { b.disabled = false; return; }
     if (j.url) { location.href = j.url; return; }
     toast(j.error === 'profil_requis' ? 'Il faut ton profil en ligne pour demander une mise en relation.' : j.error === 'profil_indisponible' ? 'Ce profil n’est plus disponible.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
-  } catch { toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }
+  } catch (err) { if (!signalerSession(err)) toast('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'); }
   b.disabled = false;
 });

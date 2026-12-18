@@ -423,3 +423,19 @@ html[dir='rtl'] .tayri-shell[data-tayri-univers] :is(.head-arch.has-image, .head
 .couple-invitee-liste li::before { content: '♡ '; color: var(--ty-bordeaux); font-weight: 700; }
 .abo-v2 .abo-ruban { color: #fff !important; background: var(--ty-bordeaux); }
 .abo-grille-v2 > .abo-carte { height: 100%; }
+
+/* Les accès quotidiens restent visibles ; les autres rubriques s’ouvrent à la demande. */
+.tayri-header .maison-menu-essentiel { grid-column: 1 / -1; }
+.tayri-header .maison-menu-essentiel ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tayri-header .maison-menu-secondaire { min-inline-size: 0; align-self: start; }
+.tayri-header .maison-menu-panneau .maison-menu-secondaire > summary { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border: 0 !important; border-radius: 0; background: transparent !important; color: #23304b !important; -webkit-text-fill-color: #23304b; white-space: normal; font-size: 15px; line-height: 1.4; }
+.tayri-header .maison-menu-secondaire > summary::after { content: '+'; flex: none; }
+.tayri-header .maison-menu-secondaire[open] > summary::after { content: '−'; }
+.tayri-header .maison-menu-application { grid-column: 1 / -1; border-top: 1px solid var(--ty-ligne); }
+.tayri-header .maison-menu-langues a[aria-current="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .tayri-header .maison-menu-panneau { gap: 8px; padding: 16px; }
+  .tayri-header .maison-menu-essentiel ul { grid-template-columns: 1fr; }
+  .tayri-header .maison-menu-essentiel a { min-block-size: 40px; padding: 8px 0; }
+  .tayri-header .maison-menu-secondaire { border-top: 1px solid var(--ty-ligne); }
+}

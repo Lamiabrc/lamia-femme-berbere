@@ -3,10 +3,13 @@
 import { api, esc, PUBLIC_KEY } from './confidences-commun.js';
 import { createClient } from '/vendor/supabase.mjs';
 import { img, preparerImages } from './couple-images.js';
+import { creerActualisationCouple, protegerSaisiesCouple, garderCouple, lireCouple, effacerCouple, CLE_SESSION } from './couple-synchronisation.mjs';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
 const zone = document.querySelector('[data-couple]');
 let token = null, types = {}, cadeaux = {}, motsDoux = [], motsPayants = [], moiInfo = {};
+let utilisateurId = null, generationCompte = 0, minuterieDemande = null, actionsEnCours = 0, etatAffiche = false, demarre = false, pageActive = true, invitationTraitee = false;
+const conserverSaisies = protegerSaisiesCouple(zone);
 // Plus riche, comme l'espace Famille de QVT Box (16 nov. 2026) : des onglets, la météo du cœur, la question du jour, un calendrier, le bocal à souvenirs.
 let themesSoiree = {}, programmeAmour = [], soireeVendue = false;
 let humeurs = {}, besoins = {}, suggestions = {}, idees = {}, jeuxDef = {}, dorees = {}, jeuxDores = [], jalonsDef = {}, prepaDef = {}, etapesDef = [], demandeMontree = false, dernier = null, moisVu = null, jourChoisi = null, tirage = null;
@@ -16,7 +19,37 @@ const ONGLETS = [['nous', 'Nous'], ['douceurs', 'Douceurs'], ['jeux', 'Jeux'], [
 const cleJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const aideQ = (texte) => `<details class="aide-q"><summary aria-label="Comprendre"><span aria-hidden="true">?</span></summary><p>${texte}</p></details>`;
 const jour = (iso) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + (/T00:00/.test(iso) ? '' : ` · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`);
-const appel = async (body) => { const { data: { session } } = await supabase.auth.getSession(); token = session?.access_token || token; return api(body, token); };
+function memoriserSession(session) {
+  const id = session?.user?.id || null;
+  token = session?.access_token || null;
+  if (!id) effacerCouple();
+  if (id !== utilisateurId) {
+    generationCompte += 1; clearTimeout(minuterieDemande); minuterieDemande = null;
+    actualisation.invalider();
+    if (utilisateurId || !id) effacerCouple(); else lireCouple(id);
+    utilisateurId = id; dernier = null; etatAffiche = false; demandeMontree = false; tirage = null; invitationTraitee = false;
+    document.querySelector('.couple-demande-ecran')?.remove();
+    if (demarre) zone.innerHTML = id ? '<p class="aide">Votre espace arrive…</p>' : '<p class="aide">Connecte-toi pour ouvrir votre espace de couple. <a href="/mon-espace/">Me connecter</a></p>';
+  }
+  moiInfo = { email: session?.user?.email || '', nom: [session?.user?.user_metadata?.first_name, session?.user?.user_metadata?.last_name].filter(Boolean).join(' ') };
+}
+async function sessionCourante() {
+  const { data: { session } } = await supabase.auth.getSession();
+  memoriserSession(session);
+  return session;
+}
+const appel = async (body) => {
+  const session = await sessionCourante();
+  if (!session?.access_token) throw Object.assign(new Error('login_required'), { code: 'login_required' });
+  const generation = generationCompte;
+  actionsEnCours += 1; actualisation.invalider();
+  try {
+    const r = await api(body, session.access_token);
+    const courant = await sessionCourante();
+    if (generation !== generationCompte || courant?.user?.id !== session.user.id) throw Object.assign(new Error('login_required'), { code: 'login_required' });
+    return r;
+  } finally { actionsEnCours -= 1; actualisation.invalider(); }
+};
 const ERREURS = { couple_requis: 'Ça vient avec l’abonnement Couple.', code_invalide: 'Ce code ne marche pas (ou il a expiré). Demande-lui un nouveau code.', complet: 'Cet espace a déjà ses deux membres.', deja_en_couple: 'Tu as déjà un espace de couple.', titre_requis: 'Écris ce que vous allez faire.', date_invalide: 'Choisis une date à venir.', trop_tot: 'La salle s’ouvre 15 minutes avant la soirée.', terminee: 'Cette soirée est terminée.', deja_commencee: 'La soirée a déjà commencé.', seul: 'Invite d’abord ton ou ta partenaire dans votre espace.', video_not_configured: 'La salle n’est pas encore disponible.', video_indisponible: 'La salle ne s’ouvre pas pour le moment. Réessaie dans un instant.', email_invalide: 'Vérifie son adresse email.', email_toi: 'C’est ton adresse : écris celle de ton ou ta partenaire.', trop_invitations: 'Tu as déjà envoyé 3 invitations aujourd’hui. Partage plutôt le lien.', email_echec: 'L’email n’est pas parti. Réessaie, ou partage le lien.', email_indisponible: 'L’envoi par email n’est pas disponible pour le moment. Partage le lien.' };
 
 const lienInvitation = (code) => `${location.origin}/notre-couple/?code=${code}`;
@@ -25,6 +58,8 @@ const AUTOUR = `<section class="couple-carte"><h2>Autour de vous</h2>
   <p class="espace-sans-liens"><a class="btn btn-ink" href="/abonnement/#unite-sauver_couple">Coaching de couple</a> <a class="btn btn-line" href="/salon/">Les lives</a> <a class="btn btn-line" href="/boutique/">La boutique</a> <a class="btn btn-line" href="/confidences/#conversation">Écrire à Lamia</a></p></section>`;
 
 function accueil() {
+  dernier = null; etatAffiche = true;
+  if (!enDemo) garderCouple(utilisateurId, { v: false, duo: false });
   zone.innerHTML = `<section class="couple-carte couple-debut">
     <h2>Créer notre espace</h2>
     <div class="avec-aide"><button type="button" class="btn btn-ink" data-couple-creer>Créer notre espace</button>${aideQ('Un espace à vous deux, à part des rencontres : votre planning d’activités de couple, et tout ce que Lamia propose aux couples. Tu invites ton ou ta partenaire par email ou avec un lien.')}</div>
@@ -83,7 +118,7 @@ function carteSoirees(c) {
         <label>Le programme d’amour<select name="semaine">${programmeAmour.map((w) => `<option value="${w.semaine}">Soirée ${w.semaine} · ${esc(w.nom)}</option>`).join('')}<option value="0">Soirée libre, sans programme</option></select></label>
         <div class="couple-programme">${programmeAmour.map((w) => `<p><strong>Soirée ${w.semaine} · ${esc(w.nom)}</strong> ${esc(w.texte)}</p>`).join('')}</div>
         <label>Quand ?<input name="quand" type="datetime-local" required></label>
-        <p class="aide">${c.niveau ? 'Incluse dans votre abonnement Couple ✦' : `Incluse avec l’abonnement Amour${soireeVendue ? ', ou 6 € la soirée' : ''}.`}</p>
+        <p class="aide">${c.niveau ? 'Incluse dans votre abonnement Couple ✦' : window.LFB_PLAY ? 'Incluse avec l’abonnement Amour. Les abonnements déjà actifs sont reconnus. Aucun abonnement ne s’achète dans cette version de l’appli.' : `Incluse avec l’abonnement Amour${soireeVendue ? ', ou 6 € la soirée' : ''}.`}</p>
         <button type="submit" class="btn btn-ink">Réserver</button>
         <div data-soiree-payer hidden></div>
       </form></details>` : `<p class="aide">Invite d’abord ${'ton ou ta partenaire'} dans votre espace pour réserver une soirée.</p>`}
@@ -91,8 +126,11 @@ function carteSoirees(c) {
   </section>`;
 }
 
-function vue(c) {
+function vue(c, actualiser = false) {
+  const avant = dernier;
   dernier = c;
+  etatAffiche = true;
+  if (!enDemo) garderCouple(utilisateurId, { v: true, duo: c.membres.length >= 2 });
   const lui = c.membres.find((m) => !m.moi), moi = c.membres.find((m) => m.moi);
   const sonNom = lui ? esc(lui.prenom) : 'ton ou ta partenaire';
   const avenir = c.activites.filter((a) => !a.fait), faites = c.activites.filter((a) => a.fait);
@@ -119,7 +157,7 @@ function vue(c) {
   const carteTiree = tirage && jeuxDef[tirage.jeu] ? `<div class="couple-carte-jeu is-${esc(tirage.jeu)}${doree ? ' is-doree' : ''}" data-tirage>
       <p class="couple-carte-jeu-nom">${img(tirage.jeu, 'ci-s')} ${esc(jeuxDef[tirage.jeu].nom)}${jeuxDores.includes(tirage.jeu) ? ` · <span class="couple-doree">${doree ? '✦ Jeu doré' : '✦ Carte offerte'}</span>` : ''}</p>
       <p class="couple-carte-jeu-texte${fermee ? ' is-floue' : ''}" ${fermee ? 'aria-hidden="true"' : ''}>${esc(jeuxDef[tirage.jeu].cartes[tirage.i])}</p>
-      ${fermee ? `<p class="couple-doree-cadenas">🔒 Les jeux « Un peu piquant » et « Coquin » viennent avec l’abonnement Amour${window.LFB_PLAY ? '.' : ' : 9,90 € par mois pour vous deux.'}</p>` : ''}
+      ${fermee ? `<p class="couple-doree-cadenas">🔒 Les jeux « Un peu piquant » et « Coquin » viennent avec l’abonnement Amour${window.LFB_PLAY ? '. Les abonnements déjà actifs sont reconnus. Aucun abonnement ne s’achète dans cette version de l’appli.' : ' : 9,90 € par mois pour vous deux.'}</p>` : ''}
       <p class="espace-sans-liens"><button type="button" class="btn btn-line" data-jeu-autre>Une autre carte</button> ${fermee ? (window.LFB_PLAY ? '' : '<button type="button" class="btn btn-ink" data-jeu-abo>Débloquer les jeux dorés ✦</button>') : lui ? `<button type="button" class="btn btn-ink" data-jeu-envoyer>L’envoyer à ${sonNom} 💌</button>` : ''}</p></div>` : '';
 
   const jalons = c.jalons || {}, faits = new Set(c.prepa || []), nbPrepa = Object.keys(prepaDef).length;
@@ -154,7 +192,7 @@ function vue(c) {
       ${titre('douceurs', 'Nos mots doux')}
       ${lui ? `<div class="couple-mots-boutons">${motsDoux.map((m) => { const payant = motsPayants.includes(m) && !Boolean(c.niveau); return `<button type="button" class="couple-mot${motsPayants.includes(m) ? ' is-premium' : ''}" ${payant ? 'data-couple-abo' : `data-mot="${esc(m)}"`}>${esc(sansEmoji(m))}${payant ? ' <span class="couple-cadenas" aria-label="Avec l’abonnement Couple">✦</span>' : ''}</button>`; }).join('')}</div>
       ${Boolean(c.niveau) ? `<form class="couple-mot-libre" data-mot-libre><input name="texte" maxlength="200" placeholder="Ou écris le tien…" aria-label="Ton mot doux"><button type="submit" class="btn btn-ink" aria-label="Envoyer">❤</button></form>` : `<p class="couple-mot-libre"><button type="button" class="link-button" data-couple-abo>Écrire ton propre mot doux ✦</button></p>`}
-      ${Boolean(c.niveau) ? '' : window.LFB_PLAY ? '<div class="couple-abo" data-couple-abo-box hidden><p class="aide">Ces mots doux viennent avec l’abonnement Couple, qui ne s’achète pas dans cette version de l’appli.</p></div>' : `<div class="couple-abo" data-couple-abo-box hidden>
+      ${Boolean(c.niveau) ? '' : window.LFB_PLAY ? '<div class="couple-abo" data-couple-abo-box hidden><p class="aide">Ces mots doux viennent avec l’abonnement Couple. Les abonnements déjà actifs sont reconnus. Aucun abonnement ne s’achète dans cette version de l’appli.</p></div>' : `<div class="couple-abo" data-couple-abo-box hidden>
         <div class="couple-offres">
           <label class="couple-offre"><input type="radio" name="offre" value="couple" checked><strong>Amour</strong><span>9,90 € / mois pour vous deux</span><small>Tous les jeux (même piquant et coquin), tous les mots doux animés, ton mot à toi, les soirées à distance sans limite.</small></label>
           <label class="couple-offre"><input type="radio" name="offre" value="couple_prestige"><strong>Union</strong><span>14,90 € / mois pour vous deux</span><small>Tout Amour, -20 % sur « Sauver mon couple » et le coaching, et un plus beau cadeau de Lamia pour votre mariage.</small></label>
@@ -272,7 +310,7 @@ function vue(c) {
   };
   if (!panneaux[onglet]) onglet = 'nous';
 
-  zone.innerHTML = `<section class="couple-carte couple-tete">
+  const rendre = () => { zone.innerHTML = `<section class="couple-carte couple-tete">
       <img class="couple-tete-photo" src="${PHOTOS.banniere}" alt="" decoding="async">
       <span class="couple-tete-coeurs" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i></span>
       <p class="couple-azul" lang="kab">Azul !</p>
@@ -286,12 +324,14 @@ function vue(c) {
       <p class="espace-sans-liens"><button type="button" class="btn btn-ink" data-conversion-oui>Oui, je passe en Couple</button> <button type="button" class="btn btn-line" data-conversion-non>Pas maintenant</button></p>`}
     </section>` : ''}
     <nav class="couple-onglets" aria-label="Notre espace">${ONGLETS.map(([k, n]) => `<button type="button" data-onglet="${k}"${k === onglet ? ' aria-current="page"' : ''}><img class="couple-onglet-photo" src="${PHOTO_ONGLET(k)}" alt="" decoding="async"><span>${n}</span>${pastilles[k] && onglet !== k ? '<i class="couple-pastille" aria-label="Nouveau"></i>' : ''}</button>`).join('')}</nav>
-    <div class="couple-panneau">${panneaux[onglet]}</div>`;
+    <div class="couple-panneau">${panneaux[onglet]}</div>`; };
+  if (actualiser && avant?.id === c.id) conserverSaisies(rendre); else rendre();
   if (c.demande && !c.demande.de_moi && c.demande.statut === 'attente' && !demandeMontree) { demandeMontree = true; laDemande(c); }
 }
 
 // La demande en mariage, en grand : l'écran s'habille, les pétales tombent, et on répond.
 function laDemande(c) {
+  const generation = generationCompte;
   const lui = c.membres.find((m) => !m.moi), d = c.demande;
   document.querySelector('.couple-demande-ecran')?.remove();
   const e = document.createElement('div');
@@ -317,23 +357,33 @@ function laDemande(c) {
       if (oui) {
         e.querySelector('.couple-demande-boite').innerHTML = '<p class="couple-demande-bravo">💍</p><p class="couple-demande-question">Vous êtes fiancés !</p><p>Votre parcours vers le grand jour s’ouvre…</p>';
         coeurs(); setTimeout(coeurs, 700);
-        setTimeout(() => { e.remove(); onglet = 'mariage'; if (r.couple) vue(r.couple); zone.querySelector('.couple-onglets')?.scrollIntoView({ behavior: 'smooth' }); }, 3200);
+        minuterieDemande = setTimeout(() => {
+          if (!enDemo && (generation !== generationCompte || !utilisateurId || !token)) return;
+          e.remove(); onglet = 'mariage'; if (r.couple) vue(r.couple); zone.querySelector('.couple-onglets')?.scrollIntoView({ behavior: 'smooth' });
+        }, 3200);
       } else { e.remove(); if (r.couple) vue(r.couple); bulle('Prends ton temps 🌙 Tu pourras dire oui depuis l’onglet Mariage.'); }
     } catch { e.querySelectorAll('button').forEach((b) => { b.disabled = false; }); bulle('Ça n’a pas fonctionné. Réessaie dans un instant.'); }
   });
 }
 
-async function charger() {
-  try {
-    const r = await appel({ action: 'couple_etat' });
+const actualisation = creerActualisationCouple({
+  session: sessionCourante,
+  visible: () => pageActive && document.visibilityState === 'visible',
+  autorise: () => !enDemo && Boolean(utilisateurId && token) && !actionsEnCours && !document.querySelector('.couple-demande-ecran'),
+  lire: (session) => api({ action: 'couple_etat' }, session.access_token),
+  appliquer: async (r, id) => {
     types = r.types || {}; cadeaux = r.cadeaux || {}; humeurs = r.humeurs || {}; besoins = r.besoins || {}; suggestions = r.suggestions || {}; idees = r.idees || {}; jeuxDef = r.jeux || {}; jalonsDef = r.jalons || {}; prepaDef = r.prepa || {}; etapesDef = r.etapes || []; dorees = r.cartes_dorees || {}; jeuxDores = r.jeux_dores || []; motsDoux = r.mots_doux || []; motsPayants = r.mots_payants || []; themesSoiree = r.themes_soiree || {}; programmeAmour = r.programme_amour || []; soireeVendue = Boolean(r.soiree_vendue);
     const q = new URLSearchParams(location.search);
-    if (!r.couple && q.get('code')) return faire({ action: 'couple_rejoindre', code: q.get('code') });
-    if (!r.couple && q.has('inviter')) return faire({ action: 'couple_creer' });
-    try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.couple), duo: (r.couple?.membres || []).length >= 2, lu: Date.now() })); } catch { /* */ }
-    if (r.couple) vue(r.couple); else accueil();
-  } catch { zone.innerHTML = '<p class="aide">L’espace ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; }
-}
+    const invitation = !invitationTraitee; invitationTraitee = true;
+    if (invitation && !r.couple && q.get('code')) return faire({ action: 'couple_rejoindre', code: q.get('code') });
+    if (invitation && !r.couple && q.has('inviter')) return faire({ action: 'couple_creer' });
+    garderCouple(id, { v: Boolean(r.couple), duo: (r.couple?.membres || []).length >= 2 });
+    if (etatAffiche && JSON.stringify(r.couple || null) === JSON.stringify(dernier)) return;
+    if (r.couple) vue(r.couple, etatAffiche); else accueil();
+  },
+  erreur: () => { if (!etatAffiche) zone.innerHTML = '<p class="aide">L’espace ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; },
+});
+const charger = () => actualisation.actualiser();
 // Une pluie de petits cœurs quand on envoie un mot doux.
 function coeurs() {
   for (let i = 0; i < 14; i += 1) {
@@ -364,7 +414,7 @@ zone.addEventListener('click', async (e) => {
   const j = e.target.closest('[data-cal-jour]');
   if (j) { jourChoisi = jourChoisi === j.dataset.calJour ? null : j.dataset.calJour; vue(dernier); return; }
   const ca = e.target.closest('[data-cal-ajouter]');
-  if (ca) { const boite = zone.querySelector('[data-ajout-boite]'); boite.open = true; boite.querySelector('[name=quand]').value = `${ca.dataset.calAjouter}T19:00`; boite.querySelector('[name=titre]').focus(); boite.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (ca) { const boite = zone.querySelector('[data-ajout-boite]'); boite.open = true; boite.querySelector('[name=quand]').value = `${ca.dataset.calAjouter}T19:00`; conserverSaisies.marquer(boite.querySelector('form')); boite.querySelector('[name=titre]').focus(); boite.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const idee = e.target.closest('[data-ajout-titre]');
   if (idee) { idee.disabled = true; return faire({ action: 'couple_activite_ajouter', titre: idee.dataset.ajoutTitre, type: idee.dataset.ajoutType, pour_nous: true }, () => bulle('Ajouté à votre planning ♡')); }
   const paquet = e.target.closest('[data-jeu]');
@@ -434,7 +484,7 @@ zone.addEventListener('click', async (e) => {
   const s = e.target.closest('[data-act-suppr]');
   if (s) return faire({ action: 'couple_activite_suppr', id: s.dataset.actSuppr });
   const c = e.target.closest('[data-cadeau]');
-  if (c) { const f = zone.querySelector('[data-cadeau-form]'); f.hidden = false; f.type.value = c.dataset.cadeau; zone.querySelectorAll('[data-cadeau]').forEach((x) => x.classList.toggle('is-choisi', x === c)); f.note.focus(); return; }
+  if (c) { const f = zone.querySelector('[data-cadeau-form]'); f.hidden = false; f.type.value = c.dataset.cadeau; conserverSaisies.marquer(f); zone.querySelectorAll('[data-cadeau]').forEach((x) => x.classList.toggle('is-choisi', x === c)); f.note.focus(); return; }
   if (e.target.closest('[data-couple-quitter]') && confirm('Quitter votre espace de couple ? Ton planning y restera pour l’autre personne.')) return faire({ action: 'couple_quitter' });
 });
 zone.addEventListener('change', (e) => {
@@ -490,9 +540,9 @@ zone.addEventListener('submit', (e) => {
       catch (err) {
         if (err.code !== 'soiree_a_payer') return statut(ERREURS[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.');
         const box = f.querySelector('[data-soiree-payer]'); box.hidden = false;
-        box.innerHTML = `<p class="aide">Cette soirée est incluse avec l’abonnement Couple.${soireeVendue && !window.LFB_PLAY ? ' Tu peux aussi l’acheter seule : 6 €. Une fois payée, reviens ici pour la réserver.' : ''}</p>
-          <p><button type="button" class="btn btn-ink" data-jeu-abo>Voir l’abonnement Couple</button></p>
-          ${soireeVendue && !window.LFB_PLAY ? `<label class="annonce-case"><input type="checkbox" data-soiree-cgv> <span>J’accepte les <a class="text-link" href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></span></label><p><button type="button" class="btn btn-line" data-soiree-acheter>Acheter une soirée · 9,90 €</button></p>` : ''}`;
+        box.innerHTML = `<p class="aide">Cette soirée est incluse avec l’abonnement Couple.${window.LFB_PLAY ? ' Les abonnements déjà actifs sont reconnus. Aucun abonnement ne s’achète dans cette version de l’appli.' : soireeVendue ? ' Tu peux aussi l’acheter seule : 6 €. Une fois payée, reviens ici pour la réserver.' : ''}</p>
+          ${window.LFB_PLAY ? '' : '<p><button type="button" class="btn btn-ink" data-jeu-abo>Voir l’abonnement Couple</button></p>'}
+          ${soireeVendue && !window.LFB_PLAY ? `<label class="annonce-case"><input type="checkbox" data-soiree-cgv> <span>J’accepte les <a class="text-link" href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></span></label><p><button type="button" class="btn btn-line" data-soiree-acheter>Acheter une soirée · 6 €</button></p>` : ''}`;
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     })();
@@ -524,14 +574,27 @@ async function demo() {
 
 (async () => {
   if (enDemo) return demo();
-  const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }));
+  const session = await sessionCourante().catch(() => null);
+  demarre = true;
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const avant = utilisateurId;
+    memoriserSession(session);
+    if (utilisateurId && avant !== utilisateurId) queueMicrotask(charger);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') charger(); });
+  addEventListener('pagehide', () => { pageActive = false; actualisation.invalider(); });
+  addEventListener('pageshow', () => { pageActive = true; charger(); });
+  addEventListener('storage', (e) => { if (e.key === CLE_SESSION || e.key === null) { actualisation.invalider(); sessionCourante().then(() => charger()).catch(() => {}); } });
+  setInterval(charger, 20_000);
   if (!session) {
+    const generation = generationCompte;
     const code = new URLSearchParams(location.search).get('code');
     const retour = `/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}`;
     if (!code) { zone.innerHTML = `<section class="couple-carte"><p>Connecte-toi pour ouvrir votre espace de couple.</p><p><a class="btn btn-ink" href="${retour}">Me connecter</a></p></section>${AUTOUR}`; return; }
     // Invitation (12 déc. 2026) : on montre qui invite et ce qui attend, puis un seul bouton.
     let inv = {};
     try { inv = await api({ action: 'couple_invitation', code }); } catch { /* page simple ci-dessous */ }
+    if (generation !== generationCompte || utilisateurId) return;
     const qui = inv.prenom ? esc(inv.prenom) : 'Ton ou ta partenaire';
     zone.innerHTML = inv.valide === false ? `<section class="couple-carte"><p>${inv.complet ? 'Cet espace a déjà ses deux membres.' : 'Ce lien ne marche plus. Demande-lui de t’envoyer le nouveau lien depuis votre espace.'}</p><p><a class="btn btn-line" href="/espace-couple/">Découvrir l’espace couple</a></p></section>` : `<section class="couple-carte couple-invitee">
       <p class="couple-invite-titre">${qui} t’invite dans votre espace à deux 💞</p>
@@ -541,9 +604,7 @@ async function demo() {
       <p><a class="text-link" href="/notre-couple/?demo=1">Voir à quoi ça ressemble</a></p></section>`;
     return;
   }
-  token = session.access_token;
   preparerImages();
-  moiInfo = { email: session.user?.email || '', nom: [session.user?.user_metadata?.first_name, session.user?.user_metadata?.last_name].filter(Boolean).join(' ') };
   // Profil de test de Lamia : bascule entre l'espace célibataire et l'espace en couple (16 nov. 2026).
   if (new URLSearchParams(location.search).has('test')) zone.insertAdjacentHTML('beforebegin', '<p class="espace-test-mode"><span>Voir l’espace :</span> <a class="btn btn-line" href="/mon-espace/">Célibataire</a> <a class="btn btn-ink" href="/notre-couple/?test=1" aria-current="page">En couple</a></p>');
   charger();

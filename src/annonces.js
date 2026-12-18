@@ -54,6 +54,16 @@ const ERR = {
   quota_matchs: 'Tu as utilisé tes matchs disponibles. Prends une place de match en plus à 5 €, ou choisis une formule pour avoir plus de matchs en cours.',
   en_match: 'Tu as atteint le nombre de matchs en cours de ta formule : mets fin à l’un d’eux dans « Mon espace » pour en découvrir d’autres.',
 };
+export function resultatInscriptionHtml(fin = {}, { prenom = '', session = null } = {}) {
+  const manques = Array.isArray(fin.a_completer) ? [...new Set(fin.a_completer.filter((m) => typeof m === 'string' && m.trim()))] : [];
+  let suite;
+  if (fin.en_ligne === true) suite = '<p>Il est en ligne : tu peux découvrir les profils dès maintenant.</p><p><a class="btn btn-ink" href="/rencontres/swipe/">Découvrir les profils</a></p>';
+  else if (manques.length) suite = `<p>Pour mettre ton profil en ligne, voici les éléments à compléter :</p><ul>${manques.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><p><a class="btn btn-ink" href="/mon-espace/#completer">Compléter mon profil</a></p>`;
+  else if (fin.statut === 'a_verifier') suite = '<p>Ton profil attend maintenant la vérification de Lamia. Tu peux suivre son avancement dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Suivre mon profil</a></p>';
+  else suite = '<p>Retrouve le suivi de ton profil dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Retrouver mon espace</a></p>';
+  const email = session?.user?.user_metadata?.a_reconfirmer === true ? '<p>Ton adresse email reste à confirmer. Retrouve le suivi de ton compte dans <a href="/mon-espace/">Mon espace</a>.</p>' : '';
+  return `<div class="annonce-merci"><p class="lfb-azul" lang="ber">ⵜⴰⵏⴻⵎⵎⵉⵔⵜ</p><h3>Merci ${esc(prenom)}, ton profil est bien arrivé.</h3>${suite}${email}</div>`;
+}
 const opts = (list, vide = 'Choisis…') => `<option value="">${vide}</option>${list.map((v) => `<option value="${esc(v)}">${esc(lib(v))}</option>`).join('')}`;
 const puces = (name, list) => `<div class="annonce-puces">${list.map((v) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(lib(v))}</span></label>`).join('')}</div>`;
 const PAR_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', pdf: 'application/pdf' };
@@ -578,7 +588,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       try { localStorage.removeItem(BROUILLON); } catch { /* */ }
       await brouillonLocal(scope,null).catch(()=>{});
       box.classList.add('inscription-resultat');
-      box.innerHTML = `<div class="annonce-merci"><p class="lfb-azul" lang="ber">ⵜⴰⵏⴻⵎⵎⵉⵔⵜ</p><h3>Merci ${esc(f.prenom.value.trim())}, ton profil est bien arrivé.</h3>${fin.en_ligne ? '<p>Il est en ligne : tu peux découvrir les profils dès maintenant.</p><p><a class="btn btn-ink" href="/rencontres/swipe/">Découvrir les profils</a></p>' : '<p>Il manque encore quelque chose pour le mettre en ligne : retrouve-le dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Retrouver mon espace</a></p>'}</div>`;
+      box.innerHTML = resultatInscriptionHtml(fin, { prenom: f.prenom.value.trim(), session });
     } catch (err) {
       btn.disabled = false;
       if (err.data?.brouillon_id) { const ancien=scope;scope=err.data.brouillon_id;if(await sauverCourt())await brouillonLocal(ancien,null).catch(()=>{});else scope=ancien; }

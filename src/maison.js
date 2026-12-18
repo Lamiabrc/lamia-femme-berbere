@@ -3,6 +3,7 @@
 
 import { SHIPPING_METHODS, shippingFor, MAX_QTY, tvaIncluse, reglagesPropres, taillesDe, supplementTaille, parLettre } from '/assets/shipping.mjs';
 import { RUBRIQUES, rubriqueDe } from '/assets/rubriques.mjs';
+import { creerActualisationCouple, sessionLocale, lireCouple, garderCouple, effacerCouple, CLE_SESSION, CLE_COUPLE } from './couple-synchronisation.mjs';
 
 // Frais d'envoi et TVA réglés par Lamia (le serveur recalcule toujours à la commande).
 let REGLAGES = reglagesPropres();
@@ -1002,24 +1003,44 @@ renderSocials();
 })();
 
 // « Notre couple » dans le menu : seulement pour les membres en couple (Lamia, 16 nov. : sinon c'est déprimant).
-// Réponse gardée 6 heures sur l'appareil pour ne pas interroger le serveur à chaque page.
+// Le cache est lié au compte et bref ; le serveur est revérifié à chaque page et retour visible.
 (function menuCouple() {
   try {
     const liens = document.querySelectorAll('[data-menu-couple]');
     if (!liens.length) return;
-    const montrer = (v) => liens.forEach((x) => { x.hidden = !v; });
-    let c = null;
-    try { c = JSON.parse(localStorage.getItem('lfb-en-couple') || 'null'); } catch { /* */ }
-    const jeton = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
-    if (!jeton) { montrer(false); return; }
-    if (c) montrer(c.v);
-    if (c && c.v && Date.now() - c.lu < 6 * 36e5) return; // « pas en couple » se revérifie à chaque page : un couple créé apparaît tout de suite
-    fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'couple_suis_je' }) })
-      .then((r) => (r.ok ? r.json() : null)).then((r) => {
-        if (!r) return;
-        montrer(r.en_couple);
-        try { localStorage.setItem('lfb-en-couple', JSON.stringify({ v: Boolean(r.en_couple), duo: Boolean(r.duo), lu: Date.now() })); } catch { /* */ }
-      }).catch(() => {});
+    let compte = null, pageActive = true;
+    const montrer = (v, duo = false) => {
+      liens.forEach((x) => { x.hidden = !v; });
+      const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(duo);
+    };
+    const depuisCache = () => {
+      const s = sessionLocale(), id = s?.user?.id || null;
+      if (id !== compte) { effacerCoupleSiAutreCompte(id); compte = id; montrer(false); }
+      const c = lireCouple(id);
+      if (c) montrer(c.v, c.duo); else if (!id) montrer(false);
+    };
+    const effacerCoupleSiAutreCompte = (id) => { if (!id || (compte && compte !== id)) effacerCouple(); };
+    const lecture = creerActualisationCouple({
+      session: async () => sessionLocale(),
+      visible: () => pageActive && document.visibilityState === 'visible',
+      autorise: () => Boolean(sessionLocale()) && !new URLSearchParams(location.search).has('demo'),
+      lire: async (s) => {
+        const r = await fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.access_token}` }, body: JSON.stringify({ action: 'couple_suis_je' }) });
+        if (!r.ok) throw new Error('couple_indisponible');
+        const etat = await r.json(); if (etat.error) throw new Error('couple_indisponible'); return etat;
+      },
+      appliquer: (r, id) => { garderCouple(id, { v: r.en_couple, duo: r.duo }); montrer(r.en_couple, r.duo); },
+    });
+    depuisCache(); lecture.actualiser();
+    addEventListener('lfb-couple-change', depuisCache);
+    addEventListener('storage', (e) => {
+      if (![CLE_SESSION, CLE_COUPLE, null].includes(e.key)) return;
+      lecture.invalider(); depuisCache(); if (e.key !== CLE_COUPLE) lecture.actualiser();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { depuisCache(); lecture.actualiser(); } });
+    addEventListener('pagehide', () => { pageActive = false; lecture.invalider(); });
+    addEventListener('pageshow', () => { pageActive = true; depuisCache(); lecture.actualiser(); });
+    setInterval(() => { if (document.visibilityState === 'visible') { depuisCache(); lecture.actualiser(); } }, 60_000);
   } catch { /* */ }
 })();
 
