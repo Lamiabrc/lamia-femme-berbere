@@ -350,3 +350,25 @@ test('mots d’amour : gratuits pour tous, réservés sinon, lettre scellée mas
   [, r] = await json(await actionDiscussion('annonce_discussions', {}, abonne));
   assert.equal(r.mots_premium, true);
 });
+
+test('effacement individuel, sans supprimer le match ni les nouveaux messages',async()=>{
+  const {db,ctx}=base();
+  await ouvrirDiscussion(ctx,{interetId:'effacer',a:{user_id:A,ref:3},b:{user_id:B,ref:27}});
+  const jusqua='2026-11-01T09:00:00.123400+00:00';
+  db.discussion_messages=[
+    {auteur:B,texte:'après',created_at:'2026-11-01T09:00:00.123401+00:00'},
+    {auteur:A,texte:'avant',created_at:jusqua}
+  ];
+  const vider=(id,date=jusqua)=>actionDiscussion('annonce_discussion_effacer',{id:D,jusqua:date},{...ctx,user:{id}});
+  const lire=async id=>(await (await actionDiscussion('annonce_discussions',{},{...ctx,user:{id}})).json()).discussions[0];
+  assert.equal((await vider(D)).status,404);
+  assert.equal((await vider(A,'2099-01-01')).status,400);
+  assert.equal((await vider(A)).status,200);
+  assert.deepEqual((await lire(A)).messages.map(m=>m.texte),['après']);
+  assert.equal((await lire(B)).messages.length,2);
+  assert.equal((await lire(A)).ouverte,true);
+  assert.equal((await vider(B,db.discussion_messages[0].created_at)).status,200);
+  assert.equal((await lire(B)).messages.length,0);
+  assert.equal((await lire(A)).messages.length,1);
+  assert.equal(db.discussion_messages.length,2);
+});

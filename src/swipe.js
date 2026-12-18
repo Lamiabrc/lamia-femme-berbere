@@ -3,7 +3,7 @@
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
 // « Qui m'a choisi·e » (Passion, Prestige) : ces profils passent en tête.
 import { api, esc, PUBLIC_KEY, matchsOuverts, matchPleinHtml } from './confidences-commun.js';
-import { O, lib, secteurLisible, foiEtVie, badgesProfil, origineLisible, metierEtReligion } from './matching-options.mjs';
+import { O, lib, paysSwipe, paysDisponibles, secteurLisible, foiEtVie, badgesProfil, origineLisible, metierEtReligion } from './matching-options.mjs';
 import { SINCERITE_HTML, brancherSincerite } from './sincerite.js';
 import { SIGNALEMENT_HTML, lireSignalement } from './signaler.js';
 import { createClient } from '/vendor/supabase.mjs';
@@ -109,13 +109,13 @@ const SITUATIONS = [['jamais', 'Jamais marié(e)'], ['divorce', 'Divorcé(e)'], 
 const situationDe = (v) => { const x = sansAccent(v); if (!x) return ''; if (/jamais|celibataire/.test(x)) return 'jamais'; if (/divorc/.test(x)) return 'divorce'; if (/veu/.test(x)) return 'veuf'; if (/separ/.test(x)) return 'separe'; if (/papier/.test(x)) return 'papier'; return ''; };
 const NIVEAUX = [['2', 'Collège ou plus'], ['3', 'Lycée ou plus'], ['4', 'Universitaire']];
 const niveauDe = (v) => { const x = sansAccent(v); if (!x) return 0; if (/univ|master|licence|doctor|bac ?\+/.test(x)) return 4; if (/lycee|bac/.test(x)) return 3; if (/college/.test(x)) return 2; if (/primaire/.test(x)) return 1; return 0; };
-function correspond(p) {
+function correspond(p, sansPays = false) {
   const f = filtres, inconnu = (v) => !v && f.inclure_inconnus;
   if (f.age_min && p.age < Number(f.age_min)) return false;
   if (f.age_max && p.age > Number(f.age_max)) return false;
   if (f.religion && p.religion !== f.religion && !inconnu(p.religion)) return false;
   if (f.pratique && p.pratique !== f.pratique && !inconnu(p.pratique)) return false;
-  if (f.pays && p.pays !== f.pays) return false;
+  if (!sansPays && f.pays && paysSwipe(p.pays) !== f.pays) return false;
   if (f.enfants && p.enfants !== f.enfants && !inconnu(p.enfants)) return false;
   if (f.situation) { const s = situationDe(p.situation); if (s ? s !== f.situation : !f.inclure_inconnus) return false; }
   if (f.etudes) { const n = niveauDe(p.etudes); if (n ? n < Number(f.etudes) : !f.inclure_inconnus) return false; }
@@ -124,7 +124,7 @@ function correspond(p) {
   return true;
 }
 const nbFiltres = () => ['age_min', 'age_max', 'religion', 'pratique', 'pays', 'enfants', 'situation', 'etudes'].filter((k) => filtres[k]).length + (filtres.non_fumeur ? 1 : 0) + (filtres.piece ? 1 : 0);
-function appliquer() { profils = tous.filter(correspond); const b = document.querySelector('[data-filtres-ouvrir] b'); if (b) b.textContent = nbFiltres() ? `(${nbFiltres()})` : ''; afficher(); }
+function appliquer() { profils = tous.filter((p) => correspond(p)); const b = document.querySelector('[data-filtres-ouvrir] b'); if (b) b.textContent = nbFiltres() ? `(${nbFiltres()})` : ''; afficher(); }
 // Recherche par numéro (« profil n° 123 » dit en live) : le profil passe en haut de la pile, prêt pour le cœur.
 const CLE_PROFIL = 'lfb-profil-cherche';
 async function chercherProfil(valeur, { discret = false } = {}) {
@@ -157,7 +157,8 @@ function monterFiltres() {
   const zoneF = document.querySelector('[data-swipe-filtres]');
   if (!zoneF) return;
   const opt = (list, val) => `<option value="">Peu importe</option>${list.map((v) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(lib(v))}</option>`).join('')}`;
-  const pays = [...new Set(tous.map((p) => p.pays).filter(Boolean))].sort();
+  filtres.pays = paysSwipe(filtres.pays);
+  const pays = paysDisponibles(tous, filtres.pays);
   zoneF.innerHTML = `<button type="button" class="swipe-filtres-bouton" data-filtres-ouvrir aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="/icones.svg#filtres"/></svg> Filtres <b></b></button>
     <form class="swipe-filtres" data-filtres hidden>
       <div class="swipe-filtres-grille">
@@ -177,7 +178,18 @@ function monterFiltres() {
     </form>`;
   const form = zoneF.querySelector('[data-filtres]'), bouton = zoneF.querySelector('[data-filtres-ouvrir]');
   const lire = () => { const F = form.elements; filtres = { age_min: F.age_min.value, age_max: F.age_max.value, religion: F.religion.value, pratique: F.pratique.value, pays: F.pays.value, enfants: F.enfants.value, situation: F.situation.value, etudes: F.etudes.value, non_fumeur: F.non_fumeur.checked, piece: F.piece.checked, inclure_inconnus: F.inclure_inconnus.checked }; };
-  const compter = () => { lire(); const n = tous.filter(correspond).length; zoneF.querySelector('[data-filtres-nombre]').textContent = `${n} profil${n > 1 ? 's' : ''} correspond${n > 1 ? 'ent' : ''}`; };
+  const compter = () => { lire(); const effectifs = new Map();
+    let n = 0;
+    for (const p of tous) {
+      if (!correspond(p, true)) continue;
+      const valeur = paysSwipe(p.pays);
+      effectifs.set(valeur, (effectifs.get(valeur) || 0) + 1);
+      if (!filtres.pays || filtres.pays === valeur) n++;
+    }
+    for (const option of form.elements.pays.options) {
+      if (option.value) option.textContent = lib(option.value) + ' (' + (effectifs.get(option.value) || 0) + ')';
+    }
+    zoneF.querySelector('[data-filtres-nombre]').textContent = `${n} profil${n > 1 ? 's' : ''} correspond${n > 1 ? 'ent' : ''}`; };
   bouton.addEventListener('click', () => { form.hidden = !form.hidden; bouton.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden) compter(); });
   form.addEventListener('input', compter); form.addEventListener('change', compter);
   form.addEventListener('submit', (e) => { e.preventDefault(); lire(); garderFiltres(); form.hidden = true; bouton.setAttribute('aria-expanded', 'false'); appliquer(); });
@@ -222,7 +234,7 @@ function afficher() {
   compteur.textContent = nouveaux ? `${nouveaux} profil${nouveaux > 1 ? 's' : ''} à découvrir` : profils.length ? `Tour ${tour} · encore ${profils.length} profil${profils.length > 1 ? 's' : ''}` : '';
   // Fin de la pile : on repart pour un tour, le swipe ne s'arrête jamais.
   if (!profils.length && !tous.length && dejaCharge && !enRecharge) { recharger(); return; }
-  if (!profils.length && tous.length) return message(`<p class="swipe-coeur"></p><h2>Aucun profil avec ces filtres</h2><p>${tous.length} profil${tous.length > 1 ? 's restent' : ' reste'} à découvrir si tu élargis ta recherche : ouvre les filtres et enlève un critère.</p>`);
+  if (!profils.length && tous.length) return message(`<p class="swipe-coeur"></p><h2>Aucun profil avec ces filtres</h2><p>Les nombres par pays tiennent compte de tes autres filtres et des critères des membres. Choisis « Peu importe » pour voir tous les pays.</p><p>${tous.length} profil${tous.length > 1 ? 's restent' : ' reste'} à découvrir si tu élargis ta recherche : ouvre les filtres et enlève un critère.</p>`);
   if (!profils.length) return message(`<p class="swipe-coeur"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg></p><h2>Tu as vu tous les profils pour le moment</h2>${coeurs ? `<p><strong>${coeurs} coup${coeurs > 1 ? 's' : ''} de cœur</strong> envoyé${coeurs > 1 ? 's' : ''} aujourd’hui</p>` : ''}<p>Tes choix sont notés. Si une personne que tu as choisie te choisit aussi, vous êtes mis en relation. Ton identité n’est jamais révélée : les autres ne voient qu’un numéro de profil.</p><p>De nouveaux profils arrivent chaque semaine : reviens bientôt.</p><p><a class="po-btn" href="/mon-espace/">Suivre mes demandes</a></p>`);
   zone.innerHTML = profils.slice(0, 2).reverse().map(carte).join('');
   document.querySelector('[data-swipe-boutons]').hidden = false;

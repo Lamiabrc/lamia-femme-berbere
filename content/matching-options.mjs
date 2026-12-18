@@ -58,6 +58,16 @@ export const LIBELLE = {
   'Alcool: non': 'Pas d’alcool', 'Alcool: occasionnel': 'Alcool occasionnel', 'Alcool: oui': 'Alcool', 'Chemma: non': 'Pas de chemma', 'Chemma: oui': 'Chemma', 'Fumeur: non': 'Non-fumeur', 'Fumeur: occasionnel': 'Fumeur occasionnel', 'Fumeur: oui': 'Fumeur', 'Sport: oui': 'Sport régulier', 'Sport: occasionnel': 'Sport de temps en temps', 'Sport: non': 'Pas de sport', 'Alcool: non': 'Pas d’alcool', 'Alcool: occasionnel': 'Alcool occasionnel', 'Alcool: oui': 'Alcool', 'Chemma: non': 'Sans chique (chemma)', 'Chemma: oui': 'Chique (chemma)',
 };
 export const lib = (v) => LIBELLE[v] || v;
+
+const clePays = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+const nomsPays = new Map(O.pays.flatMap((p) => [[clePays(p), p], [clePays(lib(p)), p]]));
+for (const [code, pays] of Object.entries({ fr:'France', fra:'France', dz:'Algerie', dza:'Algerie' })) nomsPays.set(code, pays);
+export const paysSwipe = (v) => nomsPays.get(clePays(v)) || (Object.hasOwn(Object.prototype, clePays(v)) ? '' : clePays(v));
+export function paysDisponibles(profils, choix) {
+  const valeurs = new Set([...O.pays, ...profils.map(p => paysSwipe(p.pays)), paysSwipe(choix)]);
+  valeurs.delete('');
+  return [...valeurs].sort((a,b) => lib(a).localeCompare(lib(b), 'fr'));
+}
 // Secteur recherché, lisible : « Algerie · Tizi ouzou » → « Algérie · Tizi Ouzou », doublons et valeurs vides retirés.
 const SECTEURS = { algerie: 'Algérie', 'autre que algerie': 'Hors Algérie', "n'importe ou": 'Partout', 'pas important': 'Partout', usa: 'États-Unis', amerique: 'Amérique', autre: 'Autre' };
 export function secteurLisible(v) {

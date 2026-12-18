@@ -1396,7 +1396,8 @@ async function discussions(session) {
       ${d.ses_autres_matchs > 0 ? `<p class="disc-honnete">Par honnêteté : ${esc(d.avec)} a aussi ${d.ses_autres_matchs} autre${d.ses_autres_matchs > 1 ? 's' : ''} match${d.ses_autres_matchs > 1 ? 's' : ''} en cours.</p>` : ''}
       ${d.mes_autres_matchs > 0 ? `<p class="disc-honnete">De ton côté, tu as ${d.mes_autres_matchs} autre${d.mes_autres_matchs > 1 ? 's' : ''} match${d.mes_autres_matchs > 1 ? 's' : ''} en cours : ${esc(d.avec)} le voit aussi.</p>` : ''}
       ${vueParcours(d)}
-      <div class="disc-fil" data-disc-fil>${msgs}</div>
+      <div class="disc-fil" data-disc-fil>${msgs || (d.effacee ? '<p>Messages effacés pour toi.</p>' : '')}</div>
+      ${d.messages.length ? '<p><button type="button" class="link-button" data-disc-effacer>Effacer pour moi</button></p>' : ''}
       ${d.dematch ? `<div class="disc-dematch-etat">${d.dematch.par_moi
         ? `<strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Tu as mis fin à ce match.</strong> ${d.ouverte && d.dematch.restants ? `Il te reste <strong>${esc(d.dematch.restants)} message${d.dematch.restants > 1 ? 's' : ''}</strong> pour dire au revoir.` : d.ouverte ? 'Tu as utilisé tes messages d’au revoir.' : 'Cet échange est terminé.'}`
         : `<strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> ${esc(d.avec)} a mis fin à ce match.</strong> Raison : ${esc(d.dematch.raison)}. ${d.ouverte && d.dematch.restants ? `Tu peux répondre, il te reste ${esc(d.dematch.restants)} message${d.dematch.restants > 1 ? 's' : ''} pour dire au revoir.` : d.ouverte ? 'Tu as utilisé tes messages d’au revoir.' : 'Cet échange est terminé.'}`}
@@ -1522,6 +1523,24 @@ async function discussions(session) {
   });
   ecouter(box, 'click', async (e) => {
     const discId = e.target.closest('[data-disc]')?.dataset.disc;
+    const effacer = e.target.closest('[data-disc-effacer]');
+    if (effacer && discId) {
+      const disc = liste.find(x => x.id === discId);
+      const jusqua = disc?.messages.at(-1)?.le;
+      if (!jusqua || !confirm('Effacer les messages affichés sur tous tes appareils ? Le match reste inchangé. L’autre personne garde ses messages et tu verras les nouveaux.')) return;
+      effacer.disabled = true;
+      try {
+        await appelProfil({ action: 'annonce_discussion_effacer', id: discId, jusqua }, session);
+        disc.messages = [];
+        disc.effacee = true;
+        afficher();
+        await charger();
+      } catch {
+        effacer.disabled = false;
+        alert('Effacement impossible. Réessaie dans un instant.');
+      }
+      return;
+    }
     if (e.target.closest('[data-mots-ouvrir]')) { motsOuvert = motsOuvert === discId ? null : discId; motsOffre = false; afficher(); return; }
     const lettre = e.target.closest('[data-lettre-ouvrir]');
     if (lettre) { lettresOuvertes.add(lettre.dataset.lettreOuvrir); try { localStorage.setItem('lfb-lettres', JSON.stringify([...lettresOuvertes].slice(-200))); } catch { /* */ } lettre.classList.add('is-ouverte'); setTimeout(afficher, 900); return; }
