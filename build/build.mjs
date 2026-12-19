@@ -33,7 +33,7 @@ function enTeteCelib(actif = '', espace = false) {
   return `<header class="swipe-tete"><p class="tayri-hero"${espace ? ' data-vue-home' : ''}><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire">${items.map(([id, image, texte, href]) => `<a href="${href}" data-nav-celib="${id}"${actif === id ? ' aria-current="page"' : ''}><img data-tayri-img="${image}" src="/images/celib/onglet-${image}-femme.webp" width="96" height="96" alt=""><span>${texte}</span>${['coeurs', 'discussion', 'profil'].includes(id) && espace ? `<b class="app-badge" data-app-badge="${id}" hidden></b>` : ''}</a>`).join('')}</nav></header>`;
 }
 
-const CHOIX_RENCONTRES = `<section class="lamia-parcours" aria-label="Ta façon de rencontrer">
+const CHOIX_RENCONTRES = `<section class="lamia-parcours" id="parcours" aria-label="Ta façon de rencontrer">
   <h2>Comment veux-tu rencontrer ?</h2>
   <div class="lamia-parcours-grille">
     <a class="lamia-parcours-carte" href="/rencontres/swipe/"><strong>Je découvre les profils</strong><span>Je choisis les personnes qui m’intéressent, à mon rythme.</span></a>

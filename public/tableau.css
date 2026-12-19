@@ -753,6 +753,7 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .tdb-couple-jalons,.tdb-couple-alertes{padding-left:18px;font-size:.9rem;line-height:1.7}
 .tdb-couple-alertes{color:#665034}
 .tdb-couples-pages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;margin:24px 0}
+.md-badge.md-lamia { background: #e9e1f3; color: #4b2d68; border: 1px solid #cbb8df; }
 
 /* Demandes de propositions choisies par Lamia, distinctes du match en direct. */
 .profils-lamia-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }

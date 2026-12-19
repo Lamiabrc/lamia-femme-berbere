@@ -10,6 +10,7 @@ import { monterMatchsARelayer } from '/matchs-a-relayer.js';
 import { rendreLectureProfil } from '/lecture-profil.js';
 import { monterCouplesAdmin } from '/couples-admin.js';
 import { monterProfilsLamiaAdmin } from '/profils-lamia-admin.js';
+import { monterNotificationParcours } from '/notification-parcours-admin.js';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -37,6 +38,7 @@ async function appelProfilsLamia(body) {
   return d;
 }
 const profilsLamiaAdmin = monterProfilsLamiaAdmin({ appel: appelProfilsLamia, voirProfil: (ref) => ouvrirParRef(ref) });
+const notificationParcours = monterNotificationParcours({ appel: appelProfilsLamia });
 const fichesAdmin = monterFichesAdmin({ appel: async (body) => {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || session?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), {code:'forbidden'});
@@ -1682,7 +1684,7 @@ async function demarrer() {
   const { data: { session } } = await supabase.auth.getSession();
   token = session?.access_token || null;
   const admin = session?.user?.app_metadata?.role === 'admin';
-  if (!admin || compteProfilsLamia !== session.user.id) profilsLamiaAdmin.effacer();
+  if (!admin || compteProfilsLamia !== session.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); }
   compteProfilsLamia = admin ? session.user.id : null;
   $('[data-login]').hidden = admin;
   $('[data-onglets]').hidden = !admin;
@@ -1709,7 +1711,7 @@ $('[data-deconnexion]').addEventListener('click', async () => { try { await Prom
 supabase.auth.onAuthStateChange((ev, s) => {
   token = s?.access_token || null;
   const admin = s?.user?.app_metadata?.role === 'admin';
-  if (!admin || compteProfilsLamia !== s.user.id) { profilsLamiaAdmin.effacer(); $('[data-panel="profils-lamia"]').hidden = true; }
+  if (!admin || compteProfilsLamia !== s.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); $('[data-panel="profils-lamia"]').hidden = true; }
   compteProfilsLamia = admin ? s.user.id : null;
   if (!token || ev === 'SIGNED_OUT') {
     token = null;

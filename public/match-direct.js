@@ -2,6 +2,16 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+export function ordonnerProfilsDirect(profils, { lamiaSeulement = false } = {}) {
+  return profils.map((profil, index) => ({ profil, index }))
+    .filter(({ profil }) => !lamiaSeulement || profil.parcoursLamia === true)
+    .sort((a, b) => Number(b.profil.parcoursLamia === true) - Number(a.profil.parcoursLamia === true)
+      || Number(b.profil.payant) - Number(a.profil.payant) || Number(b.profil.live) - Number(a.profil.live)
+      || String(a.profil.prenom).localeCompare(String(b.profil.prenom), 'fr') || a.index - b.index)
+    .map(({ profil }) => profil);
+}
+export const badgeParcoursLamia = (p) => p.parcoursLamia === true ? ` <span class="md-badge md-lamia">Parcours Lamia</span>${p.engagementAConfirmer === true ? ' <span class="md-badge md-gris">Engagement à confirmer</span>' : ''}` : '';
+
 export function monterMatchDirect({ appel, voirProfil }) {
   const panel = document.querySelector('[data-panel="match-direct"]');
   if (!panel) return { ouvrir() {}, matcher() {} };
@@ -11,7 +21,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
   const remplir = (sel, valeurs) => { const cur = sel.value; sel.querySelectorAll('option:not(:first-child)').forEach((o) => o.remove()); valeurs.forEach((v) => sel.insertAdjacentHTML('beforeend', `<option value="${esc(v)}">${esc(v)}</option>`)); sel.value = cur; };
   const uniques = (k) => [...new Set(profils.map((p) => p[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 
-  const badgesMatch = (p) => `${p.placesPleines ? ' <span class="md-badge md-rouge">En match</span>' : ''}${p.matchLive === 'refuse' ? ' <span class="md-badge md-gris">Non au live</span>' : p.matchLive === 'accepte' ? ' <span class="md-badge md-vert">OK pour le live</span>' : ''}`;
+  const badgesMatch = (p) => `${badgeParcoursLamia(p)}${p.placesPleines ? ' <span class="md-badge md-rouge">En match</span>' : ''}${p.matchLive === 'refuse' ? ' <span class="md-badge md-gris">Non au live</span>' : p.matchLive === 'accepte' ? ' <span class="md-badge md-vert">OK pour le live</span>' : ''}`;
   const carte = (p) => `<article class="md-carte${p.payant ? ' md-payant' : ''}">
     <div><b>${esc(p.prenom)}</b> · ${esc(p.age ?? '?')} ans${p.payant ? ' <span class="md-badge">Abonné</span>' : ''}${p.live ? ' <span class="md-badge md-live">Live</span>' : ''}${badgesMatch(p)}
     <br><small>n° ${esc(p.ref)} · ${esc([p.ville, p.pays].filter(Boolean).join(', '))}${p.religion ? ' · ' + esc(p.religion) : ''}</small></div>
@@ -22,9 +32,8 @@ export function monterMatchDirect({ appel, voirProfil }) {
     const mn = Number($('[data-md-age-min]').value) || 0, mx = Number($('[data-md-age-max]').value) || 200, pay = $('[data-md-payants]').checked;
     const mots = q.split(/\s+/).filter(Boolean);
     // Chaque mot doit se retrouver quelque part : « karim j » trouve Karim de Juvisy ou @karim.j.
-    const r = profils.filter((p) => (!mots.length || mots.every((m) => norm(`${p.prenom} ${p.ville} ${p.pays} ${p.ref} ${p.mots || ''} ${p.ref < 5001 ? 'appli site' : 'live fiche'}`).includes(m))) && (!sexe || p.sexe === sexe) && (!src || (src === 'appli') === (p.ref < 5001)) && (!pays || p.pays === pays) && (!rel || p.religion === rel)
-      && (!enf || p.enfants === enf) && (p.age == null || (p.age >= mn && p.age <= mx)) && (!pay || p.payant))
-      .sort((a, b) => Number(b.payant) - Number(a.payant) || Number(b.live) - Number(a.live) || String(a.prenom).localeCompare(String(b.prenom), 'fr'));
+    const r = ordonnerProfilsDirect(profils.filter((p) => (!mots.length || mots.every((m) => norm(`${p.prenom} ${p.ville} ${p.pays} ${p.ref} ${p.mots || ''} ${p.ref < 5001 ? 'appli site' : 'live fiche'}`).includes(m))) && (!sexe || p.sexe === sexe) && (!src || (src === 'appli') === (p.ref < 5001)) && (!pays || p.pays === pays) && (!rel || p.religion === rel)
+      && (!enf || p.enfants === enf) && (p.age == null || (p.age >= mn && p.age <= mx)) && (!pay || p.payant)), { lamiaSeulement: Boolean($('[data-md-parcours-lamia]')?.checked) });
     $('[data-md-etat]').textContent = `${r.length} profil${r.length > 1 ? 's' : ''}${r.length > 60 ? ' (les 60 premiers affichés : précise ta recherche)' : ''}`;
     $('[data-md-liste]').innerHTML = r.slice(0, 60).map(carte).join('');
   };

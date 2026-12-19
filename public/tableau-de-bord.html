@@ -275,6 +275,13 @@
   <section data-panel="application" hidden>
     <div class="tdb-entete"><h1 class="tdb-titre">L’application TAYRI</h1></div>
     <p class="aide">Tout ce qui se passe dans l’application, avec qui l’a fait. Les notifications de ton téléphone viennent d’ici : tu choisis en bas celles qui sonnent. Les autres restent dans ce journal.</p>
+    <div class="tdb-carte" data-notification-parcours>
+      <h2>Notifier le choix du parcours</h2>
+      <p class="aide">Prévisualise le message et les membres admissibles avant de lancer cette campagne unique. Aucun envoi au chargement de la page.</p>
+      <div data-notif-parcours-contenu></div>
+      <div class="actions"><button type="button" class="btn btn-line" data-notif-parcours-apercu>Prévisualiser la notification</button><button type="button" class="btn btn-ink" data-notif-parcours-envoi disabled>Envoyer la campagne</button><button type="button" class="btn btn-line" data-notif-parcours-reessayer hidden>Réessayer un lot d’échecs confirmés</button></div>
+      <p class="form-status" role="status" data-notif-parcours-statut></p>
+    </div>
     <!-- Mes amis (2 déc. 2026) : repliée sur une ligne (nombre et prénoms), dépliée à la demande ; Lamia la retrouve comme elle l'a laissée. -->
     <details class="tdb-carte tdb-moderateurs" id="moderateurs" data-repli="amis">
       <summary><h2><svg class="ico" aria-hidden="true"><use href="/icones.svg#shield"/></svg> Mes amis <b class="tdb-amis-nombre" data-mod-nombre></b></h2><span class="tdb-amis-noms" data-mod-noms></span></summary>
@@ -532,7 +539,7 @@
       <form data-mon-live-form class="tdb-coaching-form"><label>Lien du live Facebook<input name="facebook" type="url" placeholder="https://www.facebook.com/…/videos/…"></label><button class="btn btn-ink" type="submit">Je suis en direct</button><button class="btn btn-line" type="button" data-mon-live-fin>Fin du live</button></form>
       <p class="aide" role="status" data-mon-live-statut></p>
     </details>
-    <p class="lead">Choisis un profil : le moteur de ton outil Quick Pair Pro te donne ses compatibles, les abonnés en premier.</p>
+    <p class="lead">Les membres du parcours Lamia apparaissent en tête. Dans chaque groupe, le classement habituel est conservé ; les pourcentages de compatibilité restent ceux du moteur.</p>
     <div class="tdb-carte md-recherche">
       <input type="search" data-md-q placeholder="Prénom, n°, ville, email, téléphone ou TikTok" aria-label="Rechercher un profil" autocomplete="off">
       <div class="md-filtres">
@@ -544,6 +551,7 @@
         <select data-md-religion aria-label="Religion"><option value="">Toutes religions</option></select>
         <select data-md-enfants aria-label="Enfants"><option value="">Enfants : peu importe</option><option value="Non">Sans enfant</option><option value="Oui">Avec enfant(s)</option></select>
         <label class="md-case"><input type="checkbox" data-md-payants> Abonnés seulement</label>
+        <label class="md-case"><input type="checkbox" data-md-parcours-lamia> Parcours Lamia uniquement</label>
       </div>
     </div>
     <details class="tdb-carte md-demande-carte"><summary>Prévenir les personnes en match du match en direct</summary>

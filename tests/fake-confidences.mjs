@@ -11,6 +11,7 @@ export function backend({ users = {} } = {}) {
       const [op, ...rest] = v.split('.'); const val = rest.join('.');
       const [column,property]=k.split('->>');
       const cell = property ? row[column]?.[property] : row[k];
+      if (k === 'matching' && op === 'eq') { if (JSON.stringify(cell) !== val) return false; continue; }
       if (op === 'eq' && String(cell) !== val) return false;
       if (op === 'is' && val === 'null' && cell != null) return false;
       if (op === 'not' && val === 'is.null' && cell == null) return false;
@@ -57,7 +58,7 @@ export function backend({ users = {} } = {}) {
       const list = Array.isArray(body) ? body : [body];
       const out = [];
       for (const r of list) {
-        const key = table === 'platform_settings' ? 'key' : table === 'push_subscriptions' ? 'endpoint' : table === 'parrainages' ? 'filleul_user_id' : null;
+        const key = url.searchParams.get('on_conflict') === 'id' ? 'id' : table === 'platform_settings' ? 'key' : table === 'push_subscriptions' ? 'endpoint' : table === 'parrainages' ? 'filleul_user_id' : null;
         const existing = key && rows.find((x) => x[key] === r[key]);
         if (existing) { if(!String(init.headers?.Prefer||'').includes('resolution=ignore-duplicates')){Object.assign(existing, r); out.push(existing);} continue; }
         const row = { id: randomUUID(), created_at: new Date().toISOString(), ...(table === 'confidence_threads' ? { status: 'a_lire', unread_lamia: 0, unread_visitor: 0 } : {}), ...(table === 'confidence_messages' ? { ready: false } : {}), ...r };

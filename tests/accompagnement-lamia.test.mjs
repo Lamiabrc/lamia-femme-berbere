@@ -2,18 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { handleAnnonces } from '../lib/annonces.mjs';
-import { ACTIONS_ACCOMPAGNEMENT, CLE_ACCOMPAGNEMENT, etatAccompagnement } from '../lib/accompagnement-lamia.mjs';
+import { ACTIONS_ACCOMPAGNEMENT, CLE_ACCOMPAGNEMENT, etatAccompagnement, ENGAGEMENT_VERSION } from '../lib/accompagnement-lamia.mjs';
 
 const uid = '10000000-0000-4000-8000-000000000001';
 const aid = '20000000-0000-4000-8000-000000000001';
 const date = '2026-12-18T12:00:00.000Z';
-const MEMBRE = { id: uid, email: 'membre@example.test', app_metadata: {} };
+const MEMBRE = { id: uid, email: 'membre@example.test', email_confirmed_at: date, app_metadata: {} };
 const ADMIN = { id: '10000000-0000-4000-8000-000000000002', email: 'lamia@example.test', app_metadata: { role: 'admin' } };
 const demande = (extra = {}) => ({ actif: true, demande_at: date, statut: 'a_voir', ...extra });
 const annonce = (extra = {}) => ({ id: aid, ref: 21, user_id: uid, email: MEMBRE.email, prenom: 'Nina', genre: 'femme', birth_date: '1994-01-01', ville: 'Rennes', pays: 'France', status: 'publiee', submitted_at: date, pause_at: null, bloque_at: null, test: false, matching: { origineTags: ['Kabyle (Algerie)'], religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire', zoneGeo: 'France' }, profil: 'Un profil sérieux.', recherche: 'Une belle rencontre.', age_min: 25, age_max: 40, ...extra });
 
 function monde(rows = [annonce()]) {
-  const db = { annonces: structuredClone(rows), profils_outil: [], propositions: [], annonce_interets: [], achats_unite: [] };
+  const db = { annonces: structuredClone(rows), profils_outil: [], propositions: [], annonce_interets: [], achats_unite: [], confidence_threads: [], confidence_messages: [] };
   const lectures = [], ecritures = [], notifications = [];
   let echec = null, avantEcriture = null, panneLecture = false, temps = date;
   const valeur = (r, cle) => cle.split(/->>?/).reduce((v, k) => v?.[k], r);
@@ -49,6 +49,7 @@ function monde(rows = [annonce()]) {
     if (echec === 'vide') return Response.json([]);
     if (o.method === 'PATCH') { const { rows } = filtrer(p); for (const r of rows) Object.assign(r, JSON.parse(o.body)); return Response.json(rows); }
     if (o.method === 'POST' && p.includes('/propositions?')) { const row = { id: 'proposition-test', reponse: null, live: false, ...JSON.parse(o.body) }; if (db.propositions.some((r) => r.pour_ref === row.pour_ref && r.cible_ref === row.cible_ref)) return Response.json([]); db.propositions.push(row); return Response.json([row]); }
+    if (o.method === 'POST' && /\/confidence_(threads|messages)\?/.test(p)) { const table = p.includes('/confidence_threads?') ? 'confidence_threads' : 'confidence_messages', row = JSON.parse(o.body); if (db[table].some((r) => r.id === row.id)) return Response.json([]); db[table].push(row); return Response.json([row]); }
     return Response.json({});
   };
   const ctx = (user = MEMBRE, admin = false) => ({
@@ -58,7 +59,7 @@ function monde(rows = [annonce()]) {
     now: () => new Date(temps), email: async () => { notifications.push('email'); return true; }, alerter: async () => {},
     formuleDe: async () => 'decouverte', abonnementDe: async () => ({ unites: {}, abonnement: null }),
   });
-  const agir = async (action, b = {}, user = MEMBRE, admin = false) => { if (action === 'annonce_accompagnement_suivi' || b.demande_id) b = { demande_at: date, ...b }; const r = await handleAnnonces(action, b, ctx(user, admin)); return { status: r.status, ...await r.json() }; };
+  const agir = async (action, b = {}, user = MEMBRE, admin = false) => { if (action === 'annonce_accompagnement' && b.actif === true) b = { engagement: true, engagement_version: ENGAGEMENT_VERSION, ...b }; if (action === 'annonce_accompagnement_suivi' || b.demande_id) b = { demande_at: date, ...b }; const r = await handleAnnonces(action, b, ctx(user, admin)); return { status: r.status, ...await r.json() }; };
   return { db, ctx, agir, lectures, ecritures, notifications, temps: (t) => { temps = t; }, avant: (f) => { avantEcriture = f; }, echec: (v) => { echec = v; }, panne: (v = true) => { panneLecture = v; } };
 }
 
@@ -97,7 +98,8 @@ test('préférence : idempotence, suivi admin indépendant, retrait et réactiva
   assert.deepEqual((await m.agir('annonce_accompagnement_etat')).accompagnement_lamia, { actif: false, demande_at: null, statut: null });
   await m.agir('annonce_accompagnement', { actif: true });
   m.temps('2026-12-19T12:00:00.000Z');
-  await m.agir('annonce_accompagnement', { actif: true }); assert.equal(m.ecritures.length, 1);
+  await m.agir('annonce_accompagnement', { actif: true }); assert.equal(m.ecritures.filter(([p]) => p.startsWith('/rest/v1/annonces?')).length, 1);
+  assert.equal(m.db.confidence_threads.length, 1); assert.equal(m.db.confidence_messages.length, 1);
   assert.equal((await m.agir('annonce_accompagnement_suivi', { id: aid, statut: 'en_cours' }, ADMIN, true)).accompagnement_lamia.statut, 'en_cours');
   assert.equal((await m.agir('annonce_accompagnement', { actif: true })).accompagnement_lamia.statut, 'en_cours');
   const retrait = await m.agir('annonce_accompagnement', { actif: false });
