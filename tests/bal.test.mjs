@@ -116,3 +116,13 @@ test('tours : deux tranches d’âge ne se rencontrent que si les deux acceptent
   const r3 = pairRound([p('f', 'femme', 'a', '40+', false), p('h', 'homme', 'a', '40+', false)], [], () => 0);
   assert.equal(r3.pairs.length, 1);
 });
+
+test('tours : hors de sa catégorie (autre secteur), seulement si les deux sont ouverts (8 déc. 2026)', () => {
+  const p = (uid, gender, secteurs, accepte_autre) => ({ uid, name: uid, gender, ev: 'a', tranche: '20-39', secteurs, accepte_autre });
+  assert.equal(pairRound([p('f', 'femme', ['europe'], false), p('h', 'homme', ['algerie'], true)], [], () => 0).pairs.length, 0);
+  assert.equal(pairRound([p('f', 'femme', ['europe'], true), p('h', 'homme', ['algerie'], true)], [], () => 0).pairs.length, 1);
+  assert.equal(pairRound([p('f', 'femme', ['europe'], false), p('h', 'homme', ['europe', 'algerie'], false)], [], () => 0).pairs.length, 1);
+  // Dans la soirée mélangée, les salons se croisent seulement entre personnes compatibles.
+  const r = pairRound([{ ...p('f', 'femme', ['europe'], false), ev: 'a' }, { ...p('h', 'homme', ['europe'], false), ev: 'b', tranche: '40+' }, { ...p('h2', 'homme', ['europe'], false), ev: 'a' }], [], () => 0, { melanger: true });
+  assert.deepEqual(r.pairs.map(([a, b]) => [a.uid, b.uid]), [['f', 'h2']]);
+});

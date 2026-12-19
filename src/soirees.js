@@ -44,7 +44,7 @@ async function charger() {
   }
 }
 
-// L'option « autre tranche d'âge » : un choix dans son salon, automatique si on choisit l'autre salon.
+// L'option « hors de ma catégorie » (autre tranche d'âge ou autre secteur) : un choix dans son salon, automatique si on choisit l'autre salon.
 let ma_tranche = null;
 function afficherAutre() {
   const salon = form.elements.salon.value, bloc = $('[data-salon-autre]'), c = form.elements.accepte_autre;
@@ -52,8 +52,8 @@ function afficherAutre() {
   if (bloc.hidden) return;
   const autre = ma_tranche === '40+' ? 'moins de 40 ans' : '40 ans et plus';
   const croise = salon !== ma_tranche;
-  $('[data-salon-autre-titre]').textContent = `J’accepte de rencontrer des personnes de ${autre}`;
-  $('[data-salon-autre-aide]').textContent = croise ? 'Tu choisis ce salon : cette option est automatiquement activée.' : `Sans cette option, tes tête-à-tête restent avec des personnes de ${ma_tranche === '40+' ? '40 ans et plus' : 'moins de 40 ans'}.`;
+  $('[data-salon-autre-titre]').textContent = 'Je suis ouvert·e à rencontrer une personne hors de ma catégorie';
+  $('[data-salon-autre-aide]').textContent = croise ? 'Tu choisis ce salon : cette option est automatiquement activée.' : `Autre tranche d’âge (${autre}) ou autre secteur. Sans cette option, tes tête-à-tête restent dans ta catégorie.`;
   if (croise) c.checked = true;
   c.disabled = croise;
 }
