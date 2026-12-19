@@ -12,7 +12,7 @@ export function ordonnerProfilsDirect(profils, { lamiaSeulement = false } = {}) 
 }
 export const badgeParcoursLamia = (p) => p.parcoursLamia === true ? ` <span class="md-badge md-lamia">Parcours Lamia</span>${p.engagementAConfirmer === true ? ' <span class="md-badge md-gris">Engagement à confirmer</span>' : ''}` : '';
 
-export function monterMatchDirect({ appel, voirProfil }) {
+export function monterMatchDirect({ appel, voirProfil, preparerRelais, effacerRelais, contexteManuel }) {
   const panel = document.querySelector('[data-panel="match-direct"]');
   if (!panel) return { ouvrir() {}, matcher() {} };
   const $ = (s) => panel.querySelector(s);
@@ -49,16 +49,17 @@ export function monterMatchDirect({ appel, voirProfil }) {
     ${!tag && m.reserves?.length ? `<br><small class="md-non">À voir : ${esc(m.reserves.join(' · '))}</small>` : ''}
     ${tag ? '' : `<p class="md-envoi"><button type="button" class="btn btn-ink" data-md-envoyer data-pour="${esc(m.ref)}" data-cible="${esc(cibleCourante.ref)}"${m.deja ? ' disabled' : ''}>Envoyer à ${esc(m.prenom)}${m.placesPleines ? ' (en match)' : ''}</button> <button type="button" class="btn btn-line" data-md-envoyer data-pour="${esc(cibleCourante.ref)}" data-cible="${esc(m.ref)}"${m.deja ? ' disabled' : ''}>Envoyer à ${esc(cibleCourante.prenom)}</button></p>`}
     </div>
-    <span class="md-actions"><button type="button" class="btn btn-line" data-md-profil="${esc(m.ref)}">Profil</button><button type="button" class="btn btn-line" data-md-matcher="${esc(m.ref)}">Matcher</button><button type="button" class="btn btn-line" data-md-ecarter="${esc(m.ref)}">Enlever ce match</button></span></li>`;
+    <span class="md-actions"><button type="button" class="btn btn-line" data-md-profil="${esc(m.ref)}">Profil</button><button type="button" class="btn btn-line" data-md-matcher="${esc(m.ref)}">Matcher</button><button type="button" class="btn btn-line" data-md-tiktok="${esc(m.ref)}"${m.deja ? ' disabled' : ''}>Message TikTok</button><button type="button" class="btn btn-line" data-md-ecarter="${esc(m.ref)}">Enlever ce match</button></span></li>`;
 
   const MSG = { pas_de_compte: 'Cette personne n’a pas de compte : impossible de lui envoyer la proposition. Contacte-la sur ses réseaux.', refuse_match_live: 'Cette personne a dit non au match en live tant qu’elle est en match.', deja_repondu: 'Cette personne a déjà répondu pour ce profil.' };
   async function envoyer(btn) {
     const pour = Number(btn.dataset.pour), cible = Number(btn.dataset.cible);
+    const zoneRelais = $('[data-md-relais-tiktok]'), contexte = contexteManuel?.();
     const nom = (r) => (r === cibleCourante.ref ? cibleCourante.prenom : (panel.querySelector(`[data-md-resultat] [data-md-matcher="${r}"]`)?.closest('li')?.querySelector('b')?.textContent || `n° ${r}`));
     if (!confirm(`Envoyer la compatibilité à ${nom(pour)} (n° ${pour}) ?\n\nElle/il reçoit une notification, voit la fiche anonyme de ${nom(cible)} (n° ${cible}) et répond : oui, non, ou « laisse-moi le temps de dématcher ». Si c'est oui, une discussion s'ouvre tout de suite.`)) return;
     btn.disabled = true;
-    try { await appel({ action: 'match_direct_proposer', pour, cible }); btn.textContent = '✓ Envoyée'; }
-    catch (e) { btn.disabled = false; alert(e.texte || MSG[e.code] || 'L’envoi n’a pas abouti. Réessaie dans un instant.'); }
+    try { await appel({ action: 'match_direct_proposer', pour, cible }); if (contexte === contexteManuel?.() && btn.isConnected && !panel.hidden) btn.textContent = '✓ Envoyée'; }
+    catch (e) { btn.disabled = false; if (contexte !== contexteManuel?.() || !btn.isConnected || panel.hidden) return; if (e.code === 'pas_de_compte' && preparerRelais) { if (zoneRelais === $('[data-md-relais-tiktok]')) await preparerRelais({ a: pour, b: cible, zone: zoneRelais }); } else alert(e.texte || MSG[e.code] || 'L’envoi n’a pas abouti. Réessaie dans un instant.'); }
   }
   async function ecarter(ref, annuler) {
     try {
@@ -76,6 +77,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
     } catch { zone.innerHTML = '<p class="is-error">L’opération n’a pas abouti. Réessaie dans un instant.</p>'; }
   }
   async function matcher(ref) {
+    effacerRelais?.();
     const box = $('[data-md-resultat]'); box.hidden = false; box.innerHTML = '<p>Recherche en cours…</p>'; box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
       const d = await appel({ action: 'match_direct_compatibles', ref: Number(ref) });
@@ -90,6 +92,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
         ${d.horsRegles?.length ? `<p class="aide">${d.horsRegles.length} profil${d.horsRegles.length > 1 ? 's' : ''} écarté${d.horsRegles.length > 1 ? 's' : ''} car hors âge (±2 ans) ou hors secteur : ${esc(d.horsRegles.map((x) => x.prenom).join(', '))}.</p>` : ''}
         ${d.ecartes?.length ? `<p class="aide">Enlevés par toi : ${d.ecartes.map((x) => `${esc(x.prenom)} <button type="button" class="btn btn-line" data-md-remettre="${esc(x.ref)}">Remettre</button>`).join(' ')}</p>` : ''}
         ${d.unCritere.length ? `<h3>À un critère près (${d.unCritere.length})</h3><ul class="md-ul">${d.unCritere.map((m) => ligne(m, true)).join('')}</ul>` : ''}`;
+      box.insertAdjacentHTML('beforeend', '<div data-md-relais-tiktok hidden></div>');
     } catch (e) { box.innerHTML = `<p class="is-error">${e.code === 'not_found' ? 'Ce profil n’est pas dans la liste (retiré ou pas encore validé).' : 'Le calcul n’a pas abouti. Réessaie dans un instant.'}</p>`; }
   }
 
@@ -97,6 +100,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
   panel.addEventListener('change', (e) => { if (e.target.closest('.md-recherche')) filtrer(); });
   panel.addEventListener('click', (e) => {
     const pr = e.target.closest('[data-md-profil]'); if (pr) { e.preventDefault(); } if (pr) return voirProfil?.(pr.dataset.mdProfil);
+    const tk = e.target.closest('[data-md-tiktok]'); if (tk && !tk.disabled) return preparerRelais?.({ a: cibleCourante.ref, b: Number(tk.dataset.mdTiktok), zone: $('[data-md-relais-tiktok]') });
     const en = e.target.closest('[data-md-envoyer]'); if (en) return envoyer(en);
     const ec = e.target.closest('[data-md-ecarter]'); if (ec) return ecarter(ec.dataset.mdEcarter, false);
     const re = e.target.closest('[data-md-remettre]'); if (re) return ecarter(re.dataset.mdRemettre, true);
