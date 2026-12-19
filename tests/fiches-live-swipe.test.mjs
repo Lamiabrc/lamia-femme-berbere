@@ -400,12 +400,29 @@ test('mise en relation à la main : Lamia matche aussi un profil pas encore vali
   assert.equal(ok.ok, true);
 });
 
-test('mise en relation à la main : deux fiches du live sans compte sont notées, à prévenir sur TikTok', async () => {
+test('mise en relation à la main : deux fiches du live sans compte demandent une préparation manuelle, sans faux succès', async () => {
   const { ctx } = base({ profils_outil: [FICHE(100001, null, 'homme'), FICHE(100002, null, 'femme')] });
   const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '100001', b: '100002' }));
-  assert.equal(r.ok, true);
-  assert.equal(r.hors_appli, true);
+  assert.equal(r.status, 409);
+  assert.equal(r.error, 'pas_de_compte');
+  assert.equal(r.relais_possible, true);
+  assert.equal(r.ok, undefined);
   assert.match(r.message, /TikTok/);
+});
+
+test('mise en relation à la main : deux fiches reliées à deux comptes conservent leur véritable discussion', async () => {
+  const { db, ctx } = base({
+    annonces: [{ ...annonceNina(), fiche_ref: 100001 }, { ...annonceKarim(), fiche_ref: 100002 }],
+    profils_outil: [FICHE(100001, 'u-nina', 'femme'), FICHE(100002, 'u-karim', 'homme')],
+  });
+  const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '100001', b: '100002' }));
+  assert.equal(r.status, 200);
+  assert.equal(r.ok, true);
+  assert.ok(r.discussion.id);
+  assert.equal(db.annonce_interets.length, 1);
+  assert.equal(db.annonce_interets[0].statut, 'mis_en_relation');
+  assert.equal(db.discussions.length, 1);
+  assert.equal(r.relais_possible, undefined);
 });
 
 test('nouveau match manuel prioritaire sur un email récent, puis aucun renvoi au second clic', async () => {

@@ -11,6 +11,7 @@ import { rendreLectureProfil } from '/lecture-profil.js';
 import { monterCouplesAdmin } from '/couples-admin.js';
 import { monterProfilsLamiaAdmin } from '/profils-lamia-admin.js';
 import { monterNotificationParcours } from '/notification-parcours-admin.js';
+import { monterRelaisManuel } from '/match-manuel-tiktok.js';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -39,6 +40,10 @@ async function appelProfilsLamia(body) {
 }
 const profilsLamiaAdmin = monterProfilsLamiaAdmin({ appel: appelProfilsLamia, voirProfil: (ref) => ouvrirParRef(ref) });
 const notificationParcours = monterNotificationParcours({ appel: appelProfilsLamia });
+const relaisManuel = monterRelaisManuel({ appel: appelProfilsLamia, voirProfil: (ref) => ouvrirParRef(ref) });
+let contexteMatchManuel = 0;
+function effacerRelaisManuel() { contexteMatchManuel += 1; relaisManuel.effacer(); }
+function ouvrirRelaisManuel(options) { contexteMatchManuel += 1; return relaisManuel.ouvrir(options); }
 const fichesAdmin = monterFichesAdmin({ appel: async (body) => {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || session?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), {code:'forbidden'});
@@ -71,6 +76,7 @@ document.addEventListener('click', (e) => { const p = menuPlus(); if (p?.open &&
 const ANCIENS = { bilan: 'soirees', textes: 'accueil', visites: 'activite', moderateurs: 'application', coaching: 'agence' };
 const PARENT = { fiches: 'comptes' };
 function ouvrir(tab) {
+  effacerRelaisManuel();
   const ancien = tab; tab = ANCIENS[tab] || tab;
   $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
   const actif = PARENT[tab] || tab;
@@ -389,8 +395,8 @@ document.addEventListener('submit', async (e) => {
 // ---------------------------------------------------------------- Application : journal « qui fait quoi », retraits, notifications
 let filtreJournal = '';
 monterCompleter({ appel: (body) => conf(body), recharger: async (ref) => { await chargerComptes(); await ouvrirParRef(ref); } });
-const matchDirect = monterMatchDirect({ appel: (body) => conf(body), voirProfil: (ref) => ouvrirParRef(ref) });
-const conf = async (body) => { const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'erreur'), { code: d.error, texte: d.message, manques: d.manques }); return d; };
+const matchDirect = monterMatchDirect({ appel: (body) => conf(body), voirProfil: (ref) => ouvrirParRef(ref), preparerRelais: ouvrirRelaisManuel, effacerRelais: effacerRelaisManuel, contexteManuel: () => contexteMatchManuel });
+const conf = async (body) => { const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'erreur'), { code: d.error, texte: d.message, manques: d.manques, donnees: d }); return d; };
 
 // Dernières fiches sans compte, quel que soit leur outil d'origine.
 const ETAT_FICHE = { en_attente: 'attend sa confirmation', confirmee: 'confirmée', retiree: 'retirée' };
@@ -427,6 +433,7 @@ document.addEventListener('click', (e) => {
   f.b.value = b.dataset.membreForcer; f.requestSubmit();
 });
 function dessinerMembre() {
+  effacerRelaisManuel();
   const box = $('[data-membre-fiche]'), m = membreVu;
   if (!box) return;
   if (!m) { box.innerHTML = ''; return; }
@@ -446,7 +453,7 @@ function dessinerMembre() {
     <div class="tdb-filtres-journal"><button type="button" data-membre-envoyer="">Envoyer le message</button><button type="button" data-membre-envoyer="abonnement">Envoyer avec le bouton « Abonnement »</button><button type="button" data-membre-envoyer="profil">Envoyer avec le bouton « Compléter mon profil »</button></div>
     <div class="tdb-filtres-journal"><span>Offrir une formule :</span>${offre('passion')}${offre('prestige')}${m.formule_offerte ? '<button type="button" data-membre-offrir="">Reprendre</button>' : ''}${m.formule && !m.formule_offerte ? `<span class="aide">il paie déjà ${esc(NOM_FORMULE[m.formule] || m.formule)} : son abonnement reste prioritaire</span>` : ''}</div>` : '<p class="aide">Cette personne n’a pas de compte sur le site : on ne peut ni lui écrire ni lui offrir une formule d’ici.</p>'}
     ${demandesMembre(m)}
-    <form data-membre-matcher class="tdb-filtres-journal"><span>Mettre en relation avec le n°</span><input name="b" inputmode="numeric" pattern="[0-9]+" required aria-label="Numéro de l’autre personne"> <button type="submit">Matcher</button></form>
+    <form data-membre-matcher class="tdb-filtres-journal"><span>Mettre en relation avec le n°</span><input name="b" inputmode="numeric" pattern="[0-9]+" required aria-label="Numéro de l’autre personne"> <button type="submit">Matcher</button> <button type="button" data-membre-tiktok>Message TikTok</button></form><div data-membre-relais-tiktok hidden></div>
   </div>`;
 }
 async function voirMembre(ref) {
@@ -475,18 +482,20 @@ document.addEventListener('submit', async (e) => {
   if (e.target.matches('[data-membre-matcher]')) {
     e.preventDefault();
     if (!membreVu) return;
+    const refManuel = membreVu.ref, autreRef = Number(e.target.b.value), contexte = contexteMatchManuel;
     const bouton = e.target.querySelector('button[type="submit"]');
     if (bouton?.disabled) return;
     if (bouton) bouton.disabled = true;
     ditMembre('Vérification et ouverture de la discussion…');
     try {
-      const d = await conf({ action: 'outil_matcher', a: membreVu.ref, b: Number(e.target.b.value) });
+      const d = await conf({ action: 'outil_matcher', a: refManuel, b: autreRef });
+      if (contexte !== contexteMatchManuel || membreVu?.ref !== refManuel || !e.target.isConnected) return;
       const suivi = suiviMatch(d.notifications);
       ditMembre(d.hors_appli ? d.message : `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée ; pas de discussion entre deux comptes'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`);
       e.target.reset();
       if (d.discussion && (!d.notifications?.length || d.notifications.some(n=>!n.notifications&&!n.email_envoye))) proposerNotificationMatch(d.discussion.id);
     }
-    catch (err) { erreurMembre(err); }
+    catch (err) { if (contexte !== contexteMatchManuel || membreVu?.ref !== refManuel || !e.target.isConnected) return; erreurMembre(err); if (err.donnees?.relais_possible) await ouvrirRelaisManuel({ a: refManuel, b: autreRef, zone: $('[data-membre-relais-tiktok]') }); }
     finally { if (bouton) bouton.disabled = false; }
   }
 });
@@ -1245,7 +1254,7 @@ function rendreDetail(d) {
   { const fl = (d.fiches || []).find((f) => !f.retiree), an = (d.annonces || []).find((a) => ['publiee', 'a_verifier', 'brouillon'].includes(a.status)), bt = $('[data-copier-lien-fiche]');
     copieAnnonce = !fl && an ? an : null;
     // Matcher directement depuis le profil (8 déc. 2026) : avec son profil du site, sinon sa fiche du live.
-    const fm = $('[data-detail-matcher]'); if (fm) { const r = an?.ref || fl?.ref; fm.hidden = !r; fm.dataset.ref = r || ''; $('[data-detail-matcher-statut]').textContent = 'Les deux sont prévenus et une discussion de 14 jours s’ouvre.'; const li = $('[data-detail-compatibles-liste]'); if (li) li.innerHTML = ''; }
+    const fm = $('[data-detail-matcher]'); if (fm) { const r = an?.ref || fl?.ref; fm.hidden = !r; fm.dataset.ref = r || ''; $('[data-detail-matcher-statut]').textContent = 'Discussion dans l’application si les deux ont un compte. Sinon, prépare les messages TikTok.'; const li = $('[data-detail-compatibles-liste]'); if (li) li.innerHTML = ''; }
     if (bt) { bt.hidden = !fl && !an; bt.dataset.ref = fl ? fl.ref : copieAnnonce ? 'annonce' : ''; bt.textContent = 'Copier le profil'; } }
   correction.hidden = !d.sans_compte;
   correction.innerHTML = d.sans_compte ? cartesCompleter(d) : '';
@@ -1394,6 +1403,7 @@ document.addEventListener('submit', async (e) => {
 });
 let detailCourant = null, chargementDetail = 0;
 async function chargerDetail(cible) {
+  effacerRelaisManuel();
   const box = $('[data-compte-detail]');
   const demande = ++chargementDetail;
   detailCourant = null;
@@ -1514,7 +1524,7 @@ $('[data-compte-detail]').addEventListener('submit', async (e) => {
     chargerDetail({ user_id: detailCourant.compte.id });
   } catch (err) { st.textContent = ERREURS[err.code] || ERREURS[err.message] || 'Ça n’a pas abouti. Réessaie dans un instant.'; }
 });
-function fermerCompte() { ++chargementDetail; detailCourant=null; compteOuvert = null; $('[data-compte-fiche]').hidden = true; $('[data-compte-fond]').hidden = true; }
+function fermerCompte() { effacerRelaisManuel(); ++chargementDetail; detailCourant=null; compteOuvert = null; $('[data-compte-fiche]').hidden = true; $('[data-compte-fond]').hidden = true; }
 
 $('[data-comptes]').addEventListener('click', (e) => { const l = e.target.closest('[data-compte]'); if (l) ouvrirCompte(l.dataset.compte); });
 $('[data-comptes]').addEventListener('keydown', (e) => { const l = e.target.closest('[data-compte]'); if (l && e.key === 'Enter') ouvrirCompte(l.dataset.compte); });
@@ -1684,7 +1694,7 @@ async function demarrer() {
   const { data: { session } } = await supabase.auth.getSession();
   token = session?.access_token || null;
   const admin = session?.user?.app_metadata?.role === 'admin';
-  if (!admin || compteProfilsLamia !== session.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); }
+  if (!admin || compteProfilsLamia !== session.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); effacerRelaisManuel(); }
   compteProfilsLamia = admin ? session.user.id : null;
   $('[data-login]').hidden = admin;
   $('[data-onglets]').hidden = !admin;
@@ -1711,7 +1721,7 @@ $('[data-deconnexion]').addEventListener('click', async () => { try { await Prom
 supabase.auth.onAuthStateChange((ev, s) => {
   token = s?.access_token || null;
   const admin = s?.user?.app_metadata?.role === 'admin';
-  if (!admin || compteProfilsLamia !== s.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); $('[data-panel="profils-lamia"]').hidden = true; }
+  if (!admin || compteProfilsLamia !== s.user.id) { profilsLamiaAdmin.effacer(); notificationParcours.effacer(); effacerRelaisManuel(); $('[data-panel="profils-lamia"]').hidden = true; }
   compteProfilsLamia = admin ? s.user.id : null;
   if (!token || ev === 'SIGNED_OUT') {
     token = null;
@@ -1787,14 +1797,15 @@ const refStatut = () => { const v = $('[data-statut-cherche]')?.ref.value.trim()
 // Mettre deux personnes en relation à la main, et voir où en est quelqu'un.
 $('[data-matcher-main]')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const f = e.target, st = $('[data-matcher-statut]'), a = f.a.value.trim(), b = f.b.value.trim();
+  const f = e.target, st = $('[data-matcher-statut]'), a = f.a.value.trim(), b = f.b.value.trim(), contexte = contexteMatchManuel;
   if (!confirm(`Mettre en relation n° ${a} et n° ${b} ?\n\nLes deux sont prévenus et une discussion de 14 jours s’ouvre (si les deux ont un compte). Cela passe avant la limite de leur formule.`)) return;
   f.querySelector('button').disabled = true; st.textContent = 'Mise en relation…'; st.classList.remove('is-erreur');
   try {
     const d = await conf({ action: 'annonce_pilote', op: 'matcher', a, b });
+    if (contexte !== contexteMatchManuel) return;
     peindreActivite(d); st.textContent = `C’est fait : ${d.fait}. Les deux sont prévenus.`; f.reset();
-  } catch (err) { st.textContent = err.texte || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; st.classList.add('is-erreur'); }
-  f.querySelector('button').disabled = false;
+  } catch (err) { if (contexte !== contexteMatchManuel) return; st.textContent = err.texte || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; st.classList.add('is-erreur'); if (err.donnees?.relais_possible && document.body.dataset.onglet === 'activite') await ouvrirRelaisManuel({ a: Number(a), b: Number(b), zone: $('[data-activite-relais-tiktok]') }); }
+  finally { f.querySelector('button').disabled = false; }
 });
 $('[data-statut-cherche]')?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2180,20 +2191,41 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', async (e) => {
   if (!e.target.matches('[data-detail-matcher]')) return;
   e.preventDefault();
-  const f = e.target, st = $('[data-detail-matcher-statut]'), bt = f.querySelector('button');
+  const f = e.target, st = $('[data-detail-matcher-statut]'), bt = f.querySelector('button[type="submit"]');
   if (bt.disabled || !f.dataset.ref) return;
+  const a = Number(f.dataset.ref), b = Number(f.b.value), vue = chargementDetail, contexte = contexteMatchManuel;
   bt.disabled = true; st.textContent = 'Vérification et ouverture de la discussion…';
   try {
-    const d = await conf({ action: 'outil_matcher', a: Number(f.dataset.ref), b: Number(f.b.value) });
+    const d = await conf({ action: 'outil_matcher', a, b });
+    if (vue !== chargementDetail || contexte !== contexteMatchManuel) return;
     const suivi = suiviMatch(d.notifications);
     st.textContent = d.hors_appli ? d.message : `${d.discussion ? d.discussion.cree ? 'Nouvelle discussion ouverte' : 'Discussion déjà ouverte ; aucun nouvel envoi' : 'Mise en relation enregistrée'} : ${d.fait || ''}.${suivi ? ` ${suivi}.` : ''}`;
     f.reset();
     if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
-  } catch (err) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; }
-  bt.disabled = false;
+  } catch (err) { if (vue === chargementDetail && contexte === contexteMatchManuel) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Ça n’a pas fonctionné. Réessaie dans un instant.'; if (err.donnees?.relais_possible) await ouvrirRelaisManuel({ a, b, zone: $('[data-detail-relais-tiktok]') }); } }
+  finally { bt.disabled = false; }
 });
 
 // Ses compatibles selon l'algorithme (moteur de Match en direct), avec « Matcher » en un geste (8 déc. 2026).
+document.addEventListener('input', (e) => {
+  if (e.target.matches('input') && e.target.closest('[data-detail-matcher], [data-membre-matcher], [data-matcher-main]')) effacerRelaisManuel();
+});
+document.addEventListener('click', async (e) => {
+  const tk = e.target.closest('[data-detail-tiktok], [data-detail-tiktok-avec], [data-membre-tiktok], [data-activite-tiktok]');
+  if (!tk || tk.disabled) return;
+  if (tk.matches('[data-membre-tiktok]')) {
+    const f = tk.closest('[data-membre-matcher]');
+    if (membreVu && f.reportValidity()) await ouvrirRelaisManuel({ a: membreVu.ref, b: Number(f.b.value), zone: $('[data-membre-relais-tiktok]') });
+  } else if (tk.matches('[data-activite-tiktok]')) {
+    const f = $('[data-matcher-main]');
+    if (f.reportValidity()) await ouvrirRelaisManuel({ a: Number(f.a.value), b: Number(f.b.value), zone: $('[data-activite-relais-tiktok]') });
+  } else {
+    const f = $('[data-detail-matcher]'), autreRef = Number(tk.dataset.detailTiktokAvec || f?.b.value);
+    if (!f?.dataset.ref || (!tk.dataset.detailTiktokAvec && !f.reportValidity())) return;
+    await ouvrirRelaisManuel({ a: Number(f.dataset.ref), b: autreRef, zone: $('[data-detail-relais-tiktok]') });
+  }
+});
+
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-detail-compatibles]');
   const m = e.target.closest('[data-detail-matcher-avec]');
@@ -2202,15 +2234,18 @@ document.addEventListener('click', async (e) => {
   if (m && f) {
     if (m.disabled) return;
     const li = m.closest('li'), note = li.querySelector('.tdb-md-res') || li.appendChild(Object.assign(document.createElement('small'), { className: 'tdb-md-res' }));
+    const a = Number(f.dataset.ref), autreRef = Number(m.dataset.detailMatcherAvec), vue = chargementDetail, contexte = contexteMatchManuel;
     m.disabled = true; m.textContent = 'Un instant…'; note.textContent = '';
     try {
-      const d = await conf({ action: 'outil_matcher', a: Number(f.dataset.ref), b: Number(m.dataset.detailMatcherAvec) });
+      const d = await conf({ action: 'outil_matcher', a, b: autreRef });
+      if (vue !== chargementDetail || contexte !== contexteMatchManuel) return;
       m.textContent = '✓ Matché';
       note.textContent = d.hors_appli ? d.message : d.discussion ? (d.discussion.cree ? 'Discussion ouverte, les deux sont prévenus.' : 'Ils avaient déjà une discussion ouverte.') : 'Mise en relation enregistrée.';
       if (d.discussion && (!d.notifications?.length || d.notifications.some((n) => !n.notifications && !n.email_envoye))) proposerNotificationMatch(d.discussion.id);
     } catch (err) {
       m.disabled = false; m.textContent = 'Matcher';
       note.textContent = err.texte || ERR_MEMBRE[err.code] || `Ça n’a pas marché (${err.code || 'erreur'}). Réessaie dans un instant.`;
+      if (vue === chargementDetail && contexte === contexteMatchManuel && err.donnees?.relais_possible) await ouvrirRelaisManuel({ a, b: autreRef, zone: $('[data-detail-relais-tiktok]') });
     }
     return;
   }
@@ -2219,7 +2254,7 @@ document.addEventListener('click', async (e) => {
   try {
     const d = await conf({ action: 'match_direct_compatibles', ref: Number(f.dataset.ref) });
     const DEJA_TXT = { match: 'déjà en match ensemble', refus: 'a déjà dit non', propose: 'déjà proposé' };
-    const ligne = (x, un) => `<li><span><a href="#profil-${esc(x.ref)}">n° ${esc(x.ref)}</a> · ${esc(x.prenom || '')}, ${esc(x.age ?? '?')} ans · <strong>${esc(x.score)} %</strong>${x.payant ? ' · abonné' : ''}${x.placesPleines ? ' · en match' : ''}${x.deja ? ` · ${esc(DEJA_TXT[x.deja] || 'déjà matché')}` : ''}<br><small>${esc([x.ville, x.pays].filter(Boolean).join(', '))}${un && x.blocages?.length ? ` · bloque : ${esc(x.blocages.join(', '))}` : ''}</small></span><button type="button" class="btn btn-ink" data-detail-matcher-avec="${esc(x.ref)}">Matcher</button></li>`;
+    const ligne = (x, un) => `<li><span><a href="#profil-${esc(x.ref)}">n° ${esc(x.ref)}</a> · ${esc(x.prenom || '')}, ${esc(x.age ?? '?')} ans · <strong>${esc(x.score)} %</strong>${x.payant ? ' · abonné' : ''}${x.placesPleines ? ' · en match' : ''}${x.deja ? ` · ${esc(DEJA_TXT[x.deja] || 'déjà matché')}` : ''}<br><small>${esc([x.ville, x.pays].filter(Boolean).join(', '))}${un && x.blocages?.length ? ` · bloque : ${esc(x.blocages.join(', '))}` : ''}</small></span><span class="actions"><button type="button" class="btn btn-ink" data-detail-matcher-avec="${esc(x.ref)}">Matcher</button><button type="button" class="btn btn-line" data-detail-tiktok-avec="${esc(x.ref)}"${x.deja ? ' disabled' : ''}>Message TikTok</button></span></li>`;
     const uns = (d.unCritere || []).slice(0, 4);
     const liste = [...(d.compatibles || []).slice(0, 8).map((x) => ligne(x, false)), ...(uns.length ? ['<li><small><strong>À un critère près</strong> (à toi de juger)</small></li>'] : []), ...uns.map((x) => ligne(x, true).replace(/ · <strong>0 %<\/strong>/, ''))];
     ul.innerHTML = liste.join('') || '<li>Personne de compatible pour le moment.</li>';
