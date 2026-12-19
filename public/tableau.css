@@ -753,3 +753,18 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .tdb-couple-jalons,.tdb-couple-alertes{padding-left:18px;font-size:.9rem;line-height:1.7}
 .tdb-couple-alertes{color:#665034}
 .tdb-couples-pages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;margin:24px 0}
+
+/* Demandes de propositions choisies par Lamia, distinctes du match en direct. */
+.profils-lamia-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
+.profils-lamia-carte { min-width: 0; margin: 0; }
+.profils-lamia-carte header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.profils-lamia-carte h2 { margin: 0; font-size: 21px; line-height: 1.4; overflow-wrap: anywhere; }
+.profils-lamia-etat { padding: 5px 10px; border-radius: 20px; border: 1px solid #d5c6e4; color: #514067; background: #f6f1fa; font-size: 13px; }
+.profils-lamia-suivi { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding-block: 12px 20px; border-bottom: 1px solid #e3e8f2; }
+.profils-lamia-suivi label { flex: 1 1 180px; }
+.profils-lamia-carte label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.profils-lamia-proposition { display: grid; gap: 12px; margin-block: 20px 12px; }
+.profils-lamia-proposition h3, .profils-lamia-proposition p { margin: 0; }
+.profils-lamia-proposition .btn { justify-self: start; }
+.profils-lamia-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-block: 24px; }
+.profils-lamia-carte button, .profils-lamia-carte a { min-height: 44px; }

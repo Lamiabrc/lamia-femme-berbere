@@ -34,6 +34,7 @@
         <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
         <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</button>
         <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils et membres</button>
+        <button type="button" data-tab="profils-lamia"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Profils par Lamia</button>
         <button type="button" data-tab="matchs-a-relayer"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs à transmettre <span class="tdb-pastille" data-matchs-relayer-nombre hidden></span></button>
         <p class="tdb-groupe">Live</p>
         <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
@@ -92,6 +93,7 @@
       <button type="button" data-go="activite"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</strong><span>Mises en relation, pilote</span></button>
       <button type="button" data-go="couples"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Couples à deux</strong><span>Activité partagée et étapes</span></button>
       <button type="button" data-go="comptes"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</strong><span>Activité, cadeaux, blocages</span></button>
+      <button type="button" data-go="profils-lamia"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Profils par Lamia</strong><span>Les membres qui te confient leur recherche</span></button>
     </div>
     <details class="tdb-repli" data-repli="outils"><summary>Autres outils</summary><div class="tdb-outils">
       <a href="/salon/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Mon live</strong><span>Le Salon de Lamia</span></a>
@@ -147,6 +149,16 @@
     <div class="actions"><button type="button" class="btn btn-line" data-matchs-relayer-actualiser>Actualiser</button><label><input type="checkbox" data-matchs-relayer-tout> Voir aussi les demandes déjà transmises</label></div>
     <p class="aide" role="status" data-matchs-relayer-statut></p>
     <div data-matchs-relayer-liste></div>
+  </section>
+
+  <section data-panel="profils-lamia" aria-labelledby="profils-lamia-titre" hidden>
+    <div class="tdb-entete"><h1 class="tdb-titre" id="profils-lamia-titre">Profils par Lamia</h1><button type="button" class="btn btn-line" data-lamia-actualiser>Actualiser</button></div>
+    <p>Les membres qui te demandent des propositions de profils, sans swiper. Consulte leur fiche puis envoie une proposition : chacun reste libre de sa réponse.</p>
+    <div class="tdb-filtres"><label>Suivi<select data-lamia-filtre><option value="">Tous les suivis</option><option value="a_voir">À voir</option><option value="en_cours">En cours</option><option value="propose">Proposition envoyée</option><option value="traite">Traité</option></select></label></div>
+    <p class="aide" data-lamia-compteur aria-live="polite"></p>
+    <p class="form-status" role="status" data-lamia-statut></p>
+    <div class="profils-lamia-liste" data-lamia-liste></div>
+    <nav class="profils-lamia-pages" aria-label="Pages des demandes de profils par Lamia"><button type="button" class="btn btn-line" data-lamia-precedents disabled>Précédentes</button><span data-lamia-page></span><button type="button" class="btn btn-line" data-lamia-suivants disabled>Suivantes</button></nav>
   </section>
 
   <section data-panel="couples" hidden>

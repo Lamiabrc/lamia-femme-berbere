@@ -33,6 +33,14 @@ function enTeteCelib(actif = '', espace = false) {
   return `<header class="swipe-tete"><p class="tayri-hero"${espace ? ' data-vue-home' : ''}><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire">${items.map(([id, image, texte, href]) => `<a href="${href}" data-nav-celib="${id}"${actif === id ? ' aria-current="page"' : ''}><img data-tayri-img="${image}" src="/images/celib/onglet-${image}-femme.webp" width="96" height="96" alt=""><span>${texte}</span>${['coeurs', 'discussion', 'profil'].includes(id) && espace ? `<b class="app-badge" data-app-badge="${id}" hidden></b>` : ''}</a>`).join('')}</nav></header>`;
 }
 
+const CHOIX_RENCONTRES = `<section class="lamia-parcours" aria-label="Ta façon de rencontrer">
+  <h2>Comment veux-tu rencontrer ?</h2>
+  <div class="lamia-parcours-grille">
+    <a class="lamia-parcours-carte" href="/rencontres/swipe/"><strong>Je découvre les profils</strong><span>Je choisis les personnes qui m’intéressent, à mon rythme.</span></a>
+    <a class="lamia-parcours-carte is-lamia" href="/profils-par-lamia/"><strong>Lamia me propose des profils</strong><span>Je préfère recevoir ses propositions, sans swiper.</span></a>
+  </div>
+</section>`;
+
 // « Comment ça marche » : trois boutons qui s'ouvrent (Lamia, 15 nov. 2026) : le swipe, les formules en tableau, ce que voit ton match.
 function guideTroisBoutons() {
   const [D, P, X] = ['decouverte', 'passion', 'prestige'].map((id) => FORMULES.find((f) => f.id === id));
@@ -259,7 +267,7 @@ function header(room, path) {
     <details class="maison-menu" data-maison-menu>
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
-        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
+        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Profils par Lamia</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Les profils</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Agence matrimoniale</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
@@ -864,6 +872,7 @@ page(
     <p class="lfb-azul" lang="ber" data-vue-home>ⴰⵣⵓⵍ</p>
     <div class="tayri-celib tayri-espace-tete">${enTeteCelib("", true)}</div>
     <h1 data-vue-home>Bonjour <span data-espace-nom></span></h1>
+    <div data-vue-home>${CHOIX_RENCONTRES}</div>
     <a class="app-choix" href="#interets" data-app-choix data-vue-home hidden><span class="app-choix-texte"><strong data-app-choix-titre></strong><small>Touche pour répondre</small></span><span class="app-choix-bouton">Voir et répondre</span></a>
     <details class="celib-services" data-vue-home><summary>Autres services et mon compte</summary>
       <div class="espace-liens"><a href="#coaching">Coaching avec Lamia</a><a href="#speed-dating">Speed dating</a><a href="#abonnement">Mon abonnement</a><a href="#achats">Mes achats</a><a href="#boutiques">Les boutiques</a><a href="#mon-compte">Mon compte</a></div>
@@ -1618,7 +1627,7 @@ page(
     <div class="po-hero-texte">
       <p class="po-eyebrow">Les Rencontres de Lamia</p>
       <h1 id="po-titre">Profils kabyles vérifiés : comment ça marche</h1>
-      <p class="po-sub">Tu crées ton profil, tu swipes, et deux oui font un match.</p>
+      <p class="po-sub">Tu crées ton profil, puis tu choisis : découvrir les profils ou recevoir les propositions de Lamia.</p>
       <p class="po-actions"><button type="button" class="po-btn" data-annonce-ouvrir data-cta-profil aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lettre"/></svg> <span>Créer mon profil ou connexion</span></button><a class="po-btn-verre" href="#profils-anonymes">Voir les profils</a></p>
     </div>
     <figure class="po-lamia">
@@ -1627,6 +1636,7 @@ page(
     </figure>
   </div>
 </section>
+${CHOIX_RENCONTRES}
 ${SWIPE_INVITE}
 <section class="room-body patio-body po-corps">
   <div class="annonce-retrait" data-annonce-retrait hidden></div>
@@ -1636,7 +1646,7 @@ ${SWIPE_INVITE}
     <ol>
       <li><strong>Tu crées ton profil</strong><span>En 5 minutes : qui tu es, qui tu cherches, 2 photos. Ton identité n’est jamais publiée.</span></li>
       <li><strong>Ton profil est vérifié</strong><span>Les faux profils n’entrent pas. Pièce d’identité facultative : elle donne le badge « vérifié ».</span></li>
-      <li><strong>Tu swipes</strong><span>Un cœur pour qui te plaît. Ceux qui te correspondent passent en premier. Personne ne sait qui matche avec qui.</span></li>
+      <li><strong>Tu choisis ton parcours</strong><span>Découvre les profils avec le swipe, ou <a href="/profils-par-lamia/">demande les propositions de Lamia</a>. Tu restes libre de dire oui ou non.</span></li>
       <li><strong>Deux oui, c’est un match</strong><span>Une discussion privée s’ouvre. Ton numéro reste caché jusqu’à ce que tu le donnes. C’est gratuit.</span></li>
     </ol>
     ${guideTroisBoutons()}
@@ -1798,6 +1808,32 @@ page(
 <div class="nouveautes-app"><div class="nouveautes-filtres" data-nouveautes-filtres></div><div class="nouveautes-liste" data-nouveautes><p class="annonce-vide">Un instant…</p></div></div></div>`,
   })
 );
+// Le choix d'un accompagnement humain reste distinct du swipe et de tout achat.
+page(
+  '/profils-par-lamia/',
+  layout({
+    noindex: true,
+    title: 'Des profils proposés par Lamia · TAYRI',
+    description: 'Pas envie de swiper ? Demande à Lamia des propositions de profils et retrouve-les dans ton espace.',
+    path: '/profils-par-lamia/',
+    room: roomBySlug.patio,
+    scripts: ['/assets/accompagnement.js'],
+    body: `<div class="po-app accompagnement-page">
+<section class="po-hero" aria-labelledby="accompagnement-titre">
+  <div class="po-fond" aria-hidden="true"></div>
+  <div class="po-hero-grid"><div class="po-hero-texte">
+    <p class="po-eyebrow">À ton rythme, avec Lamia</p>
+    <h1 id="accompagnement-titre">Lamia me propose des profils</h1>
+    <p class="po-sub">Tu préfères recevoir des propositions plutôt que swiper ? Confie tes critères à Lamia et garde le choix de chaque rencontre.</p>
+    <p>Pour les femmes et les hommes de 18 ans et plus, avec le même compte TAYRI.</p>
+  </div><figure class="po-lamia"><img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia, ta marieuse" width="240" height="240"><figcaption>Lamia · ta marieuse</figcaption></figure></div>
+</section>
+<section class="accompagnement-lamia" data-accompagnement-lamia aria-label="Ma demande de profils"><p class="loading">Chargement de ta demande…</p></section>
+<noscript><p>Active JavaScript pour enregistrer ta demande dans ton compte. <a href="/mon-espace/">Mon espace</a></p></noscript>
+</div>`,
+  }),
+);
+
 // Swipe : découvrir les profils un par un et dire lesquels intéressent (application sur téléphone).
 page(
   '/rencontres/swipe/',
@@ -1810,6 +1846,7 @@ page(
     scripts: ['/assets/swipe.js'],
     body: `<div class="po-app swipe-page tayri-celib">${enTeteCelib('decouvrir')}
 <div class="swipe-app">
+  <p class="lamia-sans-swipe"><a href="/profils-par-lamia/"><strong>Pas envie de swiper ?</strong> Je veux que Lamia me propose des profils →</a></p>
   <p class="swipe-antighost"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> <strong>Appli anti-ghosting</strong> : ici, on ne disparaît pas. Pour dématcher, on se dit au revoir.</p>
   <p class="swipe-abo" data-swipe-abo hidden></p>
   <div class="swipe-infos" data-swipe-infos></div>
@@ -2160,7 +2197,7 @@ page(
   <div class="patio-etapes">
     <h2>Questions fréquentes</h2>
     <ol>
-      <li><strong>Quelle différence avec l’appli TAYRI ?</strong><span>Dans l’appli, tu choisis toi-même en swipant. À l’agence, Lamia cherche pour toi, y compris parmi des personnes qui ne sont pas sur l’appli.</span></li>
+      <li><strong>Quelle différence avec l’appli TAYRI ?</strong><span>Dans l’appli, tu choisis ton parcours : découvrir les profils ou recevoir les propositions de Lamia. L’agence est un accompagnement personnel défini par contrat, avec une recherche qui peut aussi inclure des personnes hors de l’appli.</span></li>
       <li><strong>Mes photos et mes informations sont-elles publiées ?</strong><span>Jamais. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord.</span></li>
       <li><strong>Le contrat se renouvelle-t-il tout seul ?</strong><span>Non, jamais. Il dure ${FORMULES_AGENCE[0].mois} ou ${FORMULES_AGENCE[1].mois} mois au plus. Pour continuer, il faut un nouveau contrat signé.</span></li>
       <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
@@ -2390,7 +2427,7 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
-for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));
@@ -2412,7 +2449,7 @@ for (const langue of Object.keys(LANGUES)) {
 }
 await writeFile(join(DIST, 'assets', 'i18n', 'en.json'), JSON.stringify({ strings: STRINGS, pages: [...PAGES_EN], motifs: [...MOTIFS_APPLI.motifs, ...MOTIFS_EN.motifs], noms: MOTIFS_EN.noms, membre: MOTIFS_APPLI.membre, segments: MOTIFS_APPLI.segments }));
 
-const indexable = pages.filter((p) => !p.path.startsWith('/kab/') && !/^\/ar\/(mon-espace|abonnement\/merci|hors-ligne|speed-dating\/(merci|bal|salle|souhaits))/.test(p.path) && !soonRooms.some((r) => p.path.replace(/^\/en\//, '/') === r.path) && !p.path.endsWith('.html') && !p.path.startsWith('/en/produit/') && !['/produit/', '/mon-espace/', '/speed-dating/bal/', '/speed-dating/salle/', '/suppression-compte/', '/speed-dating/merci/', '/commande/merci/', '/abonnement/merci/', '/rencontres/swipe/', '/rencontres/confirmer/', '/agence-matrimoniale/contrat/', '/rencontres/visio/', '/speed-dating/souhaits/', '/cgv/', '/mentions-legales/', '/confidentialite/', '/retours/', '/conditions-utilisation/', '/confidences-lamia/', '/hors-ligne/'].includes(p.path.replace(/^\/en\//, '/')));
+const indexable = pages.filter((p) => !p.path.startsWith('/kab/') && !/^\/ar\/(mon-espace|abonnement\/merci|hors-ligne|speed-dating\/(merci|bal|salle|souhaits))/.test(p.path) && !soonRooms.some((r) => p.path.replace(/^\/en\//, '/') === r.path) && !p.path.endsWith('.html') && !p.path.startsWith('/en/produit/') && !['/produit/', '/mon-espace/', '/profils-par-lamia/', '/speed-dating/bal/', '/speed-dating/salle/', '/suppression-compte/', '/speed-dating/merci/', '/commande/merci/', '/abonnement/merci/', '/rencontres/swipe/', '/rencontres/confirmer/', '/agence-matrimoniale/contrat/', '/rencontres/visio/', '/speed-dating/souhaits/', '/cgv/', '/mentions-legales/', '/confidentialite/', '/retours/', '/conditions-utilisation/', '/confidences-lamia/', '/hors-ligne/'].includes(p.path.replace(/^\/en\//, '/')));
 await writeFile(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexable.filter((p) => !p.path.startsWith('/produit/')).map((p) => `<url><loc>${SITE_URL}${p.path}</loc></url>`).join('')}${PRODUITS_INDEXES.map((p) => `<url><loc>${SITE_URL}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url><url><loc>${SITE_URL}/en${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>\n`

@@ -5,7 +5,7 @@
   const T = '/tableau-de-bord#';
   const MENU = [
     [null, [[T + 'accueil', 'Aujourd’hui', 'house']]],
-    ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Matchs et validations', 'heart'], [T + 'comptes', 'Profils et membres', 'user']]],
+    ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Matchs et validations', 'heart'], [T + 'comptes', 'Profils et membres', 'user'], [T + 'profils-lamia', 'Profils par Lamia', 'heart']]],
     ['Live', [[T + 'match-direct', 'Match en direct', 'live'], [T + 'creer-profil', 'Créer un profil', 'pencil']]],
     ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card'], [T + 'produits', 'Boutique', 'gift'], [T + 'agence', 'Agence matrimoniale', 'handshake']]],
     ['Soirées', [[T + 'soirees', 'Soirées speed dating', 'ticket']]],

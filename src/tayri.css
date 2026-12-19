@@ -425,6 +425,26 @@ html[dir='rtl'] .tayri-shell[data-tayri-univers] :is(.head-arch.has-image, .head
 .abo-grille-v2 > .abo-carte { height: 100%; }
 
 /* Les accès quotidiens restent visibles ; les autres rubriques s’ouvrent à la demande. */
+.lamia-parcours { margin: 20px 0; }
+.lamia-parcours h2 { font-size: clamp(22px, 4vw, 30px); }
+.lamia-parcours-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lamia-parcours-carte { display: grid; gap: 8px; padding: 20px; border: 1px solid #d8e1ef; border-radius: 20px; background: #fff; color: #23304b; text-decoration: none; }
+.lamia-parcours-carte strong { font-size: 19px; line-height: 1.3; }
+.lamia-parcours-carte span { font-size: 15px; line-height: 1.5; }
+.lamia-parcours-carte.is-lamia { border-color: #9c83bc; background: #f7f2fc; }
+.lamia-parcours-carte:focus-visible, .lamia-sans-swipe a:focus-visible { outline: 3px solid #694199; outline-offset: 3px; }
+.lamia-sans-swipe { padding: 14px 18px; border: 1px solid #cab7e0; border-radius: 16px; background: #f7f2fc; }
+.lamia-sans-swipe a { color: #35265b; text-decoration: none; line-height: 1.5; }
+.accompagnement-lamia { max-width: 760px; margin: 24px auto; padding: clamp(18px, 4vw, 32px); border: 1px solid #d8e1ef; border-radius: 24px; background: #fff; }
+.accompagnement-etapes { display: grid; gap: 12px; padding-inline-start: 24px; line-height: 1.6; }
+.accompagnement-etat { padding: 16px; border-radius: 16px; background: #f7f2fc; }
+.accompagnement-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
+.accompagnement-note { font-size: 14px; line-height: 1.6; color: #526179; }
+.accompagnement-lamia .form-status { min-height: 1.5em; }
+@media (max-width: 540px) {
+  .lamia-parcours-grille { grid-template-columns: 1fr; }
+  .accompagnement-actions > .po-btn { width: 100%; text-align: center; }
+}
 .tayri-header .maison-menu-essentiel { grid-column: 1 / -1; }
 .tayri-header .maison-menu-essentiel ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tayri-header .maison-menu-secondaire { min-inline-size: 0; align-self: start; }

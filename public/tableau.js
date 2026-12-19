@@ -9,6 +9,7 @@ import { rendreModerationPhotos, monterModerationPhotos } from '/moderation-phot
 import { monterMatchsARelayer } from '/matchs-a-relayer.js';
 import { rendreLectureProfil } from '/lecture-profil.js';
 import { monterCouplesAdmin } from '/couples-admin.js';
+import { monterProfilsLamiaAdmin } from '/profils-lamia-admin.js';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,6 +25,18 @@ let comptes = null;
 let token = null, data = null, produits = [], categories = [], edition = null, aller = '';
 const matchsARelayer = monterMatchsARelayer({ appel: (body) => conf(body) });
 const couplesAdmin = monterCouplesAdmin({ appel: (body) => conf(body) });
+let compteProfilsLamia = null;
+async function appelProfilsLamia(body) {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || session?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), { code: 'forbidden' });
+  const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+  const d = await r.json().catch(() => ({}));
+  const { data: { session: courant }, error: erreurSession } = await supabase.auth.getSession();
+  if (erreurSession || courant?.user?.id !== session.user.id || courant?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), { code: 'forbidden' });
+  if (!r.ok || d.ok !== true) throw Object.assign(new Error(d.error || 'temporary_failure'), { code: d.error || 'temporary_failure' });
+  return d;
+}
+const profilsLamiaAdmin = monterProfilsLamiaAdmin({ appel: appelProfilsLamia, voirProfil: (ref) => ouvrirParRef(ref) });
 const fichesAdmin = monterFichesAdmin({ appel: async (body) => {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || session?.user?.app_metadata?.role !== 'admin') throw Object.assign(new Error('forbidden'), {code:'forbidden'});
@@ -69,6 +82,7 @@ function ouvrir(tab) {
   if (tab === 'soirees') { chargerSalons(); if ($('[data-bilan-pli]')?.open) chargerBilan(); }
   if (tab === 'activite') chargerActivite();
   if (tab === 'couples') void couplesAdmin.charger();
+  if (tab === 'profils-lamia') void profilsLamiaAdmin.charger();
   if (tab === 'matchs-a-relayer' || tab === 'accueil') void matchsARelayer.charger();
   if (tab === 'agence') { chargerAgence(); chargerCoaching(); }
   if (tab === 'comptes') chargerAlertes();
@@ -1434,7 +1448,7 @@ function suivreHashProfil() {
   voirMembre(m[1]).catch(() => {});
   return true;
 }
-addEventListener('hashchange', () => { if (!token) return; if (['#matchs-a-relayer', '#couples'].includes(location.hash)) { fermerCompte(); ouvrir(location.hash.slice(1)); } else suivreHashProfil(); });
+addEventListener('hashchange', () => { if (!token) return; if (['#matchs-a-relayer', '#couples', '#profils-lamia'].includes(location.hash)) { fermerCompte(); ouvrir(location.hash.slice(1)); } else suivreHashProfil(); });
 $('[data-compte-detail]').addEventListener('click', async (e) => {
   const voir = e.target.closest('[data-voir-ref]');
   if (voir) return ouvrirParRef(voir.dataset.voirRef);
@@ -1668,16 +1682,18 @@ async function demarrer() {
   const { data: { session } } = await supabase.auth.getSession();
   token = session?.access_token || null;
   const admin = session?.user?.app_metadata?.role === 'admin';
+  if (!admin || compteProfilsLamia !== session.user.id) profilsLamiaAdmin.effacer();
+  compteProfilsLamia = admin ? session.user.id : null;
   $('[data-login]').hidden = admin;
   $('[data-onglets]').hidden = !admin;
   $('[data-moi]').hidden = !session;
   if (session) $('[data-moi-email]').textContent = session.user.email;
   if (session && !admin) message('Ce compte n’a pas le rôle administratrice.', true);
-  if (!admin) { matchsARelayer.effacer(); couplesAdmin.effacer(); return; }
+  if (!admin) { matchsARelayer.effacer(); couplesAdmin.effacer(); $('[data-panel="profils-lamia"]').hidden = true; return; }
   void matchsARelayer.charger();
   if (location.hash.startsWith('#profil-') || location.hash.startsWith('#compte-')) { aFaire(); pastilleJournal(); chargerCockpit(); await charger().catch(() => {}); suivreHashProfil(); return; }
   const tab = location.hash.slice(1);
-  ouvrir(['accueil', 'activite', 'couples', 'rencontres', 'comptes', 'matchs-a-relayer', 'match-direct', 'creer-profil', 'fiches', 'application', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
+  ouvrir(['accueil', 'activite', 'couples', 'profils-lamia', 'rencontres', 'comptes', 'matchs-a-relayer', 'match-direct', 'creer-profil', 'fiches', 'application', 'agence', 'ventes', 'produits', 'soirees', 'alertes', ...Object.keys(ANCIENS)].includes(tab) ? tab : 'accueil');
   if (tab === 'moderateurs') { const d = $('#moderateurs'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
   aFaire(); pastilleJournal(); chargerCockpit();
   await charger();
@@ -1692,6 +1708,9 @@ $('[data-login]').addEventListener('submit', async (e) => {
 $('[data-deconnexion]').addEventListener('click', async () => { try { await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 3000))]); } catch {} try { Object.keys(localStorage).filter((k) => k.startsWith('sb-')).forEach((k) => localStorage.removeItem(k)); } catch {} location.reload(); });
 supabase.auth.onAuthStateChange((ev, s) => {
   token = s?.access_token || null;
+  const admin = s?.user?.app_metadata?.role === 'admin';
+  if (!admin || compteProfilsLamia !== s.user.id) { profilsLamiaAdmin.effacer(); $('[data-panel="profils-lamia"]').hidden = true; }
+  compteProfilsLamia = admin ? s.user.id : null;
   if (!token || ev === 'SIGNED_OUT') {
     token = null;
     couplesAdmin.effacer(); matchsARelayer.effacer();
