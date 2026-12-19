@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { basePhotos, ADMIN, MEMBRE } from './helpers/moderation-photos-base.mjs';
-import { constaterRemplacement } from '../lib/moderation-photos.mjs';
+import { constaterRemplacement, enregistrerModeration } from '../lib/moderation-photos.mjs';
 import { avisPhotos, gracePhotos } from '../content/moderation-photos.mjs';
 import { photosOk } from '../lib/discussions.mjs';
 
@@ -115,4 +115,31 @@ test('une photo refusée reste marquée « Refusée » après l’envoi', async 
   const src = readFileSync(new URL('../public/moderation-photos.js', import.meta.url), 'utf8');
   assert.match(src, /refusees\.has\(Number\(p\.position\)\)/);
   assert.match(src, /value="non" data-photo-selection\$\{refusees\.has/);
+});
+
+test('réception seule : Photos OK fonctionne sans revision et conserve la preuve des deux fichiers', async t => {
+  const b=await recette(t);
+  assert.equal((await b.action('annonce_medias_verifier')).status,200);
+  const avant=await b.a();assert.equal(avant.photos_moderation.revision,undefined);assert.deepEqual(new Set(avant.photos_moderation.reception_photos.ids),new Set([b.p1,b.p2]));
+  const r=await b.action('annonce_photos_valider',{ref:42},ADMIN);
+  assert.equal(r.status,200);assert.equal(r.etat,'valide');
+  assert.deepEqual((await b.a()).photos_moderation.reception_photos,avant.photos_moderation.reception_photos);
+});
+
+test('réception seule : avertissement puis suspension restent possibles sans perdre la preuve', async t => {
+  const b=await recette(t);await b.action('annonce_medias_verifier');
+  const preuve=(await b.a()).photos_moderation.reception_photos;
+  const commande=b.commande();assert.equal((await b.envoyer(commande)).status,200);
+  let a=await b.a();assert.equal(a.photos_moderation.etat,'avertissement');assert.deepEqual(a.photos_moderation.reception_photos,preuve);
+  await b.envoyer(commande);assert.equal(b.notifications.length,1);
+  assert.equal((await b.envoyer(b.commande({operation:'suspendre',revision:a.photos_moderation.revision,photos:[]}))).status,200);
+  a=await b.a();assert.equal(a.photos_moderation.etat,'suspendu');assert.deepEqual(a.photos_moderation.reception_photos,preuve);
+});
+
+test('réception concurrente avec révision inchangée : une ancienne écriture de modération ne l’écrase pas', async t => {
+  const b=await recette(t);await b.action('annonce_medias_verifier');await b.envoyer(b.commande());
+  const ancien=await b.a(),nouvelle={...ancien.photos_moderation,reception_photos:{...ancien.photos_moderation.reception_photos,verifie_at:'2026-12-19T13:00:00Z'}};
+  await b.db.query('update annonces set photos_moderation=$1 where id=$2',[JSON.stringify(nouvelle),b.id]);
+  const r=await enregistrerModeration(ancien,{photos_moderation:{...ancien.photos_moderation,etat:'valide'}},b.call);
+  assert.equal(r,null);assert.deepEqual((await b.a()).photos_moderation,nouvelle);
 });

@@ -34,16 +34,16 @@ test('sans le bon jeton, impossible de voir ou de confirmer la fiche', async () 
   }
   assert.equal(fiches[0].confirme_at, null);
 });
-test('la personne confirme : la fiche est marquée « confirmé » et Lamia est prévenue', async () => {
+test('le lien seul ne confirme plus la fiche sans compte propriétaire et deux photos', async () => {
   const { ctx, jeton, alertes } = monde();
   let d = await (await handleAnnonces('annonce_fiche_outil', { n: '5020', t: jeton }, ctx)).json();
   assert.equal(d.confirme, false);
   assert.equal(d.fiche.outil_id, 'p-1'); // l'identifiant interne de l'outil ne contient aucune donnée personnelle
   d = await (await handleAnnonces('annonce_confirmer_outil', { n: '5020', t: jeton }, ctx)).json();
-  assert.equal(d.confirme, true);
-  assert.equal(alertes.length, 1);
+  assert.equal(d.error, 'login_required');
+  assert.equal(alertes.length, 0);
   const r = await (await handleAnnonces('annonces_publiques', {}, ctx)).json();
-  assert.equal(r.annonces.find((a) => a.ref === 5020).confirme, true);
+  assert.equal(r.annonces.find((a) => a.ref === 5020).confirme, false);
 });
 test('« je ne veux plus apparaître » masque la fiche, même confirmée', async () => {
   const { ctx, jeton, fiches } = monde();
@@ -58,11 +58,12 @@ test('la personne corrige sa fiche elle-même : enregistré tout de suite, sans 
   const { ctx, jeton, alertes, fiches } = monde();
   assert.equal((await handleAnnonces('annonce_modifier_outil', { n: '5020', t: jeton }, ctx)).status, 400);
   assert.equal((await handleAnnonces('annonce_modifier_outil', { n: '5020', t: 'faux', fiche: { village: 'Tigzirt' } }, ctx)).status, 403);
-  await handleAnnonces('annonce_confirmer_outil', { n: '5020', t: jeton }, ctx);
+  fiches[0].confirme_at = '2026-10-29T12:00:00Z'; // consentement historique conservé
   alertes.length = 0;
   const d = await (await handleAnnonces('annonce_modifier_outil', { n: '5020', t: jeton, fiche: { village: 'Tigzirt', age: '46', pays: 'France', profil: 'Sérieuse, appelle-moi au 06 12 34 56 78.', genre: 'homme', age_min: '50', age_max: '40' } }, ctx)).json();
   assert.equal(d.corrige, true);
-  assert.equal(d.confirme, true); // corriger ne retire pas la confirmation
+  assert.equal(d.infos_confirmees, true); // corriger ne retire pas le consentement
+  assert.equal(d.confirme, false); // une fiche sans photos reste à compléter
   assert.equal(d.fiche.village, 'Tigzirt');
   assert.equal(fiches[0].age, 46);
   assert.equal(fiches[0].pays, 'France');
@@ -91,12 +92,12 @@ test('« je ne veux plus être dans l’outil » : retirée du site et Lamia doi
 });
 test('relier sa fiche à son compte : seulement avec le bon jeton, et une seule personne par fiche', async () => {
   const { ctx, jeton, fiches } = monde();
-  const moi = { ...ctx, user: { id: 'u-1', email: 'moi@example.com' } };
+  const moi = { ...ctx, user: { id: 'u-1', email: 'moi@example.com', email_confirmed_at:'2026-10-30' } };
   assert.equal((await handleAnnonces('annonce_lier_fiche_outil', { n: '5020', t: jeton }, ctx)).status, 401);
   assert.equal((await handleAnnonces('annonce_lier_fiche_outil', { n: '5020', t: 'faux' }, moi)).status, 403);
   assert.equal((await handleAnnonces('annonce_lier_fiche_outil', { n: '5020', t: jeton }, moi)).status, 200);
   assert.equal(fiches[0].user_id, 'u-1');
-  const autre = { ...ctx, user: { id: 'u-2', email: 'autre@example.com' } };
+  const autre = { ...ctx, user: { id: 'u-2', email: 'autre@example.com', email_confirmed_at:'2026-10-30' } };
   assert.equal((await handleAnnonces('annonce_lier_fiche_outil', { n: '5020', t: jeton }, autre)).status, 409);
 });
 test('intérêt reçu : la personne voit la fiche anonyme (sans prénom) et répond oui → réciproque, Lamia prévenue', async () => {
@@ -162,6 +163,6 @@ test('fiche supprimée avec son contenu : la page le dit, sans les textes effac�
   assert.deepEqual(d.fiche, { ref: 5020, genre: 'femme' });
   assert.ok(!JSON.stringify(d).includes('Fiche supprimée'), 'les textes effacés ne sont pas renvoyés');
   const c = await (await handleAnnonces('annonce_confirmer_outil', { n: '5020', t: jeton }, ctx)).json();
-  assert.equal(c.confirme, false);
+  assert.equal(c.error, 'login_required');
   assert.equal(fiches[0].confirme_at, null);
 });

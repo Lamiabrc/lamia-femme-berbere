@@ -2,6 +2,7 @@
 // voit sa fiche anonyme et choisit : « je confirme » (elle apparaît dans les profils) ou « je ne veux plus apparaître ».
 import { api, esc, PUBLIC_KEY, creerCompte } from './confidences-commun.js';
 import { createClient } from '/vendor/supabase.mjs';
+import { creerLecteurSessionSwipe } from '/swipe-parcours.mjs';
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
 import { lib, O } from './matching-options.mjs';
@@ -14,7 +15,75 @@ const ERREURS = {
   lien_invalide: 'Ce lien ne fonctionne pas. Vérifie que tu l’as copié en entier, ou écris à Lamia pour qu’elle te le renvoie.',
   age_invalide: 'Indique ton âge (18 ans minimum).',
   fiche_retiree: 'Cette fiche n’est plus sur le site. Écris à Lamia si tu veux revenir.',
+  deja_liee: 'Cette fiche est déjà reliée à un autre compte. Écris à Lamia pour qu’elle t’aide.',
+  photos_requises: 'Il faut 2 photos reçues pour confirmer ta fiche. Ajoute les photos manquantes ci-dessous, puis réessaie.',
+  photos_a_remplacer: 'Des photos doivent être remplacées. Ouvre Mon espace pour les corriger, puis reviens sur ce lien.',
+  email_non_confirme: 'Confirme ton adresse email avec le lien reçu par mail, puis reviens sur cette page.',
+  login_required: 'Ta connexion a expiré. Reconnecte-toi puis reviens sur ce lien.',
+  session_changee: 'Ton compte a changé. Recharge ce lien pour continuer avec le compte actuellement connecté.',
+  session_indisponible: 'Ta connexion n’a pas pu être vérifiée. Réessaie dans un instant.',
+  upload_incomplet: 'Les 2 photos ne sont pas toutes arrivées. Ta sélection est conservée : réessaie l’envoi.',
+  upload_failed: 'L’envoi des photos n’a pas abouti. Ta sélection est conservée : réessaie.',
 };
+
+const codeErreur = (code) => Object.assign(new Error(code), { code });
+export function confirmationPhotosConfirmee(d, ref) {
+  const p = d?.photos;
+  if (d?.ok !== true || Number(d.fiche?.ref) !== Number(ref) || d.confirme !== true || d.infos_confirmees !== true || d.complet !== true
+    || typeof d.profil_valide !== 'boolean' || p?.nombre !== 2 || p.requises !== 2 || !['a_verifier', 'validees'].includes(p.etat)
+    || d.retire === true || d.efface === true || d.supprimee === true) throw codeErreur('confirmation_non_confirmee');
+  return d;
+}
+
+// Toute réussite vient du serveur, après la liaison et les fichiers réellement reçus.
+export function creerFinalisationFiche({ auth, appeler = api, chargerOutils = () => import('/assets/annonces.js'), n, t, progression = () => {}, sessionChangee = () => {} }) {
+  let compte = null, sequence = 0, occupe = false, detruit = false;
+  const session = creerLecteurSessionSwipe(auth, { compte: () => compte });
+  const valide = (g) => !detruit && g === sequence;
+  const verifierSession = async (g) => {
+    const s = await session();
+    if (!valide(g)) throw codeErreur('action_invalidee');
+    return s;
+  };
+  const abonnement = auth.onAuthStateChange?.((_event, s) => {
+    if (detruit || !compte || s?.user?.id === compte) return;
+    sequence += 1; occupe = false; sessionChangee();
+  });
+  async function finaliser({ photos = [], compteAttendu } = {}) {
+    if (occupe || detruit) return null;
+    const g = ++sequence; occupe = true;
+    compte ||= compteAttendu || null;
+    const demande = async (body) => {
+      const s = await verifierSession(g); compte ||= s.user.id;
+      const r = await appeler({ ...body, n, t }, s.access_token);
+      await verifierSession(g);
+      return r;
+    };
+    try {
+      progression('Liaison de ta fiche…');
+      const liee = await demande({ action: 'annonce_lier_fiche_outil' });
+      if (liee?.ok !== true || Number(liee.ref) !== Number(n)) throw codeErreur('liaison_non_confirmee');
+      progression('Vérification de tes photos…');
+      const v = await demande({ action: 'annonce_medias_verifier' });
+      if (v?.ok !== true || typeof v.medias_ok !== 'boolean' || !Number.isSafeInteger(v.photos) || v.photos < 0 || (v.medias_ok && v.photos < 2)) throw codeErreur('verification_non_confirmee');
+      if (!v.medias_ok) {
+        const manque = Math.max(0, 2 - v.photos);
+        if (!manque) throw codeErreur('photos_a_remplacer');
+        if (photos.length < manque) throw codeErreur('photos_requises');
+        progression('Envoi de tes photos…');
+        const outils = await chargerOutils(), s = await verifierSession(g);
+        // Après un envoi interrompu, les premières photos peuvent déjà être reçues.
+        const envoye = await outils.envoyerPhotosCompte(photos.slice(-manque), s.access_token, { n, t, verifierSession: () => verifierSession(g) });
+        await verifierSession(g);
+        if (envoye !== true) throw codeErreur('upload_incomplet');
+      }
+      progression('Confirmation de ta fiche…');
+      return confirmationPhotosConfirmee(await demande({ action: 'annonce_confirmer_outil' }), n);
+    } catch (e) { if (!valide(g)) return null; throw e; }
+    finally { if (valide(g)) occupe = false; }
+  }
+  return { finaliser, annuler() { sequence += 1; occupe = false; }, detruire() { if (detruit) return; detruit = true; sequence += 1; abonnement?.data?.subscription?.unsubscribe?.(); } };
+}
 
 function fiche(f) {
   const infos = [f.age && `${f.age} ans`, f.pays && lib(f.pays), f.situation && lib(f.situation), f.enfants === 'Oui' ? 'avec enfant(s)' : f.enfants === 'Non' ? 'sans enfant' : '', f.etudes && `études : ${lib(f.etudes).toLowerCase()}`].filter(Boolean);
@@ -70,7 +139,10 @@ function choisie(d) {
   </section>`;
 }
 
+let arreterParcours = () => {};
 function afficher(d) {
+  arreterParcours(); arreterParcours = () => {};
+  if (d.confirme === true) { try { confirmationPhotosConfirmee(d, n); } catch { d = { ...d, confirme: false }; } }
   afficherFiche(d);
   if (d.corrige && !d.retire && !d.efface) zone.insertAdjacentHTML('afterbegin', '<p class="confirmer-etat" role="status"><strong>✓ Ta fiche est à jour.</strong></p>');
   if (!d.retire && !d.efface) zone.insertAdjacentHTML('afterbegin', choisie(d));
@@ -104,10 +176,11 @@ function afficherFiche(d) {
     return;
   }
   if (d.confirme) {
-    zone.innerHTML = `${fiche(f)}<div class="confirmer-etat"><p><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Merci, ta fiche est confirmée.</strong> Elle porte maintenant la mention « confirmé » dans les profils de Lamia, toujours anonyme : personne ne voit ton prénom, ton TikTok ni ton numéro.</p>
-      <p>C’est fait ! Tes matchs sont <strong>gratuits et illimités</strong>.</p>
-      <p class="confirmer-actions"><button type="button" class="po-btn-verre" data-modifier>Modifier ma fiche</button><button type="button" class="po-btn-verre" data-retirer>Je ne veux plus apparaître</button></p>${formulaire(f)}${effacer}</div>${acces(d)}`;
-    monterAcces(d);
+    entete(d.profil_valide ? 'Ta fiche est confirmée' : 'Tes photos sont reçues', d.profil_valide ? 'Ton profil est validé. Tu peux retrouver les rencontres dans ton espace.' : 'Lamia doit encore vérifier ton profil avant de le valider.');
+    zone.innerHTML = `${fiche(f)}<div class="confirmer-etat" role="status"><p><strong>${d.profil_valide ? 'Merci, ta fiche et tes 2 photos sont confirmées.' : 'Ta fiche et tes 2 photos sont bien reçues. Lamia doit encore vérifier ton profil.'}</strong></p>
+      <p>Ton prénom, tes contacts et tes photos ne sont pas publiés dans les profils.</p>
+      <p class="confirmer-actions"><a class="po-btn" href="/mon-espace/">Retrouver mon suivi</a>${d.profil_valide ? '<a class="po-btn-verre" href="/rencontres/swipe/">Découvrir les profils</a>' : ''}</p>
+      <p class="confirmer-actions"><button type="button" class="po-btn-verre" data-modifier>Modifier ma fiche</button><button type="button" class="po-btn-verre" data-retirer>Je ne veux plus apparaître</button></p>${formulaire(f)}${effacer}</div>`;
     return;
   }
   // Une seule étape : la fiche, puis un seul bouton qui confirme et crée l'accès.
@@ -116,36 +189,82 @@ function afficherFiche(d) {
     <div class="confirmer-etat" data-simple><p class="annonce-vide">Un instant…</p></div>
     <p class="confirmer-note">Pas tout à fait ça ? <button type="button" class="confirmer-lien" data-modifier>Modifier ma fiche</button> · <button type="button" class="confirmer-lien" data-retirer>Ne pas apparaître</button></p>
     ${formulaire(f)}${effacer}`;
-  monterSimple();
+  monterSimple(d);
 }
 
-// Confirme la fiche et la relie au compte, en un seul geste. L'accord de la personne reste explicite : c'est le bouton « Je confirme ».
-async function monterSimple() {
-  const z = zone.querySelector('[data-simple]');
-  if (!z) return;
-  const { data: { session } } = await supabase.auth.getSession();
-  const finir = async (s, dire) => {
-    try {
-      await api({ action: 'annonce_lier_fiche_outil', n, t }, s.access_token);
-      await api({ action: 'annonce_confirmer_outil', n, t }, s.access_token);
-    }
-    catch (e) { dire(e.code === 'deja_liee' ? 'Cette fiche est déjà reliée à un autre compte. Écris à Lamia pour qu’elle t’aide.' : 'Ça n’a pas fonctionné. Réessaie dans un instant.'); return; }
-    // La fiche est confirmée : direction le swipe, qui guide vers les photos s'il en manque.
-    location.assign('/rencontres/swipe/?bienvenue=1');
+const htmlChoixPhotos = `<p>Ajoute tes photos manquantes : il faut <strong>2 photos reçues</strong> pour confirmer ta fiche. Elles restent privées.</p><label class="annonce-depot">＋ Choisir mes photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p>`;
+async function installerChoixPhotos(z, etat, { minimum = 2, bouton, suite, chargerOutils = () => import('/assets/annonces.js') }) {
+  const ul = z.querySelector('[data-e3-liste]'), msg = z.querySelector('[data-e3-msg]'), input = z.querySelector('[data-e3-fichiers]');
+  const courant = () => z.isConnected !== false && z.querySelector('[data-e3-liste]') === ul;
+  const maj = (outils) => {
+    if (!courant()) return;
+    outils.apercuPhotos(ul, etat.photos, (i) => { etat.photos.splice(i, 1); maj(outils); });
+    bouton.disabled = etat.photos.length < minimum;
   };
-  if (session) {
-    z.innerHTML = `<p>Tu es connecté·e avec <strong>${esc(session.user.email)}</strong>.</p><p class="confirmer-actions"><button type="button" class="po-btn" data-tout><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Je confirme ma fiche</button></p><p class="confirmer-note" data-simple-msg></p>`;
-    z.querySelector('[data-tout]').addEventListener('click', (e) => { e.target.disabled = true; const msg = z.querySelector('[data-simple-msg]'); finir(session, (x) => { msg.textContent = x; e.target.disabled = false; }); });
+  bouton.disabled = etat.photos.length < minimum;
+  let outils;
+  try { outils = await chargerOutils(); } catch {
+    if (courant()) { msg.textContent = 'Les photos n’ont pas pu être préparées. Actualise cette page pour réessayer.'; bouton.disabled = true; }
     return;
   }
-  parcours(z, finir);
+  if (!courant()) return;
+  maj(outils);
+  input.addEventListener('change', async (e) => {
+    const fichiers = [...e.target.files]; e.target.value = ''; if (!fichiers.length) return;
+    bouton.disabled = true; msg.textContent = 'Préparation…';
+    try {
+      const { bonnes, refus } = await outils.preparerPhotos(fichiers);
+      if (!courant()) return;
+      etat.photos = [...etat.photos, ...bonnes].slice(-2); msg.textContent = refus[0] || '';
+    } catch { if (courant()) msg.textContent = 'Cette photo ne peut pas être lue. Choisis-en une autre, ou refais la photo.'; }
+    maj(outils);
+  });
+  bouton.addEventListener('click', () => { if (!bouton.disabled) suite?.(); });
+}
+
+// Le compte existant suit le même contrôle des photos que la création d'accès.
+async function monterSimple(d) {
+  const z = zone.querySelector('[data-simple]');
+  if (!z) return;
+  let session;
+  try { const r = await supabase.auth.getSession(); if (r.error) throw r.error; session = r.data?.session; }
+  catch { if (zone.querySelector('[data-simple]') === z) z.innerHTML = '<p class="confirmer-erreur">Ta connexion n’a pas pu être vérifiée. Actualise cette page pour réessayer.</p>'; return; }
+  if (zone.querySelector('[data-simple]') !== z) return;
+  let avancer = () => {};
+  const finalisation = creerFinalisationFiche({ auth: supabase.auth, n, t, progression: (texte) => avancer(texte), sessionChangee: () => {
+    z.innerHTML = '<p class="confirmer-erreur">Ton compte a changé ou ta connexion a expiré. Recharge ce lien pour continuer.</p><p><a class="po-btn-verre" href="' + esc(location.pathname + location.search) + '">Recharger ma fiche</a></p>';
+  } });
+  arreterParcours = () => finalisation.detruire();
+  const finir = async (s, dire, photos = [], progression = () => {}) => {
+    avancer = progression;
+    try {
+      const resultat = await finalisation.finaliser({ photos, compteAttendu: s?.user?.id });
+      if (!resultat || zone.querySelector('[data-simple]') !== z) return;
+      finalisation.detruire(); afficher(resultat);
+      if (resultat.profil_valide) location.assign('/rencontres/swipe/?bienvenue=1');
+    }
+    catch (e) { if (zone.querySelector('[data-simple]') === z) dire(ERREURS[e.code] || 'La confirmation n’a pas abouti. Ta sélection est conservée : réessaie dans un instant.'); }
+  };
+  if (session) {
+    const etat = { photos: [] }, minimum = Math.max(0, 2 - (d.photos?.nombre || 0));
+    z.innerHTML = `<p>Tu es connecté·e avec <strong>${esc(session.user.email)}</strong>.</p>${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Elles seront vérifiées à nouveau avant la confirmation.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-tout${minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos et confirmer ma fiche' : 'Je confirme ma fiche'}</button></p><p class="confirmer-note" role="status" data-simple-msg></p><p><a class="confirmer-lien" href="/mon-espace/">Ouvrir Mon espace</a></p>`;
+    const bouton = z.querySelector('[data-tout]'), msg = z.querySelector('[data-simple-msg]');
+    bouton.addEventListener('click', () => {
+      if (bouton.disabled) return;
+      bouton.disabled = true;
+      finir(session, (texte) => { msg.textContent = texte; bouton.disabled = false; }, etat.photos, (texte) => { msg.textContent = texte; });
+    });
+    if (minimum) installerChoixPhotos(z, etat, { minimum, bouton });
+    return;
+  }
+  parcours(z, finir, () => finalisation.annuler());
 }
 
 // Parcours guidé en 4 étapes, une seule chose à faire à la fois (Lamia, 1er déc. 2026) :
 // 1. je confirme · 2. mon email · 3. mes photos · 4. un mot de passe pour tout protéger.
 // Les photos sont gardées sur le téléphone jusqu'à l'étape 4, puis envoyées dès que le compte existe.
-function parcours(z, finir) {
-  const etat = { prenom: '', email: '', photos: [] };
+function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/assets/annonces.js')) {
+  const etat = { prenom: '', email: '', photos: [], session: null };
   const entete = (i, titre) => `<p class="confirmer-note" style="margin:0 0 4px;letter-spacing:.04em">ÉTAPE ${i} SUR 4</p><div style="display:flex;gap:6px;margin:0 0 14px" aria-hidden="true">${[1, 2, 3, 4].map((k) => `<span style="flex:1;height:5px;border-radius:3px;background:${k <= i ? '#7a1e3a' : '#e8d9cc'}"></span>`).join('')}</div><h2 style="margin:0 0 8px">${titre}</h2>`;
   const retour = (i) => `<p class="confirmer-note"><button type="button" class="confirmer-lien" data-etape="${i}">‹ Revenir</button></p>`;
   const etapes = {
@@ -153,91 +272,43 @@ function parcours(z, finir) {
     2: () => {
       z.innerHTML = `${entete(2, 'Ton prénom et ton email')}<form class="confirmer-modif" data-e2><p>Pour te prévenir quand quelqu’un te choisit. Ton email n’est jamais montré.</p><label>Ton prénom<input name="prenom" autocomplete="given-name" required value="${esc(etat.prenom)}"></label><label>Ton email<input name="email" type="email" autocomplete="email" required value="${esc(etat.email)}"></label><button type="submit" class="po-btn">Continuer</button></form>${retour(1)}`;
       const f = z.querySelector('form'); f.prenom.focus();
-      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; etat.prenom = f.prenom.value.trim(); etat.email = f.email.value.trim(); aller(3); });
+      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; if (etat.email !== f.email.value.trim()) etat.session = null; etat.prenom = f.prenom.value.trim(); etat.email = f.email.value.trim(); aller(3); });
     },
-    3: async () => {
-      z.innerHTML = `${entete(3, 'Ajoute tes 2 photos')}<p>Elles restent <strong>privées</strong> : jamais publiées dans les profils. Elles prouvent que tu es une vraie personne.</p><label class="annonce-depot">＋ Choisir mes 2 photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p><p class="confirmer-actions"><button type="button" class="po-btn" data-e3-ok disabled>Continuer</button></p><p class="confirmer-note"><button type="button" class="confirmer-lien" data-suivant="4">Je les ajouterai plus tard</button></p>${retour(2)}`;
-      const outils = await import('/assets/annonces.js').catch(() => null);
-      const msg = z.querySelector('[data-e3-msg]'), ok = z.querySelector('[data-e3-ok]'), ul = z.querySelector('[data-e3-liste]');
-      const maj = () => { if (outils) outils.apercuPhotos(ul, etat.photos, (i) => { etat.photos.splice(i, 1); maj(); }); ok.disabled = etat.photos.length < 2; ok.textContent = etat.photos.length < 2 ? `Continuer (${etat.photos.length}/2 photos)` : 'Continuer'; };
-      maj();
-      if (!outils) { msg.textContent = 'Les photos ne se chargent pas sur ce téléphone. Continue, tu les ajouteras dans ton espace.'; return; }
-      z.querySelector('[data-e3-fichiers]').addEventListener('change', async (e) => {
-        const l = [...e.target.files]; e.target.value = ''; if (!l.length) return;
-        msg.textContent = 'Préparation…';
-        try { const { bonnes, refus } = await outils.preparerPhotos(l); etat.photos = [...etat.photos, ...bonnes].slice(-2); msg.textContent = refus[0] || ''; }
-        catch { msg.textContent = 'Cette photo ne peut pas être lue. Choisis-en une autre, ou refais la photo.'; }
-        maj();
-      });
-      ok.addEventListener('click', () => aller(4));
+    3: () => {
+      z.innerHTML = `${entete(3, 'Ajoute tes 2 photos')}${htmlChoixPhotos}<p class="confirmer-actions"><button type="button" class="po-btn" data-e3-ok disabled>Continuer</button></p>${retour(2)}`;
+      installerChoixPhotos(z, etat, { bouton: z.querySelector('[data-e3-ok]'), suite: () => aller(4), chargerOutils });
     },
     4: () => {
       z.innerHTML = `${entete(4, 'Protège tout ça avec un mot de passe')}<form class="confirmer-modif" data-e4><p>Avec <strong>${esc(etat.email)}</strong> et ce mot de passe, tu retrouves ton espace et tes matchs.</p><label>Ton mot de passe (8 caractères minimum)<input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label><button type="submit" class="po-btn" data-e4-ok><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> Terminer</button><p class="confirmer-note" role="status" data-e4-msg></p></form>${retour(3)}`;
       const f = z.querySelector('form'), msg = f.querySelector('[data-e4-msg]'), bouton = f.querySelector('[data-e4-ok]'); f.mdp.focus();
       f.addEventListener('submit', async (e) => {
-        e.preventDefault(); if (!f.reportValidity()) return;
+        e.preventDefault(); if (bouton.disabled || !f.reportValidity()) return;
+        if (etat.photos.length < 2) { aller(3); return; }
         const dire = (x) => { msg.innerHTML = x; bouton.disabled = false; };
         bouton.disabled = true; msg.textContent = 'Création de ton espace…';
+        if (etat.session) { await finir(etat.session, dire, etat.photos, (texte) => { msg.textContent = texte; }); return; }
         const mdp = f.mdp.value;
         try { await creerCompte({ email: etat.email, password: mdp, prenom: etat.prenom, source: 'fiche-live' }); }
         catch (err) {
-          if (err.code === 'confirmation_requise') { z.innerHTML = '<p class="confirmer-etat" role="status"><strong>Vérifie ton mail pour confirmation.</strong></p><p class="confirmer-note">Ouvre l’email que nous venons de t’envoyer (regarde aussi les courriers indésirables), puis reviens sur ce lien.</p>'; return; }
+          if (f.isConnected === false) return;
+          if (err.code === 'confirmation_requise') { z.innerHTML = '<p class="confirmer-etat" role="status"><strong>Vérifie ton mail pour confirmation.</strong></p><p class="confirmer-note">Ouvre l’email que nous venons de t’envoyer (regarde aussi les courriers indésirables), puis reviens sur ce lien pour envoyer tes 2 photos. Ta fiche ne sera confirmée qu’après leur réception.</p>'; return; }
           if (err.code !== 'compte_existe') return dire(err.code === 'trop_de_demandes' ? 'Plusieurs comptes viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : err.code === 'email_invalide' ? 'Cet email ne semble pas valide. <button type="button" class="confirmer-lien" data-etape="2">Le corriger</button>' : 'Ton espace n’a pas pu être créé. Réessaie dans un instant.');
         }
-        const co = await supabase.auth.signInWithPassword({ email: etat.email, password: mdp });
-        if (co.error) return dire('Cet email a déjà un compte, avec un autre mot de passe. Saisis le bon, ou <a href="/mon-espace/">choisis-en un nouveau</a>, puis reviens sur ce lien.');
-        if (etat.photos.length >= 2) {
-          msg.textContent = 'Envoi de tes photos…';
-          try { const outils = await import('/assets/annonces.js'); await api({ action: 'annonce_lier_fiche_outil', n, t }, co.data.session.access_token).catch(() => {}); await outils.envoyerPhotosCompte(etat.photos, co.data.session.access_token); }
-          catch { msg.textContent = 'Ton espace est créé, mais les photos ne sont pas passées : tu pourras les ajouter juste après.'; }
-        }
-        await finir(co.data.session, dire);
+        if (f.isConnected === false) return;
+        let co;
+        try { co = await supabase.auth.signInWithPassword({ email: etat.email, password: mdp }); }
+        catch { return dire('La connexion n’a pas abouti. Réessaie dans un instant.'); }
+        if (co.error?.code === 'email_not_confirmed') return dire(ERREURS.email_non_confirme);
+        if (co.error || !co.data?.session?.user?.id) return dire('Cet email a déjà un compte, avec un autre mot de passe. Saisis le bon, ou <a href="/mon-espace/">choisis-en un nouveau</a>, puis reviens sur ce lien.');
+        if (f.isConnected === false) return;
+        etat.session = { user: { id: co.data.session.user.id } };
+        await finir(etat.session, dire, etat.photos, (texte) => { msg.textContent = texte; });
       });
     },
   };
-  const aller = (i) => { etapes[i](); z.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  z.addEventListener('click', (e) => { const b = e.target.closest('[data-suivant],[data-etape]'); if (!b) return; aller(Number(b.dataset.suivant || b.dataset.etape)); });
+  const aller = (i) => { annuler(); etapes[i](); z.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  z.addEventListener('click', (e) => { const b = e.target.closest('[data-suivant],[data-etape]'); if (!b || b.disabled) return; aller(Number(b.dataset.suivant || b.dataset.etape)); });
   etapes[1]();
-}
-
-// Accès direct : la personne crée son compte (ou se connecte) et sa fiche y est reliée.
-// Elle suit ensuite sa fiche et les intérêts reçus dans « Mon espace », et reçoit un email à chaque intérêt.
-const acces = (d) => `<div class="confirmer-etat confirmer-acces" data-acces>
-  <h2>${d.compte ? 'Ton accès' : 'Crée ton accès pour suivre ta fiche'}</h2>
-  <p>Avec ton accès, tu vois dans ton espace qui s’intéresse à ta fiche (anonymement), tu réponds « ça m’intéresse aussi » ou non, et tu reçois un email à chaque nouvel intérêt.</p>
-  <div data-acces-zone><p class="annonce-vide">Un instant…</p></div></div>`;
-async function monterAcces(d) {
-  const z = zone.querySelector('[data-acces-zone]');
-  if (!z) return;
-  const { data: { session } } = await supabase.auth.getSession();
-  const lier = async (s) => {
-    try { await api({ action: 'annonce_lier_fiche_outil', n, t }, s.access_token); z.innerHTML = `<p><strong>✓ Ta fiche est reliée à ton compte (${esc(s.user.email)}).</strong></p><p><a class="po-btn" href="/mon-espace/#interets">Voir mon espace</a></p>`; }
-    catch (e) { z.innerHTML = `<p class="confirmer-erreur">${e.code === 'deja_liee' ? 'Cette fiche est déjà reliée à un autre compte. Si c’est une erreur, écris à Lamia.' : 'La liaison n’a pas fonctionné. Réessaie dans un instant.'}</p>`; }
-  };
-  if (session && d.compte) { z.innerHTML = `<p><strong>✓ Ta fiche est reliée à ton compte (${esc(session.user.email)}).</strong></p><p><a class="po-btn" href="/mon-espace/">Aller dans mon espace</a></p>`; return; }
-  if (session) { z.innerHTML = `<p>Tu es connecté·e avec <strong>${esc(session.user.email)}</strong>.</p><p><button type="button" class="po-btn" data-lier>Relier ma fiche à ce compte</button></p>`; z.querySelector('[data-lier]').onclick = () => lier(session); return; }
-  z.innerHTML = `<form class="confirmer-modif" data-acces-form>
-    <p class="confirmer-actions"><button type="button" class="po-btn-verre is-on" data-mode="creer">Je crée mon accès</button><button type="button" class="po-btn-verre" data-mode="connexion">J’ai déjà un compte</button></p>
-    <label data-seul-creer>Ton prénom<input name="prenom" autocomplete="given-name"></label>
-    <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
-    <label>Mot de passe (8 caractères minimum)<input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label>
-    <button type="submit" class="po-btn" data-acces-ok>Créer mon accès</button>
-    <p class="confirmer-note" data-seul-connexion hidden>Mot de passe oublié, ou jamais choisi ? <a href="/mon-espace/">Recevoir un lien pour en choisir un</a>, puis reviens sur ce lien.</p>
-    <p class="confirmer-note" data-acces-msg></p></form>`;
-  const f = z.querySelector('form'); let mode = 'creer';
-  f.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; mode = b.dataset.mode; f.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('is-on', x === b)); f.querySelector('[data-seul-creer]').hidden = mode !== 'creer'; f.querySelector('[data-seul-connexion]').hidden = mode === 'creer'; f.querySelector('[data-acces-ok]').textContent = mode === 'creer' ? 'Créer mon accès' : 'Me connecter'; f.mdp.autocomplete = mode === 'creer' ? 'new-password' : 'current-password'; });
-  f.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = f.querySelector('[data-acces-msg]'); const email = f.email.value.trim(), mdp = f.mdp.value;
-    msg.textContent = 'Un instant…';
-    if (mode === 'creer') {
-      try { await creerCompte({ email, password: mdp, prenom: f.prenom.value.trim(), source: 'fiche-live' }); }
-      catch (err) { if (err.code === 'confirmation_requise') { msg.textContent = err.message; return; } if (err.code !== 'compte_existe') { msg.textContent = err.code === 'trop_de_demandes' ? 'Plusieurs comptes viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : 'Le compte n’a pas pu être créé. Vérifie ton email, et un mot de passe d’au moins 8 caractères.'; return; } }
-    }
-    const co = await supabase.auth.signInWithPassword({ email, password: mdp });
-    if (co.error) { msg.textContent = mode === 'creer' ? 'Un compte existe déjà avec cet email : choisis « J’ai déjà un compte ».' : 'Email ou mot de passe incorrect.'; return; }
-    await lier(co.data.session);
-  });
 }
 
 async function agir(action, extra = {}) {

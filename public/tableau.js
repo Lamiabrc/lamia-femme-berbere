@@ -3,7 +3,7 @@ import {chercherReseau,effacerRechercheReseau} from '/recherche-reseaux.js';
 import { cartesCompleter, carteValider, cartePause, monterCompleter } from '/completer-profil.js';
 import { FAMILLES } from '/assets/rubriques.mjs';
 import { createClient } from '/vendor/supabase.mjs';
-import { monterFichesAdmin } from '/fiches-admin.js';
+import { monterFichesAdmin, etatFicheAdmin } from '/fiches-admin.js';
 import { monterMatchDirect } from '/match-direct.js';
 import { rendreModerationPhotos, monterModerationPhotos } from '/moderation-photos.js';
 import { monterMatchsARelayer } from '/matchs-a-relayer.js';
@@ -182,7 +182,7 @@ async function chargerCockpit() {
     const tuile = (nom, n, detail) => `<div class="tuile"><span>${esc(nom)}</span><strong>${nb(n)}</strong><small>${esc(detail)}</small></div>`;
     box.innerHTML = [
       tuile('Comptes', s.totaux.comptes, `+${nb(s.series.comptes?.sept)} en 7 jours`),
-      tuile('Profils sur le site', s.totaux.profils, `${nb(s.totaux.fiches_confirmees)} fiches du live confirmées sur ${nb(s.totaux.fiches)}`),
+      tuile('Profils sur le site', s.totaux.profils, `${nb(s.totaux.fiches_confirmees)} fiches du live avec informations confirmées sur ${nb(s.totaux.fiches)}`),
       tuile('Swipes en 7 jours', s.series.swipes?.sept, evolution(s.series.swipes)),
       tuile('Matchs demandés en 7 jours', s.series.demandes?.sept, evolution(s.series.demandes)),
       tuile('Mises en relation en 7 jours', s.series.relations?.sept, evolution(s.series.relations)),
@@ -393,7 +393,6 @@ const matchDirect = monterMatchDirect({ appel: (body) => conf(body), voirProfil:
 const conf = async (body) => { const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'erreur'), { code: d.error, texte: d.message, manques: d.manques }); return d; };
 
 // Dernières fiches sans compte, quel que soit leur outil d'origine.
-const ETAT_FICHE = { en_attente: 'attend sa confirmation', confirmee: 'confirmée', retiree: 'retirée' };
 async function chargerFichesSansCompte() {
   const zone = $('[data-fiches-sans-compte]'); if (!zone) return;
   try {
@@ -402,7 +401,7 @@ async function chargerFichesSansCompte() {
     if (!l.length) { zone.hidden = true; return; }
     zone.hidden = false;
     zone.innerHTML = `<details><summary style="cursor:pointer"><h2 style="display:inline;margin:0">Dernières fiches sans compte</h2> <span class="aide">${l.length} fiche${l.length>1?'s':''} · toucher pour ouvrir, puis toucher une fiche pour la voir</span></summary><p><button type="button" class="btn btn-line" data-go="fiches">Voir toutes les fiches</button></p>
-      <div class="membres-grille">${l.map((f) => `<button type="button" class="membre-carte fiche-etat-${esc(f.confirmation)}" data-voir-ref="${esc(f.ref)}"><strong>${esc(f.pseudo || `Fiche ${f.ref}`)}</strong> <span>n° ${esc(f.ref)}</span><br><small>${esc(f.genre === 'femme' ? 'Femme' : 'Homme')} · ${esc(f.age ?? '?')} ans · ${esc([f.ville, f.pays].filter(Boolean).join(', '))}</small><br><small>${esc(ETAT_FICHE[f.confirmation] || '')}</small></button>`).join('')}</div></details>`;
+      <div class="membres-grille">${l.map((f) => { const etat = etatFicheAdmin(f); return `<button type="button" class="membre-carte fiche-etat-${esc(etat.classe)}" data-voir-ref="${esc(f.ref)}"><strong>${esc(f.pseudo || `Fiche ${f.ref}`)}</strong> <span>n° ${esc(f.ref)}</span><br><small>${esc(f.genre === 'femme' ? 'Femme' : 'Homme')} · ${esc(f.age ?? '?')} ans · ${esc([f.ville, f.pays].filter(Boolean).join(', '))}</small><br><small>${esc(etat.libelle)}</small><br><small>${esc(etat.infos)}</small></button>`; }).join('')}</div></details>`;
   } catch { zone.hidden=false;zone.innerHTML='<h2>Fiches sans compte</h2><p class="aide">La liste n’a pas pu être chargée.</p><button type="button" class="btn btn-line" data-go="fiches">Retrouver les fiches</button>'; }
 }
 async function pastilleJournal() {
@@ -1025,10 +1024,10 @@ const GENRE = { femme: 'Femme', homme: 'Homme' };
 const PRESENCE = { registered: 'inscrit·e', checked_in: 'arrivé·e', attended: 'venu·e', no_show: 'absent·e', cancelled: 'annulée' };
 const ANNONCE = { brouillon: 'brouillon', a_verifier: 'à vérifier', publiee: 'publiée', retiree: 'retirée' };
 // Un seul état par compte (calculé par le serveur) : validé, en cours, ou en attente d'une action précise du membre.
-const LIBELLE_ETAT = { valide: 'Validé', photos_a_valider: 'Photo à valider par toi', att_email: 'Attend : confirmer son e-mail', att_profil: 'Attend : créer son profil', att_photos: 'Attend : ses 2 photos', att_fiche: 'Attend : confirmer sa fiche du live', att_corriger_photos: 'Attend : corriger ses photos', suspendu_photos: 'Suspendu (photos)', en_cours: 'En cours : profil à vérifier', pause: 'En pause', retire: 'Retiré ou bloqué', admin: 'Toi (admin)' };
+const LIBELLE_ETAT = { valide: 'Validé', photos_a_valider: 'Photo à valider par toi', photos_reception_a_verifier: 'Réception des photos à vérifier', photos_indisponibles: 'Photos indisponibles · à vérifier', att_email: 'Attend : confirmer son e-mail', att_profil: 'Attend : créer son profil', att_photos: 'Attend : ses 2 photos', att_fiche: 'Attend : confirmer sa fiche du live', att_corriger_photos: 'Attend : corriger ses photos', suspendu_photos: 'Suspendu (photos)', en_cours: 'En cours : profil à vérifier', pause: 'En pause', retire: 'Retiré ou bloqué', admin: 'Toi (admin)' };
 // Couleur de la carte : vert tout est bon, jaune photo à valider (la personne peut swiper), bleu attend le membre, rouge suspendu ou bloqué, gris en pause.
-const COULEUR_ETAT = { valide: 'vert', photos_a_valider: 'jaune', att_email: 'bleu', att_profil: 'bleu', att_photos: 'bleu', att_fiche: 'bleu', att_corriger_photos: 'bleu', en_cours: 'bleu', suspendu_photos: 'rouge', retire: 'rouge', pause: 'gris', admin: 'gris' };
-const GROUPES_ETAT = { 'e:valide': (c) => c.etat === 'valide', 'e:avalider': (c) => c.etat === 'photos_a_valider', 'e:attente': (c) => /^att_/.test(c.etat), 'e:suspendu': (c) => c.etat === 'suspendu_photos', 'e:encours': (c) => c.etat === 'en_cours', 'e:autre': (c) => ['pause', 'retire'].includes(c.etat) };
+const COULEUR_ETAT = { valide: 'vert', photos_a_valider: 'jaune', photos_reception_a_verifier: 'gris', photos_indisponibles: 'gris', att_email: 'bleu', att_profil: 'bleu', att_photos: 'bleu', att_fiche: 'bleu', att_corriger_photos: 'bleu', en_cours: 'bleu', suspendu_photos: 'rouge', retire: 'rouge', pause: 'gris', admin: 'gris' };
+const GROUPES_ETAT = { 'e:valide': (c) => c.etat === 'valide', 'e:avalider': (c) => c.etat === 'photos_a_valider', 'e:attente': (c) => /^att_/.test(c.etat), 'e:suspendu': (c) => c.etat === 'suspendu_photos', 'e:encours': (c) => c.etat === 'en_cours', 'e:autre': (c) => ['pause', 'retire', 'photos_indisponibles', 'photos_reception_a_verifier'].includes(c.etat) };
 let filtreComptes = 'tous', compteOuvert = null, limiteComptes = 24;
 
 const ageDe = (birth) => {
@@ -1178,7 +1177,7 @@ function ouvrirCompte(id) {
   $('[data-compte-inscrire]').disabled = !dispo.length;
   $('[data-compte-liens]').innerHTML = [
     ...c.annonces.map((a) => `<li><div><strong>Annonce n° ${esc(a.ref)}</strong><small>${esc(ANNONCE[a.status] || a.status)}${a.pause_at ? ' · rencontres en pause' : ''}${a.test ? ' · test' : ''}</small></div><button class="btn btn-line" type="button" data-rencontres-aller="annonces">Voir dans Rencontres</button></li>`),
-    ...c.fiches.map((x) => `<li><div><strong>Fiche de l’outil n° ${esc(x.ref)}</strong><small>${x.retiree ? 'retirée' : x.confirmee ? 'confirmée' : 'en attente de confirmation'}${x.pause_at ? ' · rencontres en pause' : ''}</small></div></li>`),
+    ...c.fiches.map((x) => { const etat = etatFicheAdmin(x); return `<li><div><strong>Fiche de l’outil n° ${esc(x.ref)}</strong><small>${esc(etat.libelle)}${x.pause_at ? ' · rencontres en pause' : ''}</small><small>${esc(etat.infos)}</small></div></li>`; }),
   ].join('') || '<li>Ni annonce ni fiche de l’outil liée à ce compte.</li>';
   $$('[data-sp-un]').forEach((x) => { x.hidden = !c.sans_profil; x.disabled = false; });
   $('[data-sp-un-statut]').textContent = c.sans_profil ? (c.relance_le ? `Sans profil · relancé·e le ${date(c.relance_le, { day: 'numeric', month: 'long' })}` : 'Sans profil · jamais relancé·e') : '';
@@ -1230,9 +1229,10 @@ function profilComplet(a) {
     <dl class="profil-champs">${lignesProfil([['Prénom', a.prenom], ['Âge', a.age], ['Genre', a.genre], ['Ville', a.ville], ['Pays', a.pays], ['Situation', a.situation], ['Email', a.email], ['Téléphone', a.phone], ...reponses, ['Ma note', a.note_lamia]])}</dl></article>`;
 }
 // Le site ne reçoit jamais les photos de l'outil : on dit ce qu'il sait vraiment (15 nov. 2026, fiche 5026).
-function ficheComplete(f, photosSite) {
+function ficheComplete(f) {
+  const etat = etatFicheAdmin(f);
   return `<article class="profil-complet"><h4>Fiche de l’outil n° ${esc(f.ref)}</h4>
-    <p class="aide">${photosSite ? `${photosSite} photo${photosSite > 1 ? 's' : ''} envoyée${photosSite > 1 ? 's' : ''} sur le site (voir son profil ci-dessus).` : 'Aucune photo sur le site.'} Les photos de ton outil, s’il y en a, ne sont jamais envoyées au site.</p>
+    <p class="aide"><strong>${esc(etat.libelle)}</strong> · ${esc(etat.infos)}</p><p class="aide">${esc(etat.photos)} Les photos de ton outil, s’il y en a, ne sont jamais envoyées au site.</p>
     ${f.profil ? `<h5>Qui je suis</h5><p>${esc(f.profil)}</p>` : ''}${f.recherche ? `<h5>Qui je cherche${f.age_min || f.age_max ? ` · ${esc(f.age_min || 18)} à ${esc(f.age_max || 99)} ans` : ''}</h5><p>${esc(f.recherche)}</p>` : ''}
     <dl class="profil-champs">${lignesProfil([['Âge', f.age], ['Genre', f.genre], ['Ville', f.ville], ['Village', f.village], ['Pays', f.pays], ['Secteur', f.secteur], ['Situation', f.situation], ['Enfants', f.enfants], ['Études', f.etudes], ['Origine', f.origine], ['Religion', f.religion], ['Pratique', f.pratique], ['Mode de vie', f.mode_vie], ['Caractéristiques', f.caracteristiques], ['Pseudo (privé)', f.pseudo], ['Lien réseau (privé)', f.lien_reseau], ['Modification demandée', f.modif_demandee]])}</dl></article>`;
 }
@@ -1255,8 +1255,8 @@ function rendreDetail(d) {
   nomsRefs = d.noms || {};
   const carte = (titre, html, ouvert = false) => `<details class="tdb-repli" ${ouvert ? 'open' : ''}><summary>${titre}</summary><div>${html}</div></details>`;
   const pourquoi = d.journal?.length ? `<div class="tdb-carte fiche-pourquoi"><h3 style="margin-top:0">Pourquoi tu as reçu une alerte</h3><ul class="fiche-liste">${d.journal.slice(0, 4).map((j) => `<li><strong>${avecRefs(j.titre)}</strong><small>${esc(quand(j.created_at))}</small>${(j.lignes || []).map((l) => `<div>${avecRefs(l)}</div>`).join('')}</li>`).join('')}</ul></div>` : '';
-  const qui = [...(d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small>${lienReseauHtml(a.ref, a.matching?.contactReseau || a.matching?.tiktokLive)}</li>`), ...(d.fiches || []).map((f) => `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${f.retiree ? 'retirée' : f.confirmee ? 'confirmée' : 'en attente de confirmation'}</small>${lienReseauHtml(f.ref, f.lien_reseau)}</li>`)].join('');
-  const complet = [...(d.annonces || []).map(profilComplet), ...(d.fiches || []).map((f) => ficheComplete(f, (d.annonces || []).reduce((n, a) => n + (a.medias || []).filter((m) => m.kind === 'photo').length, 0)))].join('');
+  const qui = [...(d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small>${lienReseauHtml(a.ref, a.matching?.contactReseau || a.matching?.tiktokLive)}</li>`), ...(d.fiches || []).map((f) => { const etat = etatFicheAdmin(f); return `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${esc(etat.libelle)}</small><small>${esc(etat.infos)}</small>${lienReseauHtml(f.ref, f.lien_reseau)}</li>`; })].join('');
+  const complet = [...(d.annonces || []).map(profilComplet), ...(d.fiches || []).map(ficheComplete)].join('');
   // Replié par défaut : la fiche se lit sans long défilement ; on ouvre le profil complet seulement si besoin (1er déc. 2026).
   const nums = [...(d.annonces || []).map((a) => `profil n° ${a.ref}`), ...(d.fiches || []).map((f) => `fiche n° ${f.ref}`)].join(' · ');
   const blocComplet = rendreLectureProfil(d) + (complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '');
@@ -1322,7 +1322,7 @@ function texteFicheTiktok(f) {
   const ages = f.age_min && f.age_max ? ` (${f.age_min} à ${f.age_max} ans)` : '';
   f = { ...f, situation: String(f.situation || '').replace(/divorce/i, 'divorcé').replace(/veuf\(ve\)|veuve?/i, (m) => m).replace(/celibataire/i, 'célibataire').replace(/marie\(e\)/i, 'marié(e)'),
     enfants: /^non$/i.test(f.enfants || '') ? 'sans enfant' : /^oui$/i.test(f.enfants || '') ? 'avec enfant(s)' : f.enfants };
-  const valide = f.confirmation === 'confirmee';
+  const valide = f.profil_valide === true;
   return [
     valide ? 'Salam, voici ton annonce TAYRI 🌸' : 'Salam, voici ton annonce TAYRI, préparée en live 🌸',
     '',
@@ -1339,7 +1339,7 @@ function texteAnnonceTiktok(a) {
   const m = a.matching || {};
   const pret = a.status === 'publiee';
   return texteFicheTiktok({ genre: a.genre, age: a.age, ville: a.ville, pays: a.pays, situation: m.situation || a.situation, enfants: m.enfants, etudes: m.niveauEtudeCategorie || m.niveauEtudeDetail, metier: m.metier, religion: m.religion,
-    profil: a.profil, recherche: a.recherche, age_min: a.age_min, age_max: a.age_max, confirmation: pret ? 'confirmee' : 'en_attente', lien: 'https://lamia-femme-berbere.com/mon-espace/' })
+    profil: a.profil, recherche: a.recherche, age_min: a.age_min, age_max: a.age_max, profil_valide: pret, lien: 'https://lamia-femme-berbere.com/mon-espace/' })
     .replace('préparée en live', 'sur l’appli')
     .replace('Vérifie-la et valide-la ici, ça prend 2 minutes', 'Termine-la ici, ça prend 2 minutes (connecte-toi avec ton email)')
     .replace('Ton annonce : ', 'Ton espace : ');

@@ -5,7 +5,7 @@ import { handleAnnonces, jetonAnnonce, empreinteLien } from '../lib/annonces.mjs
 import {lireFiches} from './fake-fiches.mjs';
 import {pseudoDepuisTikTok} from '../content/liens-tiktok.mjs';
 
-const ADMIN = {id:'admin-test',app_metadata:{role:'admin'}}, MEMBRE = {id:'membre-test',email:'membre@recette.invalid',app_metadata:{}};
+const ADMIN = {id:'admin-test',app_metadata:{role:'admin'}}, MEMBRE = {id:'membre-test',email:'membre@recette.invalid',email_confirmed_at:'2026-11-19',app_metadata:{}};
 const profil = () => ({genre:'femme',age:34,pays:'France',ville:'Lyon',profil:'Calme et attachée aux liens familiaux.',recherche:'Une relation sérieuse et respectueuse.',age_min:30,age_max:42,origine:[]});
 const creation = (extra={}) => ({requete_id:randomUUID(),profil:profil(),...extra});
 const lire = async (r) => ({status:r.status,...await r.json()});
@@ -27,6 +27,14 @@ function base() {
     now:()=>new Date('2026-11-19T16:00:00Z'),call:async()=>{throw new Error('Aucun appel Auth ou envoi autorisé dans cette recette');},alerter:async()=>{}});
   const envoyer = (action,body={},user=ADMIN,dep={})=>handleAnnonces(action,body,{...contexte(user),...dep}).then(lire);
   return {fiches,contacts,empreintes,annonces,ecritures,appels,envoyer,contexte,insert};
+}
+function photosPourConfirmation(b, ref, nombre=2) {
+  let a=b.annonces.find(a=>a.id==='annonce-photos');if(!a){a={id:'annonce-photos',ref:200,user_id:MEMBRE.id,status:'a_verifier',fiche_ref:ref};b.annonces.push(a);}
+  const fichiers=[1,2].slice(0,nombre).map(n=>({id:`photo-${n}`,annonce_id:a.id,kind:'photo',storage_path:`${a.id}/photo-${n}.jpg`,mime:'image/jpeg'}));
+  a.photos_moderation={reception_photos:{ids:fichiers.map(f=>f.id),verifie_at:'2026-11-19T16:00:00Z'}};
+  const lire0=b.contexte().read;
+  return {read:async path=>path.includes('/annonce_files?')?fichiers:path.includes('/annonces?user_id=in.')?[a]:lire0(path),
+    call:async (path,options)=>{if(path.startsWith('/rest/v1/profils_outil?')&&options?.method==='PATCH'){const row=JSON.parse(options.body),f=b.fiches.find(f=>f.ref===ref&&f.user_id===MEMBRE.id&&!f.confirme_at);if(f)Object.assign(f,row);return Response.json(f?[f]:[]);}assert.equal(path,'/storage/v1/object/list/annonces');return Response.json(fichiers.map(f=>({name:f.storage_path.split('/')[1],metadata:{size:10000,mimetype:'image/jpeg'}})));}};
 }
 
 test('recherche globale : contact de live sans compte et lien réseau du profil du site',async()=>{
@@ -184,16 +192,18 @@ test('la personne ouvre son lien, le relie à son compte puis confirme et publie
   const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),u=new URL(r.fiche.lien),body={n:r.fiche.ref,t:u.searchParams.get('t')};
   assert.equal((await b.envoyer('annonce_fiche_outil',body,null)).status,200);
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,null)).status,401);
-  assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE)).status,401);
+  assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE)).status,409);
   assert.equal((await b.envoyer('annonce_lier_fiche_outil',body,MEMBRE)).status,200);
-  assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE)).status,200);assert.equal(b.fiches[0].visible,true);assert.ok(b.fiches[0].confirme_at);
+  const sansPhotos=await b.envoyer('annonce_confirmer_outil',body,MEMBRE,photosPourConfirmation(b,r.fiche.ref,0));assert.equal(sansPhotos.error,'photos_requises');assert.equal(b.fiches[0].confirme_at,null);
+  const avecPhotos=await b.envoyer('annonce_confirmer_outil',body,MEMBRE,photosPourConfirmation(b,r.fiche.ref));assert.equal(avecPhotos.status,200);assert.equal(avecPhotos.profil_valide,false);assert.equal(b.fiches[0].visible,true);assert.ok(b.fiches[0].confirme_at);
   assert.equal((await b.envoyer('annonce_lier_fiche_outil',body,{...MEMBRE,id:'autre'})).status,409);
   assert.equal((await b.envoyer('annonce_fiche_outil',{...body,t:'faux'},MEMBRE)).status,403);
 });
 test('le retrait est conservé et une confirmation échouée n’est pas annoncée comme réussie',async()=>{
   const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
   b.fiches[0].user_id=MEMBRE.id;
-  assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE,{patch:async()=>({ok:false})})).status,502);assert.equal(b.fiches[0].confirme_at,null);
+  const deps=photosPourConfirmation(b,r.fiche.ref),call=deps.call;
+  assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE,{...deps,call:async(p,o)=>p.startsWith('/rest/v1/profils_outil?')?Response.json({}, {status:503}):call(p,o)})).status,502);assert.equal(b.fiches[0].confirme_at,null);
   await b.envoyer('annonce_retirer_outil',body,MEMBRE);await b.envoyer('annonce_confirmer_outil',body,MEMBRE);
   assert.equal(b.fiches[0].visible,false);assert.equal(b.fiches[0].confirme_at,null);
 });

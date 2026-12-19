@@ -118,6 +118,37 @@ test('une fiche du live donne le genre et l’âge au tableau ; ce que le compte
   assert.equal(c.profil.profile_status, 'draft');
 });
 
+test('ancienne fiche confirmée sans annonce : le compte attend ses photos et conserve son accord historique', () => {
+  const [c] = assembler({ users: [{ id: U1, email_confirmed_at: '2026-01-01' }], profils: [], inscriptions: [], soirees: [], annonces: [], fiches: [{ ref: 5012, user_id: U1, confirme_at: '2026-11-02' }] });
+  assert.equal(c.etat, 'att_photos');
+  assert.equal(c.validation_etat, 'att_photos');
+  assert.equal(c.fiches[0].infos_confirmees, true);
+  assert.equal(c.fiches[0].confirmee, false);
+  assert.deepEqual(c.fiches[0].photos, { nombre: 0, requises: 2, etat: 'manquantes' });
+});
+
+test('comptes : deux photos distinctes sont requises, puis la publication reste une étape séparée', () => {
+  const base = { users: [{ id: U1, email_confirmed_at: '2026-01-01' }], profils: [], inscriptions: [], soirees: [], fiches: [{ ref: 5012, user_id: U1, confirme_at: '2026-11-02' }] };
+  const a = { id: 'annonce-photos', ref: 33, user_id: U1, status: 'a_verifier', photos_moderation: { reception_photos: { ids: ['photo-1', 'photo-2'], verifie_at: '2026-12-19T12:00:00Z' } } };
+  const photo = (n) => ({ id: `photo-${n}`, annonce_id: a.id, kind: 'photo', storage_path: `${a.id}/${n}.jpg`, created_at: '2026-11-01' });
+  const une = assembler({ ...base, annonces: [a], photos: [photo(1), photo(1), { ...photo(2), kind: 'video' }] })[0];
+  assert.equal(une.etat, 'att_photos'); assert.equal(une.fiches[0].photos.nombre, 1);
+  const deux = assembler({ ...base, annonces: [a], photos: [photo(1), photo(2)] })[0];
+  assert.equal(deux.etat, 'en_cours'); assert.equal(deux.fiches[0].photos.etat, 'a_verifier'); assert.equal(deux.fiches[0].profil_valide, false);
+  const valide = assembler({ ...base, annonces: [{ ...a, status: 'publiee' }], photos: [photo(1), photo(2)] })[0];
+  assert.equal(valide.etat, 'valide'); assert.equal(valide.fiches[0].profil_valide, true);
+  const sansPreuve = assembler({ ...base, annonces: [{ ...a, photos_moderation: {}, status: 'publiee' }], photos: [photo(1), photo(2)] })[0];
+  assert.equal(sansPreuve.etat, 'photos_reception_a_verifier'); assert.equal(sansPreuve.fiches[0].photos.nombre, null);
+  assert.equal(sansPreuve.fiches[0].profil_valide, false);
+});
+
+test('comptes : une panne photo garde un état inconnu, sans annoncer zéro photo ni un profil validé', () => {
+  const [c] = assembler({ users: [{ id: U1, email_confirmed_at: '2026-01-01' }], profils: [], inscriptions: [], soirees: [], annonces: [], fiches: [{ ref: 5012, user_id: U1, confirme_at: '2026-11-02' }], photos: null });
+  assert.equal(c.etat, 'photos_indisponibles');
+  assert.equal(c.fiches[0].photos.nombre, null); assert.equal(c.fiches[0].photos.etat, 'indisponibles');
+  assert.equal(c.fiches[0].profil_valide, false); assert.equal(c.fiches[0].confirmee, false);
+});
+
 import { etatCompte } from '../lib/comptes.mjs';
 test('un seul état clair par compte : validé, en cours ou en attente d’une action précise', () => {
   const pub = { status: 'publiee', id: 'a1' };
@@ -126,7 +157,7 @@ test('un seul état clair par compte : validé, en cours ou en attente d’une a
   assert.equal(etatCompte({ ...base, emailConfirme: false }), 'att_email');
   assert.equal(etatCompte(base), 'att_profil');
   assert.equal(etatCompte({ ...base, fiche: { ref: 5001 } }), 'att_fiche');
-  assert.equal(etatCompte({ ...base, fiche: { ref: 5001, confirme_at: 'x' } }), 'valide');
+  assert.equal(etatCompte({ ...base, fiche: { ref: 5001, confirme_at: 'x' } }), 'att_photos');
   assert.equal(etatCompte({ ...base, ann: [{ status: 'retiree' }] }), 'retire');
   const avec = (src, nbPhotos) => etatCompte({ ...base, vraies: [src], src, ann: [src], nbPhotos });
   assert.equal(avec(pub, 2), 'valide');

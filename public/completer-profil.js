@@ -106,10 +106,19 @@ export function cartesCompleter(d) {
   return html ? `<div class="tdb-carte"><h3 style="margin-top:0">Compléter pour le matching</h3><p class="aide">Même découpage que ton outil. Ajoute les infos qui manquent : le matching en direct s’en sert tout de suite.</p>${html}</div>` : '';
 }
 
-// Valider un profil à la main, même s'il manque des photos ou des infos.
+// La validation d'une annonce issue d'une fiche exige ses deux photos reçues.
 export function carteValider(d) {
-  const l = (d.annonces || []).filter((a) => a.ref && !a.test && !a.bloque_at && a.status !== 'retiree' && a.status !== 'refusee' && (a.status !== 'publiee' || a.photos_refusees_at || ['suspendu', 'avertissement'].includes(a.photos_moderation?.etat) || (a.photos_moderation?.dispense !== true && !a.medias_indisponibles && (a.nb_photos ?? (a.medias || []).filter((m) => m.kind === 'photo').length) < 2)));
-  return l.map((a) => `<div class="tdb-carte cp-valider"><h3 style="margin-top:0">Profil n° ${esc(a.ref)} : ${a.status === 'publiee' ? 'photos à vérifier' : 'pas encore validé'}</h3><p class="aide">${a.status === 'publiee' ? 'Une vérification des photos reste à traiter.' : 'Ce profil attend sa validation.'} Tu peux le valider tout de suite, même s’il manque des photos ou des infos.${a.pause_at ? ' Sa pause dans les rencontres sera conservée.' : ''}</p><button class="btn btn-ink" type="button" data-valider-profil="${esc(a.ref)}">✓ Valider ce profil</button> <span class="aide" role="status" data-valider-statut></span></div>`).join('');
+  const photosFiche = (a) => {
+    const p = (d.fiches || []).find((f) => Number(f.ref) === Number(a.fiche_ref))?.photos;
+    return p && !['indisponibles', 'reception_a_verifier'].includes(p.etat) && Number.isSafeInteger(p.nombre) && p.nombre >= 0 ? p.nombre : null;
+  };
+  const l = (d.annonces || []).filter((a) => a.ref && !a.test && !a.bloque_at && a.status !== 'retiree' && a.status !== 'refusee' && (a.status !== 'publiee' || a.photos_refusees_at || ['suspendu', 'avertissement'].includes(a.photos_moderation?.etat) || (a.fiche_ref ? photosFiche(a) === null || photosFiche(a) < 2 : a.photos_moderation?.dispense !== true && !a.medias_indisponibles && (a.nb_photos ?? (a.medias || []).filter((m) => m.kind === 'photo').length) < 2)));
+  return l.map((a) => {
+    const nombre = a.fiche_ref ? photosFiche(a) : null;
+    const manque = Boolean(a.fiche_ref && nombre !== null && nombre < 2), inconnu = Boolean(a.fiche_ref && nombre === null);
+    const suite = a.fiche_ref ? inconnu ? 'La réception des 2 photos reste à vérifier avant validation.' : nombre < 2 ? `Il manque ${2 - nombre} photo${nombre === 0 ? 's' : ''}. Les 2 photos doivent être reçues avant la validation.` : 'Les 2 photos ont été reçues : vérifie-les avant de valider.' : 'Vérifie les informations et les photos avant de valider.';
+    return `<div class="tdb-carte cp-valider"><h3 style="margin-top:0">Profil n° ${esc(a.ref)} : ${a.status === 'publiee' ? 'photos à vérifier' : 'pas encore validé'}</h3><p class="aide">${suite}${a.pause_at ? ' Sa pause dans les rencontres sera conservée.' : ''}</p><button class="btn btn-ink" type="button" data-valider-profil="${esc(a.ref)}"${manque ? ' disabled' : ''}>${inconnu ? 'Vérifier et valider ce profil' : '✓ Valider ce profil'}</button> <span class="aide" role="status" data-valider-statut></span></div>`;
+  }).join('');
 }
 
 export function cartePause(d) {

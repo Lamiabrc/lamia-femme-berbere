@@ -1133,10 +1133,24 @@ export async function preparerPhotos(liste) {
   return { bonnes: nouveaux.filter((f) => !problemePhoto(f)), refus: nouveaux.map((f) => problemePhoto(f)).filter(Boolean) };
 }
 export const apercuPhotos = (ul, fichiers, retirer) => apercu(ul, fichiers, retirer);
-export async function envoyerPhotosCompte(choix, token) {
-  const r = await api({ action: 'annonce_ajouter_medias', medias: choix.map((f) => ({ role: 'media', type: typeDe(f), size: f.size })) }, token);
-  for (const [i, up] of (r.uploads || []).entries()) await envoyerFichierPhoto(up, choix[i]);
-  const v = await api({ action: 'annonce_medias_verifier' }, token);
+export async function envoyerPhotosCompte(choix, token, options = {}) {
+  const fiche = options.n && options.t ? { n: options.n, t: options.t } : {};
+  const sessionActive = async () => {
+    if (typeof options.verifierSession !== 'function') return token;
+    const session = await options.verifierSession();
+    return session?.access_token || token;
+  };
+  let jeton = await sessionActive();
+  const r = await api({ action: 'annonce_ajouter_medias', ...fiche, medias: choix.map((f) => ({ role: 'media', type: typeDe(f), size: f.size })) }, jeton);
+  await sessionActive();
+  for (const [i, up] of (r.uploads || []).entries()) {
+    await sessionActive();
+    await envoyerFichierPhoto(up, choix[i]);
+    await sessionActive();
+  }
+  jeton = await sessionActive();
+  const v = await api({ action: 'annonce_medias_verifier', ...fiche }, jeton);
+  await sessionActive();
   if (!v.medias_ok) throw Object.assign(new Error('upload_incomplet'), { code: 'upload_incomplet' });
   return true;
 }

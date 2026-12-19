@@ -5,9 +5,11 @@ import { handleAnnonces } from '../lib/annonces.mjs';
 // Une petite base en mémoire qui comprend les filtres utilisés (eq, in, is.null, not.is.null, or, and).
 function base(initial = {}, { valides = false } = {}) {
   const db = { annonces: [], profils_outil: [], annonce_interets: [], annonce_passes: [], blocages: [], discussions: [], propositions: [], platform_settings: [], scores_outil: [], ...initial };
+  for (const [n, f] of (db.annonce_files || []).entries()) if (f.kind === 'photo' && !f.storage_path) f.storage_path = `${f.annonce_id}/photo-${n + 1}.jpg`;
   // Les scénarios de rencontre partent explicitement de membres validés par Lamia.
   // Les scénarios d'inscription gardent « valides:false » et testent l'attente réelle.
   if(valides) for(const f of db.profils_outil.filter(f=>f.user_id)) if(!db.annonces.some(a=>a.user_id===f.user_id)) db.annonces.push({id:`a-${f.user_id}`,ref:3000+db.annonces.length,user_id:f.user_id,email:`${f.user_id.slice(2)}@example.com`,status:'publiee',prenom:f.user_id.slice(2),genre:f.genre,birth_date:'1991-01-01',pays:f.pays,ville:f.ville,en_match:false,test:false,visible_anonyme:false,fiche_ref:f.ref,outil_id:f.outil_id,matching:{zoneGeo:f.secteur||''}});
+  for(const a of db.annonces) if(a.status==='publiee') a.photos_moderation={...(a.photos_moderation||{}),reception_photos:{ids:db.annonce_files?db.annonce_files.filter(f=>f.annonce_id===a.id&&f.kind==='photo').map(f=>f.id):[1,2].map(n=>`${a.id}-photo-${n}`),verifie_at:'2026-11-01T10:00:00Z'}};
   let n = 1000;
   const cond = (ligne, c) => {
     const m = c.match(/^([a-z_]+)\.(not\.is|is|eq|neq|in|gte|lte)\.(.*)$/s);
@@ -41,7 +43,7 @@ function base(initial = {}, { valides = false } = {}) {
   const read = async (u) => {
     if (u.includes('declarations_sincerite')) return [{ user_id: 'ok' }]; // bonne foi déjà déclarée, sauf test dédié
     if (u.includes('annonce_files?annonce_id=eq.') && u.includes('kind=in.')) return [{ kind: 'photo' }, { kind: 'photo' }];
-    if (u.includes('annonce_files?kind=eq.photo&annonce_id=in.') && !db.annonce_files) return decodeURIComponent(u.match(/annonce_id=in\.\(([^)]*)\)/)[1]).split(',').flatMap((id) => [{ annonce_id: id }, { annonce_id: id }]); // tout le monde a ses 2 photos, sauf test dédié
+    if (u.includes('/annonce_files?') && u.includes('kind=eq.photo') && u.includes('annonce_id=in.') && !db.annonce_files) return decodeURIComponent(u.match(/annonce_id=in\.\(([^)]*)\)/)[1]).split(',').flatMap((id) => [1,2].map(n => ({ id:`${id}-photo-${n}`,annonce_id:id,kind:'photo',storage_path:`${id}/photo-${n}.jpg`,mime:'image/jpeg' }))); // tout le monde a ses 2 photos distinctes, sauf test dédié
     const [t, qs] = coupe(u); if (!t) return [];
     let l = filtrer(t, qs);
     if (t === 'annonce_interets') l = l.map((i) => ({ ...i, annonces: db.annonces.find((a) => a.id === i.demandeur_id) }));
@@ -537,7 +539,8 @@ test('fiche liée sans 2 photos : invisible ; deux photos et validation humaine 
   let r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   const att = () => Object.fromEntries(r.profils.map((p) => [p.ref, p.attente_validation]));
   assert.deepEqual(att(), { 100003: true });
-  db.annonce_files.push({ id: 'p2', annonce_id: 'a-lina', kind: 'photo' });
+  db.annonce_files.push({ id: 'p2', annonce_id: 'a-lina', kind: 'photo', storage_path:'a-lina/photo-2.jpg' });
+  db.annonces.find(a=>a.id==='a-lina').photos_moderation.reception_photos.ids.push('p2');
   db.annonces.find(a=>a.id==='a-lina').status='publiee'; // validation humaine explicite de la fixture
   r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   assert.deepEqual(att(), { 100002: false, 100003: true });

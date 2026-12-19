@@ -4,7 +4,37 @@ import { champsCreation, lireCreation } from '/completer-profil.js';
 import {pseudoDepuisTikTok,urlDepuisTikTok} from '/assets/liens-tiktok.mjs';
 import { etapesFiche } from '/fiches-etapes.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (x) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const ETATS = { en_attente: 'En attente de confirmation', confirmee: 'Confirmée', retiree: 'Retirée' };
+// La confirmation historique porte sur les informations, jamais sur les photos.
+export function etatFicheAdmin(f = {}) {
+  const infosConfirmees = typeof f.infos_confirmees === 'boolean' ? f.infos_confirmees : f.confirmation === 'confirmee' || f.confirmee === true || Boolean(f.confirme_at);
+  const infos = infosConfirmees ? 'Informations confirmées' : 'Informations à confirmer';
+  const p = f.photos, nombre = Number.isInteger(p?.nombre) && p.nombre >= 0 ? p.nombre : null;
+  const requises = Number.isInteger(p?.requises) && p.requises > 0 ? p.requises : 2;
+  let libelle, photos;
+  if (!p) {
+    libelle = `${infos} · photos à vérifier`;
+    photos = 'Les photos n’ont pas encore été vérifiées. Actualise la fiche.';
+  } else if (p.etat === 'reception_a_verifier') {
+    libelle = 'Réception des photos à vérifier';
+    photos = 'La réception des photos n’a pas encore été vérifiée. Actualise la fiche.';
+  } else if (p.etat === 'indisponibles' || nombre === null) {
+    libelle = 'À vérifier · photos indisponibles';
+    photos = 'Le nombre de photos n’a pas pu être vérifié. Réessaie avec Actualiser.';
+  } else {
+    photos = nombre === 0 ? 'Aucune photo reçue sur le site.' : `${nombre} photo${nombre > 1 ? 's' : ''} reçue${nombre > 1 ? 's' : ''} sur le site.`;
+    if (p.etat === 'a_remplacer') libelle = 'À compléter · photos à remplacer';
+    else if (nombre < requises) { const manque = requises - nombre; libelle = `À compléter · ${manque} photo${manque > 1 ? 's' : ''} manquante${manque > 1 ? 's' : ''}`; }
+    else if (p.etat === 'a_verifier') libelle = 'Photos à valider';
+    else if (p.etat !== 'validees') libelle = 'À vérifier · état des photos à actualiser';
+    else if (f.profil_valide === true) libelle = 'Profil validé';
+    else if ((f.a_completer || []).includes('compte')) libelle = 'À compléter · compte à créer';
+    else if (!infosConfirmees) libelle = 'Informations à confirmer';
+    else libelle = 'Profil à vérifier';
+  }
+  const retiree = f.retiree || f.confirmation === 'retiree';
+  if (retiree) libelle = 'Retirée';
+  return { libelle, infos, photos, classe: retiree ? 'retiree' : libelle === 'Profil validé' ? 'confirmee' : 'en_attente' };
+}
 const ERREURS = { forbidden: 'Connecte-toi avec ton compte administratrice.', genre_requis: 'Choisis femme ou homme.', age_invalide: 'Indique un âge entre 18 et 99 ans.', ages_recherches: 'Vérifie les âges recherchés : de 18 à 99 ans, du plus petit au plus grand.', annonce_incomplete: 'Complète le pays et les deux textes de l’annonce.', requete_deja_utilisee: 'Cette tentative a déjà créé une fiche avec un autre texte. Actualise la liste pour la retrouver.', not_found: 'Aucune fiche avec ce numéro.', not_configured: 'L’environnement de test n’est pas encore configuré.' };
 
 export function monterFichesAdmin({ appel }) {
@@ -36,8 +66,8 @@ export function monterFichesAdmin({ appel }) {
     $('[data-fiche-apercu-recherche]').textContent = p.recherche || 'Sa recherche apparaîtra ici.';
   };
   form.addEventListener('input', apercu); form.addEventListener('change', apercu);
-  const annonceEtat=f=>f.confirmation==='retiree'?'Cette fiche est retirée. Aucun lien à envoyer.':f.en_pause?'Cette fiche est en pause.':f.visible?'Son annonce est visible anonymement.':f.confirmation==='confirmee'?'Son annonce est actuellement masquée.':'Son annonce sera visible après sa confirmation.';
-  const lienVue = (f) => `<h2>Fiche n° ${esc(f.ref)} · ${esc(ETATS[f.confirmation] || '')}</h2><p><button class="btn" type="button" data-md-depuis="${esc(f.ref)}">Matcher maintenant</button> <button class="btn btn-line" type="button" data-voir-ref="${esc(f.ref)}">Voir sa fiche</button></p><p>${annonceEtat(f)}</p>${f.lien ? `<label>Son lien personnel<input type="text" readonly data-fiche-lien value="${esc(f.lien)}"></label><div class="actions"><button class="btn btn-ink" type="button" data-fiche-copier>Copier le lien</button> <button class="btn btn-line" type="button" data-fiche-message>Copier le message à envoyer</button></div><p class="aide">Envoie ce lien uniquement à la personne concernée. Elle peut vérifier sa fiche, la corriger et créer elle-même son compte.</p><p role="status" data-fiche-copie></p>` : ''}`;
+  const annonceEtat=f=>f.confirmation==='retiree'?'Cette fiche est retirée. Aucun lien à envoyer.':f.en_pause?'Cette fiche est en pause.':f.visible?'Son annonce est visible anonymement.':'Son annonce est actuellement masquée. Le profil doit être complet avant sa validation.';
+  const lienVue = (f) => { const etat = etatFicheAdmin(f); return `<h2>Fiche n° ${esc(f.ref)} · ${esc(etat.libelle)}</h2><p class="aide">${esc(etat.infos)} · ${esc(etat.photos)}</p><p><button class="btn" type="button" data-md-depuis="${esc(f.ref)}">Matcher maintenant</button> <button class="btn btn-line" type="button" data-voir-ref="${esc(f.ref)}">Voir sa fiche</button></p><p>${annonceEtat(f)}</p>${f.lien ? `<label>Son lien personnel<input type="text" readonly data-fiche-lien value="${esc(f.lien)}"></label><div class="actions"><button class="btn btn-ink" type="button" data-fiche-copier>Copier le lien</button> <button class="btn btn-line" type="button" data-fiche-message>Copier le message à envoyer</button></div><p class="aide">Envoie ce lien uniquement à la personne concernée. Elle peut vérifier sa fiche, la corriger et créer elle-même son compte.</p><p role="status" data-fiche-copie></p>` : ''}`; };
   const montrer = (f,dansListe=false) => {
     const r = (dansListe?listePanel:panel).querySelector('[data-fiche-resultat]'); r.innerHTML = lienVue(f)+(f.confirmation==='retiree'?'':`<p>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:'Aucun lien TikTok affiché.'}</p><form data-fiche-tiktok><label>Lien TikTok ou @pseudo<input name="tiktok" maxlength="240" required value="${esc(f.tiktok?.lien||'')}" placeholder="https://www.tiktok.com/@pseudo"></label><button class="btn btn-line" type="submit">Enregistrer le lien TikTok</button><p role="status" data-tiktok-statut></p><p class="aide">Privé : visible uniquement dans ton administration.</p></form>`); r.hidden = false;
     r.dataset.ref = f.ref; r.scrollIntoView({behavior:'smooth',block:'start'});
@@ -57,7 +87,7 @@ export function monterFichesAdmin({ appel }) {
     catch{st.textContent=enregistre?'Lien enregistré. Actualise la fiche pour l’afficher.':'Le lien n’a pas été enregistré. Réessaie.';}
     finally{btn.disabled=false;}
   });
-  const ligne = (f) => `<li class="fiche-etat-${esc(f.confirmation)}${f.compte?' fiche-avec-compte':''}"><div><strong>n° ${esc(f.ref)} · ${f.genre === 'femme' ? 'Femme' : 'Homme'}${f.age?' · '+esc(f.age)+' ans':''}</strong><span>${esc([f.ville, f.pays && lib(f.pays)].filter(Boolean).join(' · '))}</span><small>${f.source_creation==='live'?'Fiche du live':'Fiche du site'} · ${esc(ETATS[f.confirmation])}${f.en_pause?' · en pause':''}${f.visible ? ' · annonce visible' : ' · annonce masquée'}${f.compte ? ' · compte créé' : ' · sans compte'}</small>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:''}</div><button type="button" class="btn btn-line" data-fiche-retrouver="${esc(f.ref)}" aria-label="${f.lien?'Retrouver le lien':'Voir l’état'} de la fiche n° ${esc(f.ref)}">${f.lien ? 'Voir le lien' : 'Voir l’état'}</button><span class="fiche-nettoyage" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${f.visible?`<button type="button" class="btn btn-line" data-fiche-masquer="${esc(f.ref)}" aria-label="Supprimer l’annonce de la fiche n° ${esc(f.ref)}">Supprimer l’annonce</button>`:''}<button type="button" class="btn btn-line" style="color:#9b1c2e;border-color:#9b1c2e" data-fiche-supprimer="${esc(f.ref)}" aria-label="Supprimer le profil n° ${esc(f.ref)}">Supprimer le profil</button></span></li>`;
+  const ligne = (f) => { const etat = etatFicheAdmin(f); return `<li class="fiche-etat-${esc(etat.classe)}${f.compte?' fiche-avec-compte':''}"><div><strong>n° ${esc(f.ref)} · ${f.genre === 'femme' ? 'Femme' : 'Homme'}${f.age?' · '+esc(f.age)+' ans':''}</strong><span>${esc([f.ville, f.pays && lib(f.pays)].filter(Boolean).join(' · '))}</span><small>${f.source_creation==='live'?'Fiche du live':'Fiche du site'} · ${esc(etat.libelle)}${f.en_pause?' · en pause':''}${f.visible ? ' · annonce visible' : ' · annonce masquée'}${f.compte ? ' · compte créé' : ' · sans compte'}</small><small>${esc(etat.infos)}</small>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:''}</div><button type="button" class="btn btn-line" data-fiche-retrouver="${esc(f.ref)}" aria-label="${f.lien?'Retrouver le lien':'Voir l’état'} de la fiche n° ${esc(f.ref)}">${f.lien ? 'Voir le lien' : 'Voir l’état'}</button><span class="fiche-nettoyage" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${f.visible?`<button type="button" class="btn btn-line" data-fiche-masquer="${esc(f.ref)}" aria-label="Supprimer l’annonce de la fiche n° ${esc(f.ref)}">Supprimer l’annonce</button>`:''}<button type="button" class="btn btn-line" style="color:#9b1c2e;border-color:#9b1c2e" data-fiche-supprimer="${esc(f.ref)}" aria-label="Supprimer le profil n° ${esc(f.ref)}">Supprimer le profil</button></span></li>`; };
   async function charger(plus = false) {
     if (chargement) return; chargement = true; $('[data-fiches-actualiser]').disabled = true; $('[data-fiches-suite]').disabled = true;
     $('[data-fiches-source]').disabled=true;$('[data-fiches-sans-compte-filtre]').disabled=true;

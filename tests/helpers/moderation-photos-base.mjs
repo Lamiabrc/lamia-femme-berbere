@@ -46,7 +46,7 @@ export async function basePhotos() {
       if(panneStorage)return Response.json({error:'panne'}, {status:503});
       body.prefixes.forEach((p)=>objets.delete(p)); return Response.json([]);
     }
-    if(path==='/storage/v1/object/list/annonces')return Response.json([...objets].filter((p)=>p.startsWith(body.prefix)).map((p)=>({name:p.slice(body.prefix.length)})).filter((o)=>!body.search||o.name.includes(body.search)).sort((a,b)=>a.name.localeCompare(b.name)).slice(body.offset||0,(body.offset||0)+(body.limit||100)));
+    if(path==='/storage/v1/object/list/annonces')return Response.json([...objets].filter((p)=>p.startsWith(body.prefix)).map((p)=>({name:p.slice(body.prefix.length),metadata:{size:10000,mimetype:'image/jpeg'}})).filter((o)=>!body.search||o.name.includes(body.search)).sort((a,b)=>a.name.localeCompare(b.name)).slice(body.offset||0,(body.offset||0)+(body.limit||100)));
     if(path.startsWith('/storage/v1/object/upload/sign/annonces/'))return Response.json({url:'/faux-upload/'+path.split('/annonces/')[1]});
     const table=u.pathname.split('/').at(-1);
     if(!['annonces','annonce_files'].includes(table))return Response.json([]);
