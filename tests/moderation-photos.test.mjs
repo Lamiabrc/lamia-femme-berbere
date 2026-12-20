@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { basePhotos, ADMIN, MEMBRE } from './helpers/moderation-photos-base.mjs';
-import { constaterRemplacement, enregistrerModeration } from '../lib/moderation-photos.mjs';
+import { constaterRemplacement, enregistrerModeration, validerPhotos } from '../lib/moderation-photos.mjs';
 import { avisPhotos, gracePhotos } from '../content/moderation-photos.mjs';
 import { photosOk } from '../lib/discussions.mjs';
 
@@ -142,4 +142,75 @@ test('réception concurrente avec révision inchangée : une ancienne écriture 
   await b.db.query('update annonces set photos_moderation=$1 where id=$2',[JSON.stringify(nouvelle),b.id]);
   const r=await enregistrerModeration(ancien,{photos_moderation:{...ancien.photos_moderation,etat:'valide'}},b.call);
   assert.equal(r,null);assert.deepEqual((await b.a()).photos_moderation,nouvelle);
+});
+
+async function marquerAutoactivation(b, { pause = null } = {}) {
+  const activation_fiche = { automatique: true, active_at: '2026-11-20T10:00:00Z', fiche_ref: 5012 };
+  const reception_photos = { ids: [b.p1, b.p2], verifie_at: '2026-11-20T10:00:00Z' };
+  await b.db.query('update annonces set fiche_ref=5012,photos_moderation=$1,pause_at=$2 where id=$3', [JSON.stringify({ activation_fiche, reception_photos }), pause, b.id]);
+  return { activation_fiche, reception_photos };
+}
+
+test('fiche autoactivée : un refus photo suspend immédiatement, une seule notification malgré les reprises', async t => {
+  const b = await recette(t), preuve = await marquerAutoactivation(b), c = b.commande({ commentaire: '' });
+  const rs = await Promise.all([b.envoyer(c), b.envoyer(c)]); assert.ok(rs.some((r) => r.status === 200));
+  assert.equal((await b.envoyer(c)).status, 200);
+  const a = await b.a();
+  assert.equal(a.status, 'a_verifier'); assert.equal(a.photos_moderation.etat, 'suspendu'); assert.ok(a.photos_refusees_at);
+  assert.deepEqual(a.photos_moderation.activation_fiche, preuve.activation_fiche); assert.deepEqual(a.photos_moderation.reception_photos, preuve.reception_photos);
+  assert.equal(await photosOk(b.read, MEMBRE.id), false); assert.equal(b.notifications.length, 1);
+  assert.match(b.notifications[0][1].texte, /profil est masqué|profil n’est plus montré/); assert.doesNotMatch(b.notifications[0][1].texte, /24 h|reste actif/);
+  assert.equal(b.objets.size, 4); assert.equal((await b.envoyer({ ...c, commentaire: 'Autre décision' })).status, 409);
+});
+
+test('un marqueur client ou incomplet ne change pas l’avertissement historique', async t => {
+  const b = await recette(t);
+  await b.db.query('update annonces set photos_moderation=$1 where id=$2', [JSON.stringify({ activation_fiche: { automatique: true, fiche_ref: 5012 } }), b.id]);
+  const r = await b.envoyer(b.commande({ activation_fiche: { automatique: true, active_at: '2026-11-20T10:00:00Z', fiche_ref: 5012 } }));
+  assert.equal(r.status, 200); assert.equal(r.etat, 'avertissement'); assert.equal((await b.a()).status, 'publiee'); assert.equal((await b.a()).photos_refusees_at, null);
+  assert.match(b.notifications[0][1].texte, /24 h/);
+});
+
+test('fiche autoactivée : réception réelle du remplacement rétablit les rencontres sans lever la pause ni le blocage', async t => {
+  const b = await recette(t), pause = '2026-11-19T10:00:00Z', preuve = await marquerAutoactivation(b, { pause });
+  await b.envoyer(b.commande());
+  await b.action('annonce_medias_verifier'); assert.equal((await b.a()).photos_moderation.etat, 'suspendu');
+  assert.equal((await b.action('annonce_photo_retirer', { photo_id: b.p1 })).status, 200);
+  let up = await b.action('annonce_ajouter_medias', { medias: [{ type: 'image/jpeg', size: 1000 }] }); assert.equal(up.status, 200);
+  await b.action('annonce_medias_verifier'); assert.equal((await b.a()).photos_moderation.etat, 'suspendu');
+  up = await b.action('annonce_ajouter_medias', { medias: [{ type: 'image/jpeg', size: 1000 }] }); b.objets.add(up.uploads[0].path);
+  assert.equal((await b.action('annonce_medias_verifier')).medias_ok, true);
+  let a = await b.a(); assert.equal(a.status, 'publiee'); assert.equal(a.photos_refusees_at, null); assert.equal(a.photos_moderation.etat, 'corrige'); assert.equal(a.pause_at, pause);
+  assert.deepEqual(a.photos_moderation.activation_fiche, preuve.activation_fiche); assert.ok(a.photos_moderation.reception_photos.ids.includes(b.p2)); assert.ok(!a.photos_moderation.reception_photos.ids.includes(b.p1));
+  const refus = await b.envoyer(b.commande({ revision: a.photos_moderation.revision, photos: [{ id: b.p2 }] })); assert.equal(refus.etat, 'suspendu');
+  await b.db.query("update annonces set bloque_at='2026-11-20T12:00:00Z' where id=$1", [b.id]); a = await b.a();
+  const files = [{ id: randomUUID(), kind: 'photo' }, { id: randomUUID(), kind: 'photo' }];
+  await constaterRemplacement(a, files, b.ctx());
+  a = await b.a(); assert.equal(a.status, 'a_verifier'); assert.ok(a.bloque_at); assert.equal(a.pause_at, pause);
+});
+
+test('fiche autoactivée : accepter les photos exige deux objets de la bonne annonce et distingue une panne', async t => {
+  const b = await recette(t), preuve = await marquerAutoactivation(b); await b.envoyer(b.commande());
+  const panne = await validerPhotos({ ref: 42 }, { ...b.ctx(), call: async (p, o) => p.startsWith('/storage/') ? Response.json({}, { status: 503 }) : b.call(p, o) });
+  assert.equal(panne.status, 503); assert.equal((await panne.json()).error, 'temporary_failure'); assert.ok((await b.a()).photos_refusees_at);
+  const photo = (await b.read(`/rest/v1/annonce_files?id=eq.${b.p1}`))[0]; b.objets.delete(photo.storage_path);
+  const autre = randomUUID(); await b.db.query("insert into annonces(id,ref,user_id,status) values($1,43,$2,'publiee')", [autre, MEMBRE.id]);
+  for (let n = 1; n <= 2; n++) { const path = `${autre}/photo-${n}.jpg`; await b.db.query("insert into annonce_files(annonce_id,kind,storage_path,position,mime) values($1,'photo',$2,$3,'image/jpeg')", [autre, path, n]); b.objets.add(path); }
+  const manque = await b.action('annonce_photos_valider', { ref: 42 }, ADMIN);
+  assert.equal(manque.status, 409); assert.equal(manque.error, 'photos_requises'); assert.ok((await b.a()).photos_refusees_at); assert.equal((await b.a()).status, 'a_verifier');
+  b.objets.add(photo.storage_path);
+  const ok = await b.action('annonce_photos_valider', { ref: 42 }, ADMIN); assert.equal(ok.status, 200);
+  const a = await b.a(); assert.equal(a.status, 'publiee'); assert.equal(a.photos_refusees_at, null); assert.equal(a.photos_moderation.etat, 'valide');
+  assert.deepEqual(a.photos_moderation.activation_fiche, preuve.activation_fiche); assert.deepEqual(new Set(a.photos_moderation.reception_photos.ids), new Set([b.p1, b.p2]));
+});
+
+test('interface : seul le profil autoactivé annonce un refus suspensif immédiat', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../public/moderation-photos.js', import.meta.url), 'utf8');
+  const { rendreModerationPhotos } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+  const a = { ref: 42, status: 'publiee', nb_photos: 2, medias: [{ id: 'photo-1', kind: 'photo', position: 1, url: 'https://fixture.invalid/photo-1' }, { id: 'photo-2', kind: 'photo', position: 2, url: 'https://fixture.invalid/photo-2' }] };
+  const classique = rendreModerationPhotos(a); assert.match(classique, /Le profil reste actif|24 h/); assert.match(classique, /data-refus-immediat="0"/);
+  const auto = rendreModerationPhotos({ ...a, photos_moderation: { activation_fiche: { automatique: true, active_at: '2026-11-20T10:00:00Z', fiche_ref: 5012 }, etat: 'suspendu', photos: [{ id: 'photo-1', position: 1 }] } });
+  assert.match(auto, /suspend immédiatement/); assert.match(auto, /data-refus-immediat="1"/); assert.match(auto, /Refuser et suspendre le profil/);
+  assert.doesNotMatch(auto, /reste actif|24 h/);
 });

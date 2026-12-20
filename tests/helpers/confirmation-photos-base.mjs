@@ -18,7 +18,7 @@ function condition(row, s) {
   return (row[cle] && typeof row[cle] === 'object' ? JSON.stringify(row[cle]) : String(row[cle])) === valeur;
 }
 export function baseConfirmationPhotos(initial = {}) {
-  const db = { profils_outil: [{ ref: 5012, outil_id: 'fiche-5012', user_id: U_PHOTOS, genre: 'homme', age: 38, ville: 'Rennes', pays: 'France', profil: 'Un projet de mariage sérieux.', recherche: 'Une personne respectueuse.', visible: true, confirme_at: null, retire_at: null }], annonces: [], annonce_files: [], ...initial };
+  const db = { profils_outil: [{ ref: 5012, outil_id: 'fiche-5012', user_id: U_PHOTOS, genre: 'homme', age: 38, ville: 'Rennes', pays: 'France', profil: 'Un projet de mariage sérieux.', recherche: 'Une personne respectueuse.', visible: true, confirme_at: null, retire_at: null }], annonces: [], annonce_files: [], member_profiles:[{user_id:U_PHOTOS,profile_status:'draft'}], ...initial };
   const stockage = new Map(), appels = [], ecritures = [];
   let sequence = 700;
   const selection = (table, qs) => {
@@ -54,6 +54,8 @@ export function baseConfirmationPhotos(initial = {}) {
     }
     if (path.startsWith('/storage/v1/object/upload/sign/annonces/')) return Response.json({ url: path.replace('/storage/v1', '') + '?token=fixture' });
     if (path.startsWith('/auth/v1/admin/users/')) return Response.json({ ...proprietairePhotos, id: path.split('/').at(-1) });
+    if(path.startsWith('/rest/v1/member_profiles?')&&opts.method==='POST'){const row=JSON.parse(opts.body);if(!db.member_profiles.some(p=>p.user_id===row.user_id))db.member_profiles.push({...row,profile_status:'draft'});return Response.json([]);}
+    if(path.startsWith('/rest/v1/member_profiles?')&&!opts.method)return Response.json(await read(path));
     if (path.startsWith('/rest/v1/') && opts.method === 'PATCH') {
       const u = new URL(path, 'https://fixture.invalid'), table = u.pathname.split('/').at(-1), rows = selection(table, u.searchParams), row = JSON.parse(opts.body);
       ecritures.push({ table, row }); for (const r of rows) Object.assign(r, row);

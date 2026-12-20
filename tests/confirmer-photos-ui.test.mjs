@@ -17,7 +17,7 @@ vm.runInContext(esc + '\n' + source, contexte);
 const { creerFinalisationFiche, confirmationPhotosConfirmee, installerChoixPhotos, afficher } = contexte;
 const copie = (v) => JSON.parse(JSON.stringify(v));
 const session = (id = 'compte-a', access_token = 'jeton-a', expires_at = Math.floor(Date.now() / 1000) + 3600) => ({ user: { id, email: `${id}@example.test` }, access_token, expires_at });
-const reponse = (extra = {}) => ({ ok: true, fiche: { ref: 5020, genre: 'femme', pays: 'France' }, infos_confirmees: true, photos: { nombre: 2, requises: 2, etat: 'a_verifier' }, profil_valide: false, complet: true, confirme: true, retire: false, efface: false, interets: [], ...extra });
+const reponse = (extra = {}) => ({ ok: true, fiche: { ref: 5020, genre: 'femme', pays: 'France' }, infos_confirmees: true, photos: { nombre: 2, requises: 2, etat: 'validees' }, profil_valide: true, complet: true, confirme: true, retire: false, efface: false, interets: [], ...extra });
 const differer = () => { let resolve, reject; const promise = new Promise((ok, non) => { resolve = ok; reject = non; }); return { promise, resolve, reject }; };
 function monde() {
   let actuelle = session(), changement, desabonnements = 0, verifier = { ok: true, medias_ok: false, photos: 0 }, echec, retour = reponse(), liaison = { ok: true, ref: 5020 }, charger;
@@ -40,7 +40,7 @@ const finaliser = (m, photos = m.photos) => m.controleur.finaliser({ photos, com
 
 test('compte existant : lier puis vérifier/envoyer les photos avant de confirmer, avec le lien précis de fiche', async () => {
   const m = monde(), r = await finaliser(m);
-  assert.equal(r.confirme, true); assert.equal(r.profil_valide, false);
+  assert.equal(r.confirme, true); assert.equal(r.profil_valide, true);
   assert.deepEqual(m.appels.map(([b]) => b.action), ['annonce_lier_fiche_outil', 'annonce_medias_verifier', 'annonce_confirmer_outil']);
   assert.ok(m.etapes.indexOf('upload') < m.etapes.indexOf('annonce_confirmer_outil'));
   assert.ok(m.appels.every(([b]) => b.n === '5020' && b.t === 'lien-fictif'));
@@ -88,7 +88,7 @@ test('vérification incohérente, photos à remplacer ou résultat upload incomp
 });
 
 test('seule une réponse finale complète pour la bonne fiche permet le succès', async () => {
-  for (const faux of [{ ok: false }, { confirme: false }, { complet: false }, { infos_confirmees: false }, { fiche: { ref: 123 } }, { photos: { nombre: 1, requises: 2, etat: 'a_verifier' } }, { photos: { nombre: 2, requises: 2, etat: 'a_remplacer' } }, { profil_valide: undefined }, { retire: true }]) {
+  for (const faux of [{ ok: false }, { confirme: false }, { complet: false }, { infos_confirmees: false }, { fiche: { ref: 123 } }, { photos: { nombre: 1, requises: 2, etat: 'a_verifier' } }, { photos: { nombre: 2, requises: 2, etat: 'a_remplacer' } }, { profil_valide: undefined }, { profil_valide: false }, { retire: true }]) {
     const m = monde(); m.retour(reponse(faux)); await assert.rejects(finaliser(m), { code: 'confirmation_non_confirmee' });
   }
   assert.equal(confirmationPhotosConfirmee(reponse({ profil_valide: true, photos: { nombre: 2, requises: 2, etat: 'validees' } }), 5020).profil_valide, true);
@@ -124,11 +124,9 @@ test('double clic bloqué, annulation/navigation et destruction écartent les re
   assert.equal(await chargement, null); assert.equal(autre.envois.length, 0); assert.equal(autre.desabonnements(), 1);
 });
 
-test('attente Lamia réelle : l’écran ne promet pas un profil validé ou des matchs déjà accessibles', () => {
-  afficher(reponse()); assert.match(zone.innerHTML, /Lamia doit encore vérifier ton profil/);
-  assert.doesNotMatch(zone.innerHTML, /Découvrir les profils|gratuits et illimités/); assert.equal(h.textContent, 'Tes photos sont reçues');
-  afficher(reponse({ profil_valide: true, photos: { nombre: 2, requises: 2, etat: 'validees' } }));
-  assert.match(zone.innerHTML, /Découvrir les profils/);
+test('l’écran distingue informations confirmées et annonce réellement activée', () => {
+  afficher(reponse({ profil_valide: false })); assert.doesNotMatch(zone.innerHTML, /Ton annonce est activée|Lamia doit encore vérifier/);
+  afficher(reponse()); assert.match(zone.innerHTML, /Ton annonce est activée/); assert.equal(h.textContent, 'Ton annonce est activée');
 });
 
 function selection() {
@@ -154,32 +152,93 @@ test('préparation de photos terminée après changement d’étape : sélection
   await changement; assert.equal(etat.photos.length, 0); assert.equal(s.bouton.disabled, true);
 });
 
-test('parcours réel : les 2 photos restent obligatoires et un retry d’envoi ne recrée pas le compte', async () => {
-  const ecouteurs = new Map(), elements = new Map(); let html = '', form, creations = 0, connexions = 0, tentatives = 0;
-  const el = (extra = {}) => ({ value: '', disabled: false, textContent: '', innerHTML: '', focus() {}, addEventListener(type, fn) { this.ecouteurs ||= new Map(); this.ecouteurs.set(type, fn); }, ...extra });
-  const z = { isConnected: true, scrollIntoView() {}, addEventListener: (e, f) => ecouteurs.set(e, f), querySelector: (s) => s === 'form' ? form : elements.get(s),
+function ecranParcours(options = {}) {
+  const ecouteurs = new Map(), elements = new Map(), appels = { infos: 0, creations: [], connexions: [], envois: [] };
+  let html = '', form, defilements = 0;
+  const el = (extra = {}) => ({ value: '', disabled: false, textContent: '', innerHTML: '', focus() {}, addEventListener(type, fn) { this.ecouteurs ||= new Map(); const precedent = this.ecouteurs.get(type); this.ecouteurs.set(type, precedent ? async (...args) => { await precedent(...args); await fn(...args); } : fn); }, ...extra });
+  const z = { isConnected: true, scrollIntoView() { defilements++; }, addEventListener: (e, f) => ecouteurs.set(e, f), querySelector: (s) => s === 'form' ? form : elements.get(s),
     get innerHTML() { return html; }, set innerHTML(v) {
       if (form) form.isConnected = false; form = null; html = v; elements.clear();
-      if (v.includes('data-e2')) form = el({ isConnected: true, prenom: el({ value: 'Nina' }), email: el({ value: 'nina@example.test' }), reportValidity: () => true });
-      if (v.includes('data-e3-fichiers')) for (const nom of ['[data-e3-liste]', '[data-e3-msg]', '[data-e3-fichiers]', '[data-e3-ok]']) elements.set(nom, el({ disabled: nom.endsWith('ok]') }));
-      if (v.includes('data-e4')) {
-        elements.set('[data-e4-msg]', el()); elements.set('[data-e4-ok]', el());
-        form = el({ isConnected: true, mdp: el({ value: 'mot-de-passe-fictif' }), reportValidity: () => true, querySelector: (s) => elements.get(s) });
+      if (v.includes('data-confirmer-infos')) { elements.set('[data-confirmer-infos]', el()); elements.set('[data-infos-msg]', el()); }
+      if (v.includes('data-email')) form = el({ isConnected: true, email: el({ value: '' }), reportValidity: () => true });
+      if (v.includes('data-compte-ok')) {
+        elements.set('[data-compte-msg]', el()); elements.set('[data-compte-ok]', el());
+        form = el({ isConnected: true, mdp: el({ value: '' }), reportValidity: () => true, querySelector: (s) => elements.get(s) });
       }
+      if (v.includes('data-e3-fichiers')) for (const nom of ['[data-e3-liste]', '[data-e3-msg]', '[data-e3-fichiers]']) elements.set(nom, el());
+      if (v.includes('data-photos-ok')) { elements.set('[data-photos-ok]', el({ disabled: /data-photos-ok disabled/.test(v) })); elements.set('[data-final-msg]', el()); }
     } };
-  contexte.creerCompte = async () => { creations++; };
-  vm.runInContext('supabase.auth', contexte).signInWithPassword = async () => { connexions++; return { data: { session: session() } }; };
   const outils = { apercuPhotos() {}, preparerPhotos: async (f) => ({ bonnes: f, refus: [] }) };
-  const photos = [];
-  contexte.parcours(z, async (_s, dire, fichiers) => { tentatives++; photos.push(copie(fichiers)); dire('Envoi à réessayer'); }, () => {}, async () => outils);
-  const aller = (i) => ecouteurs.get('click')({ target: { closest() { return this; }, dataset: { suivant: String(i) } } });
-  aller(2); form.ecouteurs.get('submit')({ preventDefault() {} }); await new Promise((r) => setImmediate(r));
-  assert.doesNotMatch(html, /plus tard|data-suivant="4"/); assert.equal(elements.get('[data-e3-ok]').disabled, true);
-  await elements.get('[data-e3-fichiers]').ecouteurs.get('change')({ target: { files: [{ nom: 'portrait' }, { nom: 'entier' }], value: '' } });
-  elements.get('[data-e3-ok]').ecouteurs.get('click')();
-  await form.ecouteurs.get('submit')({ preventDefault() {} }); await form.ecouteurs.get('submit')({ preventDefault() {} });
-  assert.equal(creations, 1); assert.equal(connexions, 1); assert.equal(tentatives, 2);
-  assert.deepEqual(photos, [[{ nom: 'portrait' }, { nom: 'entier' }], [{ nom: 'portrait' }, { nom: 'entier' }]]);
+  const auth = { signInWithPassword: async (b) => { appels.connexions.push(copie(b)); return options.connexion ? options.connexion(b) : { data: { session: session() } }; } };
+  const guide = contexte.parcours(z, async (s, dire, fichiers) => { appels.envois.push([copie(s), copie(fichiers)]); dire('Envoi à réessayer'); }, () => {}, async () => outils, {
+    ...options, auth,
+    confirmerInfos: async () => { appels.infos++; return options.confirmerInfos ? options.confirmerInfos() : { ok: true, ref: 5020, infos_confirmees: true, compte: false }; },
+    creerCompte: async (b) => { appels.creations.push(copie(b)); if (options.creerCompte) return options.creerCompte(b); },
+  });
+  return { guide, z, appels, html: () => html, form: () => form, el: (s) => elements.get(s), defilements: () => defilements,
+    cliquer: (s) => elements.get(s).ecouteurs.get('click')(), soumettre: () => form.ecouteurs.get('submit')({ preventDefault() {} }),
+    clicGlobal: (dataset = {}, reprendre = false) => ecouteurs.get('click')({ target: { disabled: false, closest() { return this; }, dataset, hasAttribute: (a) => reprendre && a === 'data-reprendre' } }),
+  };
+}
+const tour = () => new Promise((r) => setImmediate(r));
+const emailEtMotDePasse = async (e) => { e.form().email.value = 'adresse.collee+test@example.test'; await e.soumettre(); e.form().mdp.value = 'mot-de-passe-colle-fictif'; await e.soumettre(); await tour(); };
+
+test('premier clic persiste réellement les informations avant le merci et le champ email', async () => {
+  const attente = differer(), e = ecranParcours({ confirmerInfos: () => attente.promise });
+  assert.equal(e.appels.infos, 0); assert.doesNotMatch(e.html(), /name="email"|Merci d’avoir/);
+  const clic = e.cliquer('[data-confirmer-infos]'); await e.cliquer('[data-confirmer-infos]');
+  assert.equal(e.appels.infos, 1); assert.doesNotMatch(e.html(), /Merci d’avoir/);
+  attente.resolve({ ok: true, ref: 5020, infos_confirmees: true, compte: false }); await clic;
+  assert.match(e.html(), /Merci d’avoir confirmé ton annonce\. Il ne te reste plus qu’à créer ton compte\./);
+  assert.ok(e.html().indexOf('Merci d’avoir') < e.html().indexOf('name="email"')); assert.ok(e.defilements() >= 2);
+  assert.match(e.html(), /type="email" inputmode="email" autocomplete="email" autocapitalize="none"/); assert.doesNotMatch(e.html(), /name="prenom"/);
+});
+
+test('confirmation initiale refusée ou incomplète : pas de merci ni création de compte', async () => {
+  for (const d of [{ ok: false }, { ok: true, ref: 123, infos_confirmees: true, compte: false }, { ok: true, ref: 5020, infos_confirmees: false, compte: false }]) {
+    const e = ecranParcours({ confirmerInfos: async () => d }); await e.cliquer('[data-confirmer-infos]');
+    assert.doesNotMatch(e.html(), /Merci d’avoir|name="email"/); assert.equal(e.el('[data-confirmer-infos]').disabled, false); assert.equal(e.appels.creations.length, 0);
+  }
+});
+
+test('vrai parcours : email seul puis mot de passe puis deux photos, retry sans recréer le compte', async () => {
+  const e = ecranParcours(); await e.cliquer('[data-confirmer-infos]');
+  e.form().email.value = 'adresse.collee+test@example.test'; await e.soumettre();
+  assert.match(e.html(), /Ton mot de passe/); assert.doesNotMatch(e.html(), /data-e3-fichiers/);
+  assert.match(e.html(), /autocomplete="new-password"/); e.form().mdp.value = 'mot-de-passe-colle-fictif'; await e.soumettre(); await tour();
+  assert.deepEqual(e.appels.creations, [{ email: 'adresse.collee+test@example.test', password: 'mot-de-passe-colle-fictif', source: 'fiche-live' }]);
+  assert.match(e.html(), /2 photos réelles de toi, avec ton visage visible/); assert.doesNotMatch(e.html(), /plus tard|prouvent que|identité automatique/);
+  assert.equal(e.el('[data-photos-ok]').disabled, true); assert.equal(e.appels.envois.length, 0);
+  await e.el('[data-e3-fichiers]').ecouteurs.get('change')({ target: { files: [{ nom: 'portrait' }, { nom: 'entier' }], value: '' } });
+  await e.cliquer('[data-photos-ok]'); await e.cliquer('[data-photos-ok]');
+  assert.equal(e.appels.creations.length, 1); assert.equal(e.appels.connexions.length, 1); assert.equal(e.appels.envois.length, 2);
+  assert.deepEqual(e.appels.envois[1][1], [{ nom: 'portrait' }, { nom: 'entier' }]);
+});
+
+test('compte déjà existant : connexion directe, mauvais mot de passe réessayable sans nouvelle création', async () => {
+  let essais = 0;
+  const e = ecranParcours({ infosConfirmees: true, creerCompte: () => { throw Object.assign(new Error(), { code: 'compte_existe' }); }, connexion: async () => ++essais === 1 ? { error: { code: 'invalid_credentials' } } : { data: { session: session() } } });
+  await emailEtMotDePasse(e); assert.match(e.el('[data-compte-msg]').textContent, /Email ou mot de passe incorrect/);
+  assert.equal(e.appels.creations.length, 1); await e.soumettre(); await tour();
+  assert.equal(e.appels.creations.length, 1); assert.equal(e.appels.connexions.length, 2); assert.match(e.html(), /data-photos-ok/);
+  const direct = ecranParcours({ infosConfirmees: true, compteLie: true }); await emailEtMotDePasse(direct);
+  assert.equal(direct.appels.creations.length, 0); assert.equal(direct.appels.connexions.length, 1);
+});
+
+test('vérification email requise : aucune photo ni connexion prématurée ; retour connecté reprend les photos', async () => {
+  let reprises = 0;
+  const e = ecranParcours({ infosConfirmees: true, creerCompte: () => { throw Object.assign(new Error(), { code: 'confirmation_requise' }); }, recharger: () => { reprises++; } });
+  await emailEtMotDePasse(e); assert.match(e.html(), /Confirme ton email pour continuer/);
+  assert.equal(e.appels.connexions.length, 0); assert.doesNotMatch(e.html(), /data-e3-fichiers/); await e.clicGlobal({}, true); assert.equal(reprises, 1);
+  const retour = ecranParcours({ infosConfirmees: true, sessionInitiale: session() }); await tour();
+  assert.equal(retour.appels.infos, 0); assert.equal(retour.appels.creations.length, 0); assert.match(retour.html(), /data-photos-ok/);
+});
+
+test('compte connecté non confirmé : premier clic conserve aussi le consentement avant les photos', async () => {
+  const e = ecranParcours({ sessionInitiale: session() }); assert.doesNotMatch(e.html(), /data-e3-fichiers/);
+  await e.cliquer('[data-confirmer-infos]'); await tour(); assert.equal(e.appels.infos, 1); assert.match(e.html(), /data-e3-fichiers/);
+  const attente = differer(), quitte = ecranParcours({ confirmerInfos: () => attente.promise }); const clic = quitte.cliquer('[data-confirmer-infos]'); quitte.guide.detruire();
+  attente.resolve({ ok: true, ref: 5020, infos_confirmees: true, compte: false }); await clic; assert.doesNotMatch(quitte.html(), /Merci d’avoir|name="email"/);
 });
 
 test('le vrai export d’upload transmet n/t uniquement quand fournis, et vérifie la réception', async () => {

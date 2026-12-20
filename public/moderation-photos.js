@@ -1,4 +1,9 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const activationFicheAutomatique = (a) => {
+  const m = a.photos_moderation?.activation_fiche;
+  return m?.automatique === true && Number.isSafeInteger(m.fiche_ref) && m.fiche_ref > 0 && Number.isFinite(Date.parse(m.active_at));
+};
+const erreurValidationPhotos = (err) => ({ photos_requises: 'Il faut 2 photos réellement reçues avant de lever la suspension.', temporary_failure: 'La réception des photos n’a pas pu être vérifiée. Réessaie.' }[err?.code] || 'Pas validé. Réessaie.');
 export function stylePhotos() {
   if (document.querySelector('[data-style-moderation-photos]')) return;
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/moderation-photos.css'; l.dataset.styleModerationPhotos = ''; document.head.append(l);
@@ -6,11 +11,11 @@ export function stylePhotos() {
 export function rendreModerationPhotos(a) {
   if (a.medias_indisponibles) return `<section class="photos-controle"><h5>Photos du profil</h5><p role="status">Certaines photos ne peuvent pas être chargées. Recharge la fiche avant de les contrôler ; cela ne signifie pas qu’elles sont absentes ou refusées.</p>${Number.isInteger(a.nb_photos) ? `<p>${esc(a.nb_photos)} photo(s) enregistrée(s).</p>` : ''}</section>`;
   const m = a.photos_moderation, photos = (a.medias || []).filter((p) => p.kind === 'photo');
-  const active = ['avertissement','suspendu'].includes(m?.etat);
+  const active = ['avertissement','suspendu'].includes(m?.etat), refusImmediat = activationFicheAutomatique(a);
   // Photos déjà refusées : elles restent affichées « Refusée » après l'envoi (sinon tout repasse en vert).
   const refusees = new Set(active ? (m.photos || []).map((x) => Number(x.position)) : []);
-  return `<form class="photos-controle" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
-    <h5>Photos du profil</h5><p>Fais glisser les photos : pour chacune, « Acceptée » ou « Refusée ». Le profil reste actif pendant que la personne remplace.</p>
+  return `<form class="photos-controle" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-refus-immediat="${refusImmediat ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
+    <h5>Photos du profil</h5><p>Fais glisser les photos : pour chacune, « Acceptée » ou « Refusée ». ${refusImmediat ? 'L’envoi d’un refus suspend immédiatement ce profil. La personne peut se connecter et remplacer ses photos.' : 'Le profil reste actif pendant que la personne remplace.'}</p>
     <div class="photos-glisseur" tabindex="0" aria-label="Photos privées du profil n° ${esc(a.ref)}">${photos.map((p) => `<fieldset class="photo-controle" data-photo-id="${esc(p.id)}">
       <legend>Photo ${esc(p.position)}</legend><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Photo ${esc(p.position)} du profil n° ${esc(a.ref)}" loading="lazy"></a>
       <div class="photo-remplacer"><label class="btn btn-line">Remplacer cette photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-photo-remplacer-fichier="${esc(p.id)}" hidden></label><small data-photo-remplacer-etat></small></div>
@@ -19,8 +24,8 @@ export function rendreModerationPhotos(a) {
     ${photos.length > 1 ? '<p class="photos-navigation"><button type="button" class="btn btn-line" data-photo-direction="-1">Photo précédente</button><button type="button" class="btn btn-line" data-photo-direction="1">Photo suivante</button></p>' : ''}
     ${active ? `<div class="photos-avis"><strong>${m.etat === 'suspendu' ? 'Profil masqué (suspension partielle)' : 'Avertissement envoyé · aucune suspension'}</strong><p>${esc(m.commentaire)}</p><ul>${(m.photos || []).map((p) => `<li>Photo ${esc(p.position)} : ${esc(p.commentaire || 'à remplacer')}${p.retiree ? ' · retirée' : ''}</li>`).join('')}</ul><p>Le remplacement des photos signalées et la réception de deux photos lèvent automatiquement cette restriction.</p></div>` : ''}
     ${m?.etat === 'corrige' ? '<p class="photos-avis">Les photos signalées ont été remplacées. Tu peux les vérifier à nouveau.</p>' : ''}
-    <p class="aide">Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.</p>
-    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${refusees.size ? 'Envoyer le refus' : active ? '✓ Accepter les photos et lever la restriction' : (a.status === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos')}</button>` : ''}
+    <p class="aide">${refusImmediat ? 'Si tu refuses une photo, les rencontres sont suspendues dès l’envoi du refus et la personne est prévenue. Elle peut reprendre après réception de ses photos de remplacement ou après ton acceptation.' : 'Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.'}</p>
+    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${refusees.size ? refusImmediat ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : active ? '✓ Accepter les photos et lever la restriction' : (a.status === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos')}</button>` : ''}
     ${m?.etat === 'avertissement' ? '<button class="btn btn-line" type="submit" value="suspendre">Suspendre maintenant, sans attendre les 24 h</button>' : ''}${!a.photos_refusees_at && m?.etat !== 'avertissement' ? '<button class="btn btn-line" type="submit" value="immediat">Photo choquante : suspendre tout de suite</button>' : ''}</div>
     ${a.photos_refusees_at && !active ? '<p>Ancien refus de photos : le déblocage reste automatique après réception de nouvelles photos.</p>' : ''}
     <p role="status" data-photo-statut></p>
@@ -109,7 +114,7 @@ function monterControlePhotos({ appel, apres, racine = document }) {
     const f = e.target.closest('[data-photo-controle]'); if (!f || e.target.type !== 'radio') return;
     const b = f.querySelector('[data-photo-envoyer]'); if (!b) return;
     const refus = [...f.querySelectorAll('[data-photo-selection]')].some((x) => x.checked);
-    b.textContent = refus ? 'Envoyer le refus' : f.dataset.actif === '1' ? '✓ Accepter les photos et lever la restriction' : (f.dataset.statutProfil === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos');
+    b.textContent = refus ? f.dataset.refusImmediat === '1' ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : f.dataset.actif === '1' ? '✓ Accepter les photos et lever la restriction' : (f.dataset.statutProfil === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos');
   });
   racine.addEventListener('click', (e) => {
     const b = e.target.closest('[data-photo-direction]'); if (!b) return;
@@ -122,7 +127,7 @@ function monterControlePhotos({ appel, apres, racine = document }) {
     if (f.dataset.occupe) return;
     f.dataset.occupe = '1'; ok.disabled = true; st.textContent = 'Validation…';
     try { await appel({ action: 'annonce_photos_valider', ref: Number(f.dataset.photoControle) }); st.textContent = '✓ Photos validées.'; await apres(Number(f.dataset.photoControle)); }
-    catch { st.textContent = 'Pas validé. Réessaie.'; ok.disabled = false; }
+    catch (err) { st.textContent = erreurValidationPhotos(err); ok.disabled = false; }
     finally { delete f.dataset.occupe; }
   });
   racine.addEventListener('submit', async (e) => {
@@ -151,7 +156,7 @@ function monterControlePhotos({ appel, apres, racine = document }) {
           }
           await apres(ref);
         }
-        catch { st.textContent = 'Pas validé. Réessaie.'; }
+        catch (err) { st.textContent = erreurValidationPhotos(err); }
         finally { delete f.dataset.occupe; f.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
         return;
       }
@@ -162,7 +167,7 @@ function monterControlePhotos({ appel, apres, racine = document }) {
       tentatives.set(f, b);
     }
     f.dataset.occupe = '1'; f.querySelectorAll('button').forEach((x) => { x.disabled = true; }); st.textContent = 'Enregistrement du contrôle…';
-    try { await appel(b); st.textContent = 'Contrôle enregistré. Le commentaire est visible dans son espace.'; await apres(b.ref); }
+    try { const r = await appel(b); st.textContent = f.dataset.refusImmediat === '1' && r.etat === 'suspendu' ? 'Profil suspendu. Le refus est visible dans son espace.' : 'Contrôle enregistré. Le commentaire est visible dans son espace.'; await apres(b.ref); }
     catch (err) {
       const messages = {selection_requise:'Choisis au moins une photo à corriger.',photo_invalide:'Cette photo a changé. Recharge sa fiche.',commentaire_requis:'Ajoute un commentaire.',avertissement_requis:'Envoie d’abord une demande de correction, sans suspension.',controle_obsolete:'La fiche a changé. Ferme-la puis ouvre-la à nouveau.',profil_inactif:'Ce profil est retiré ou bloqué.',deja_suspendu:'Ce profil est déjà suspendu.'};
       st.textContent = messages[err.code] || 'L’opération n’est pas terminée. Réessaie : les autres photos seront conservées.';
