@@ -32,6 +32,7 @@ const ERREURS = {
 };
 
 const codeErreur = (code) => Object.assign(new Error(code), { code });
+const mesurerFiche = (event) => { try { globalThis.window?.lfbEvent?.(event); } catch { /* la mesure ne bloque jamais le parcours */ } };
 export function confirmationPhotosConfirmee(d, ref) {
   const p = d?.photos;
   if (d?.ok !== true || Number(d.fiche?.ref) !== Number(ref) || d.confirme !== true || d.infos_confirmees !== true || d.complet !== true
@@ -89,7 +90,9 @@ export function creerFinalisationFiche({ auth, appeler = api, chargerOutils = ()
         if (envoye !== true) throw codeErreur('upload_incomplet');
       }
       progression('Activation de ton annonce…');
-      return confirmationPhotosConfirmee(await demande({ action: 'annonce_confirmer_outil' }), n);
+      const resultat = confirmationPhotosConfirmee(await demande({ action: 'annonce_confirmer_outil' }), n);
+      mesurerFiche('fiche_activation_confirmee');
+      return resultat;
     } catch (e) { if (!valide(g)) return null; throw e; }
     finally { if (valide(g)) occupe = false; }
   }
@@ -269,6 +272,9 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
   const confirmerInfos = options.confirmerInfos || (() => confirmerInformationsFiche({ n, t }));
   const etat = { infos: options.infosConfirmees === true, email: '', mode: options.compteLie ? 'connexion' : 'creer', photos: [], session: options.sessionInitiale || null };
   let revision = 0, detruit = false, etapeActive = 0;
+  const mesures = new Set();
+  const noter = (event) => { if (!mesures.has(event)) { mesures.add(event); mesurerFiche(event); } };
+  noter('fiche_parcours_ouvert');
   const courant = (r) => !detruit && revision === r && z.isConnected !== false;
   const entete = (i, titre) => `<p class="confirmer-note" style="margin:0 0 4px;letter-spacing:.04em">ÉTAPE ${i} SUR 4</p><div style="display:flex;gap:6px;margin:0 0 14px" aria-hidden="true">${[1, 2, 3, 4].map((k) => `<span style="flex:1;height:5px;border-radius:3px;background:${k <= i ? '#7a1e3a' : '#e8d9cc'}"></span>`).join('')}</div><h2 style="margin:0 0 8px">${titre}</h2>`;
   const retour = (i) => `<p class="confirmer-note"><button type="button" class="confirmer-lien" data-etape="${i}">‹ Revenir</button></p>`;
@@ -288,6 +294,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
           const d = await confirmerInfos();
           if (!courant(r)) return;
           if (d?.ok !== true || Number(d.ref) !== Number(n) || d.infos_confirmees !== true || typeof d.compte !== 'boolean') throw codeErreur('confirmation_non_confirmee');
+          noter('fiche_infos_confirmees');
           etat.infos = true; if (d.compte) etat.mode = 'connexion';
           aller(etat.session ? 4 : 2);
         } catch (e) { if (courant(r)) { msg.textContent = ERREURS[e.code] || 'Tes informations n’ont pas pu être confirmées. Réessaie dans un instant.'; bouton.disabled = false; } }
@@ -296,7 +303,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
     2: () => {
       z.innerHTML = `${entete(2, 'Ton email')}${merci}<form class="confirmer-modif" data-email><label>Ton email<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required value="${esc(etat.email)}"></label><button type="submit" class="po-btn">OK</button></form><p class="confirmer-note">Tu as déjà un compte ? Utilise son email, puis choisis « J’ai déjà un compte » à l’étape suivante.</p>`;
       const f = z.querySelector('form'); f.email.focus();
-      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; if (etat.email !== f.email.value.trim()) etat.session = null; etat.email = f.email.value.trim(); aller(3); });
+      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; if (etat.email !== f.email.value.trim()) etat.session = null; etat.email = f.email.value.trim(); noter('fiche_email_valide'); aller(3); });
     },
     3: () => {
       z.innerHTML = `${entete(3, 'Ton mot de passe')}<form class="confirmer-modif" data-compte><p>Avec <strong>${esc(etat.email)}</strong> et ce mot de passe, tu retrouves ton compte.</p><p class="confirmer-actions"><button type="button" class="po-btn-verre" data-mode="creer" aria-pressed="${etat.mode === 'creer'}">Je crée mon compte</button><button type="button" class="po-btn-verre" data-mode="connexion" aria-pressed="${etat.mode === 'connexion'}">J’ai déjà un compte</button></p><label>Ton mot de passe${etat.mode === 'creer' ? ' (8 caractères minimum)' : ''}<input name="mdp" type="password" minlength="${etat.mode === 'creer' ? 8 : 1}" maxlength="72" autocomplete="${etat.mode === 'creer' ? 'new-password' : 'current-password'}" required></label><button type="submit" class="po-btn" data-compte-ok>OK</button><p class="confirmer-note" role="status" data-compte-msg></p><p><a href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Mot de passe oublié / recevoir un lien de connexion</a></p></form>${retour(2)}`;
@@ -322,11 +329,13 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
         if (co.error?.code === 'email_not_confirmed') { attendreEmail(); return; }
         if (co.error || !co.data?.session?.user?.id) { msg.textContent = 'Email ou mot de passe incorrect. Tu peux réessayer ici ou recevoir un lien de connexion.'; bouton.disabled = false; return; }
         etat.session = { user: { id: co.data.session.user.id, email: co.data.session.user.email || etat.email } };
+        noter('fiche_acces_confirme');
         aller(4);
       });
     },
     4: () => {
       if (!etat.session) { aller(2); return; }
+      noter('fiche_photos_ouvertes');
       const minimum = Math.max(0, 2 - (options.photosNombre || 0)), r = revision;
       z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Leur réception sera contrôlée avant l’activation.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos et activer mon annonce' : 'Activer mon annonce'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
       const bouton = z.querySelector('[data-photos-ok]'), msg = z.querySelector('[data-final-msg]');
