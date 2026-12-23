@@ -189,7 +189,7 @@ test('récupérer une fiche retirée ou en pause ne réactive rien et ne recrée
  assert.deepEqual((await b.envoyer('annonce_fiches_admin',{actives_seulement:true})).fiches.map(f=>f.ref),[8367]);assert.deepEqual(b.fiches,avant);assert.equal(b.ecritures.length,0);
 });
 test('la personne ouvre son lien, le relie à son compte puis confirme et publie sa fiche',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),u=new URL(r.fiche.lien),body={n:r.fiche.ref,t:u.searchParams.get('t')};
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),u=new URL(r.fiche.lien),body={birth_date:'1994-05-12',n:r.fiche.ref,t:u.searchParams.get('t')};
   assert.equal((await b.envoyer('annonce_fiche_outil',body,null)).status,200);
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,null)).status,401);
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE)).status,409);
@@ -200,7 +200,7 @@ test('la personne ouvre son lien, le relie à son compte puis confirme et publie
   assert.equal((await b.envoyer('annonce_fiche_outil',{...body,t:'faux'},MEMBRE)).status,403);
 });
 test('le retrait est conservé et une confirmation échouée n’est pas annoncée comme réussie',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={birth_date:'1994-05-12',n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
   b.fiches[0].user_id=MEMBRE.id;
   const deps=photosPourConfirmation(b,r.fiche.ref),call=deps.call;
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE,{...deps,call:async(p,o)=>p.startsWith('/rest/v1/profils_outil?')?Response.json({}, {status:503}):call(p,o)})).status,502);assert.equal(b.fiches[0].confirme_at,null);
@@ -208,7 +208,7 @@ test('le retrait est conservé et une confirmation échouée n’est pas annonc�
   assert.equal(b.fiches[0].visible,false);assert.equal(b.fiches[0].confirme_at,null);
 });
 test('deux personnes qui ouvrent le même lien en même temps ne peuvent pas écraser son propriétaire',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={birth_date:'1994-05-12',n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
   const resultats=await Promise.all([b.envoyer('annonce_lier_fiche_outil',body,MEMBRE),b.envoyer('annonce_lier_fiche_outil',body,{...MEMBRE,id:'autre-membre'})]);
   assert.deepEqual(resultats.map((x)=>x.status).sort(),[200,409]);assert.equal(b.fiches[0].user_id,MEMBRE.id);
 });

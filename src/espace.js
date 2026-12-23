@@ -1,3 +1,4 @@
+import { verifierNaissance, dateMajorite } from '/majorite.mjs';
 // Mon espace : connexion, mot de passe, soirées réservées, liens d'administration.
 import { createClient } from '/vendor/supabase.mjs';
 import { creerCompte, api } from './confidences-commun.js';
@@ -1033,11 +1034,15 @@ $('[data-espace-mdp]').addEventListener('submit', async (e) => {
   say(st, 'C’est enregistré : ton nouveau mot de passe est actif.');
 });
 
+const naissanceInscription = $('[data-espace-signup] [name=birth_date]');
+if (naissanceInscription) naissanceInscription.max = dateMajorite();
 $('[data-espace-signup]').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target), st = $('[data-signup-status]');
+  const naissance = verifierNaissance(String(f.get('birth_date') || ''));
+  if (!naissance.ok) return say(st, naissance.error === 'mineur' ? 'Tu dois avoir 18 ans ou plus pour créer ton compte.' : 'Vérifie ta date de naissance.', true);
   say(st, 'Un instant…');
-  try { await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace' }); }
+  try { await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace', birth_date: String(f.get('birth_date')) }); }
   catch (err) {
     if (err.code === 'confirmation_requise') return say(st, err.message);
     return say(st, err.code === 'compte_existe' ? 'Un espace existe déjà avec cet email : connecte-toi, ou reçois un lien pour choisir ton mot de passe.' : err.code === 'trop_de_demandes' ? 'Plusieurs espaces viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : err.code === 'email_invalide' ? 'Vérifie ton adresse email.' : 'La création n’a pas fonctionné. Réessaie.', true);

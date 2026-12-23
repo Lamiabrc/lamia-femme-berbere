@@ -70,7 +70,7 @@ export function baseConfirmationPhotos(initial = {}) {
   const ctx = { env: { SUPABASE_SERVICE_ROLE_KEY: 'fixture' }, user: proprietairePhotos, admin: false, read, call, patch, insert, now: () => new Date('2026-12-19T12:00:00Z'), email: async () => true, alerter: async () => {} };
   const jeton = jetonAnnonce(ctx.env, 'outil-5012', 'confirmer');
   const run = async (action = 'annonce_fiche_outil', body = {}, extra = {}) => {
-    const r = await handleAnnonces(action, { n: 5012, t: jeton, ...body }, { ...ctx, ...extra });
+    const r = await handleAnnonces(action, { n: 5012, t: jeton, birth_date: '1988-01-01', ...body }, { ...ctx, ...extra });
     return { status: r.status, ...await r.json() };
   };
   const deposer = (path, metadata = {}) => stockage.set(path, { size: 10000, mimetype: 'image/jpeg', ...metadata });

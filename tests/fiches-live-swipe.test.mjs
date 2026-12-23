@@ -8,7 +8,7 @@ function base(initial = {}, { valides = false } = {}) {
   for (const [n, f] of (db.annonce_files || []).entries()) if (f.kind === 'photo' && !f.storage_path) f.storage_path = `${f.annonce_id}/photo-${n + 1}.jpg`;
   // Les scénarios de rencontre partent explicitement de membres validés par Lamia.
   // Les scénarios d'inscription gardent « valides:false » et testent l'attente réelle.
-  if(valides) for(const f of db.profils_outil.filter(f=>f.user_id)) if(!db.annonces.some(a=>a.user_id===f.user_id)) db.annonces.push({id:`a-${f.user_id}`,ref:3000+db.annonces.length,user_id:f.user_id,email:`${f.user_id.slice(2)}@example.com`,status:'publiee',prenom:f.user_id.slice(2),genre:f.genre,birth_date:'1991-01-01',pays:f.pays,ville:f.ville,en_match:false,test:false,visible_anonyme:false,fiche_ref:f.ref,outil_id:f.outil_id,matching:{zoneGeo:f.secteur||''}});
+  if(valides) for(const f of db.profils_outil.filter(f=>f.user_id)) if(!db.annonces.some(a=>a.user_id===f.user_id)) db.annonces.push({id:`a-${f.user_id}`,ref:3000+db.annonces.length,user_id:f.user_id,email:`${f.user_id.slice(2)}@example.com`,status:'publiee',prenom:f.user_id.slice(2),genre:f.genre,birth_date:'1991-01-01',pays:f.pays,ville:f.ville,age_min:f.age_min,age_max:f.age_max,en_match:false,test:false,visible_anonyme:false,fiche_ref:f.ref,outil_id:f.outil_id,matching:{zoneGeo:f.secteur||''}});
   for(const a of db.annonces) if(a.status==='publiee') a.photos_moderation={...(a.photos_moderation||{}),reception_photos:{ids:db.annonce_files?db.annonce_files.filter(f=>f.annonce_id===a.id&&f.kind==='photo').map(f=>f.id):[1,2].map(n=>`${a.id}-photo-${n}`),verifie_at:'2026-11-01T10:00:00Z'}};
   let n = 1000;
   const cond = (ligne, c) => {
@@ -113,15 +113,12 @@ test('accord pour plusieurs matchs : un échec de sauvegarde ne confirme ni ne d
   assert.deepEqual(db.platform_settings,[]);assert.deepEqual(db.annonce_interets,[]);
 });
 
-test('fiche confirmée : le swipe s’ouvre, sans refaire de profil, et sa propre fiche n’apparaît pas', async () => {
-  const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme'), FICHE(100002, null, 'femme'), FICHE(100003, null, 'homme')] });
+test('fiche historique confirmée sans date exacte : lien pour compléter, aucune création approximative', async () => {
+  const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme')] });
   const r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.profils.map((p) => p.ref), [100002]); // que des femmes, jamais la sienne
-  const a = db.annonces[0];
-  assert.deepEqual([a.status, a.visible_anonyme, a.fiche_ref, a.outil_id, a.user_id, a.prenom], ['a_verifier', false, 100001, 'o-100001', 'u-rachid', 'Rachid']); // validé seulement avec ses 2 photos
-  await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID));
-  assert.equal(db.annonces.length, 1); // pas de second profil
+  assert.equal(r.status, 404); assert.equal(r.error, 'fiche_a_confirmer');
+  assert.match(r.lien, /rencontres\/confirmer\/\?n=100001/);
+  assert.equal(db.annonces.length, 0);
 });
 
 test('le profil interne n’apparaît jamais dans la liste des autres', async () => {
@@ -140,7 +137,7 @@ test('fiche pas confirmée : on demande de confirmer, sans rien créer', async (
 
 test('fiche sans âge : message dédié, rien de créé', async () => {
   const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme', { age: null })] });
-  assert.equal((await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)))).error, 'fiche_live');
+  assert.equal((await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)))).error, 'fiche_a_confirmer');
   assert.equal(db.annonces.length, 0);
 });
 
@@ -197,7 +194,7 @@ test('blocage : bloquer sa fiche vaut aussi pour son profil, dans les deux sens'
 });
 
 test('retirer sa fiche retire aussi son profil interne', async () => {
-  const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme')] });
+  const { db, ctx } = base({ annonces: [{id:'a-rachid',ref:3000,user_id:'u-rachid',fiche_ref:100001,status:'a_verifier',birth_date:'1991-01-01'}], profils_outil: [FICHE(100001, 'u-rachid', 'homme')] });
   await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID));
   assert.equal(db.annonces[0].status, 'a_verifier');
   await db; const { jetonAnnonce } = await import('../lib/annonces.mjs');
@@ -237,7 +234,7 @@ test('liste : mes critères d’âge et de lieu, ceux qui me cherchent aussi d�
       FICHE(100005, null, 'femme', { age: 55, secteur: 'France', pays: 'France' }),
       FICHE(100006, null, 'femme', { age: 30, secteur: 'Canada', pays: 'France' })],
     scores_outil: [{ a_ref: 100001, b_ref: 100002, score: 40 }, { a_ref: 100003, b_ref: 100001, score: 90 }],
-  });
+  }, { valides:true });
   const r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   // 100006 cherche au Canada et il vit en France : elle ne lui est plus proposée (barrière des critères).
   // Hors de mes critères à moi (pays, âge) : à la fin, marquées.
@@ -269,7 +266,7 @@ test('recommandation : posée sur la fiche, visible dans la liste, retirable', a
   assert.match(badgesProfil({ recommande: true }), /Recommandé par Lamia/);
   assert.match(badgesProfil({ piece_identite: true }), /pièce d’identité/);
   assert.equal(badgesProfil({}), '');
-  const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme'), FICHE(100002, null, 'femme', { recommande_at: '2026-11-03' })] });
+  const { db, ctx } = base({ profils_outil: [FICHE(100001, 'u-rachid', 'homme'), FICHE(100002, null, 'femme', { recommande_at: '2026-11-03' })] }, { valides:true });
   const r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   assert.equal(r.profils[0].recommande, true);
   const admin = { ...ctx({ id: 'adm', email: 'a@x.fr' }), admin: true };
@@ -535,7 +532,7 @@ test('fiche liée sans 2 photos : invisible ; deux photos et validation humaine 
     profils_outil: [FICHE(100001, 'u-rachid', 'homme'), FICHE(100002, 'u-lina', 'femme'), FICHE(100003, null, 'femme')],
     annonces: [{ id: 'a-lina', ref: 20, user_id: 'u-lina', email: 'lina@example.com', status: 'publiee', prenom: 'Lina', genre: 'femme', en_match: false, test: false, fiche_ref: 100002 }],
     annonce_files: [{ id: 'p1', annonce_id: 'a-lina', kind: 'photo' }],
-  });
+  }, { valides:true });
   let r = await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID)));
   const att = () => Object.fromEntries(r.profils.map((p) => [p.ref, p.attente_validation]));
   assert.deepEqual(att(), { 100003: true });
@@ -549,6 +546,7 @@ test('fiche liée sans 2 photos : invisible ; deux photos et validation humaine 
 test('revenir en arrière dans le swipe : Découverte seulement le dernier profil', async () => {
   const { db, ctx } = base({
     profils_outil: [FICHE(100001, 'u-rachid', 'homme')],
+    annonces: [{...annonceNina(), id:'a-rachid',ref:3000,user_id:'u-rachid',email:RACHID.email,genre:'homme',fiche_ref:100001}],
     annonce_passes: [{ demandeur_id: 'a-rachid', cible_ref: 31, created_at: '2026-11-16T09:00:00Z' }, { demandeur_id: 'a-rachid', cible_ref: 30, created_at: '2026-11-16T08:00:00Z' }], // la base les rend du plus récent au plus ancien
   });
   await lire(await handleAnnonces('annonce_swipe_liste', {}, ctx(RACHID))); // crée son profil interne
