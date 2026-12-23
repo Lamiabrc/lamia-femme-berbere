@@ -100,6 +100,7 @@ export function accueilTayri() {
         <a class="tayri-action tayri-seul-visiteur" href="/rencontres/#confier">Créer mon profil, c’est gratuit <span aria-hidden="true">›</span></a>
         <a class="tayri-lien-doux tayri-seul-visiteur" href="/rencontres/">Voir comment ça marche</a>
         <a class="tayri-action tayri-seul-membre" href="/rencontres/swipe/">Voir mes profils <span aria-hidden="true">›</span></a>
+        <p><strong>Pas envie de swiper ? Lamia me propose des profils</strong><a class="tayri-lien-doux" href="/profils-par-lamia/" data-cta-parcours-lamia aria-label="Continuer : Lamia me propose des profils">Continuer <span aria-hidden="true">›</span></a></p>
       </article>
       <article class="tayri-parcours-carte tayri-parcours-couple">
         <div class="tayri-parcours-visuel" aria-hidden="true"><img src="/images/couple/meteo.webp" width="286" height="286" alt="" decoding="async"></div>
