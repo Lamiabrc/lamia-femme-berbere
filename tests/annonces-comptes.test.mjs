@@ -300,9 +300,9 @@ test('création de compte : confirmation par email et cinq tentatives maximum pa
   const ctx = { env: { SUPABASE_SERVICE_ROLE_KEY: 'x', INSCRIPTION_EMAIL_VERIFIE: '1' }, admin: false, user: null, ipHash: 'ip', now: () => new Date('2026-10-31T00:00:00Z'), email: async () => true, alerter: async () => {},
     call: async (u, o = {}) => { appels.push([u, o.body && JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => ({ user: { id: 'u' }, action_link: 'https://auth.example/verify?token=secret' }) }; },
     read: async () => [], insert: async () => ({}), patch: async () => ({}) };
-  let r = await handleAnnonces('annonce_creer_compte', { email: 'pas-un-email', password: '12345678' }, ctx);
+  let r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'pas-un-email', password: '12345678' }, ctx);
   assert.equal(r.status, 400);
-  r = await handleAnnonces('annonce_creer_compte', { email: 'Nina@Example.com', password: '12345678', prenom: 'Nina' }, ctx);
+  r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'Nina@Example.com', password: '12345678', prenom: 'Nina' }, ctx);
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { ok: true, confirmation_requise: true });
   assert.equal(appels[0][0], '/auth/v1/admin/generate_link');
@@ -311,17 +311,17 @@ test('création de compte : confirmation par email et cinq tentatives maximum pa
   assert.equal(appels[0][1].email, 'nina@example.com');
   assert.ok(appels.some(([u, c]) => u.startsWith('/rest/v1/member_profiles') && c?.real_first_name === 'Nina'), 'le prénom va dans la fiche du compte');
   const plein = { ...ctx, read: async () => [1, 2, 3, 4, 5] };
-  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: '12345678' }, plein);
+  r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'x@example.com', password: '12345678' }, plein);
   assert.equal(r.status, 429);
   const existe = { ...ctx, call: async () => Response.json({code:'email_exists'}, {status:422}) };
-  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: '12345678' }, existe);
+  r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'x@example.com', password: '12345678' }, existe);
   assert.equal((await r.json()).error, 'compte_existe');
   // Réponses réelles de Supabase : le code HTTP est dans « code », la raison dans « error_code » (bug du 26-28 nov. 2026).
   const faible = { ...ctx, call: async () => Response.json({ code: 422, error_code: 'weak_password', msg: 'Password is known to be weak and easy to guess' }, { status: 422 }) };
-  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: 'azertyuiop' }, faible);
+  r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'x@example.com', password: 'azertyuiop' }, faible);
   assert.equal(r.status, 400); assert.equal((await r.json()).error, 'mot_de_passe');
   const deja = { ...ctx, call: async () => Response.json({ code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }, { status: 422 }) };
-  r = await handleAnnonces('annonce_creer_compte', { email: 'x@example.com', password: '12345678' }, deja);
+  r = await handleAnnonces('annonce_creer_compte', { birth_date: '1994-05-12', email: 'x@example.com', password: '12345678' }, deja);
   assert.equal((await r.json()).error, 'compte_existe');
 });
 
@@ -399,17 +399,13 @@ test('un mot facultatif gratuit, même court ou vide, ne déclenche pas de débi
   }
 });
 
-test('l’âge suffit à l’inscription : pas de date de naissance exigée, jamais en dessous de 18 ans', async () => {
-  const { ctx, db } = monde();
-  const { birth_date, ...sansDate } = complet;
-  let r = await handleAnnonces('annonce_deposer', { ...sansDate, age: '17' }, ctx(NINA));
-  assert.equal((await r.json()).error, 'mineur');
-  r = await handleAnnonces('annonce_deposer', { ...sansDate }, ctx(NINA));
-  assert.equal((await r.json()).error, 'invalid_birth_date');
-  r = await handleAnnonces('annonce_deposer', { ...sansDate, age: '34' }, ctx(NINA));
-  assert.equal(r.status, 200);
-  assert.equal(ageAu(db.annonces[0].birth_date, new Date('2026-10-29T20:00:00Z')), 34);
-  assert.equal(ageAu(db.annonces[0].birth_date, new Date('2027-10-29T20:00:00Z')), 35);
+test('un âge seul ne remplace jamais la date de naissance à l’inscription', async () => {
+  const { ctx, db } = monde(); const { birth_date, ...sansDate } = complet;
+  for (const age of [undefined, '17', '34']) {
+    const r = await handleAnnonces('annonce_deposer', { ...sansDate, age }, ctx(NINA));
+    assert.equal(r.status, 400); assert.equal((await r.json()).error, 'invalid_birth_date');
+  }
+  assert.equal(db.annonces.length, 0);
 });
 // ---- comptes sans profil : Lamia relance ou supprime, un par un ou plusieurs à la fois
 function mondeComptes({ formule = 'decouverte' } = {}) {

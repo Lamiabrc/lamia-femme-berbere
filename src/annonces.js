@@ -1,3 +1,4 @@
+import { ageDepuisNaissance, verifierNaissance, dateMajorite } from '/majorite.mjs';
 // Annonces de rencontre : dépôt (Patio et Confidences) et affichage des annonces vérifiées par Lamia.
 import { api, esc, PUBLIC_KEY, creerCompte, matchsOuverts, SECURITE_APPLI } from './confidences-commun.js';
 import { O, lib, secteurLisible, telephoneNormal, foiEtVie, badgesProfil, origineLisible, metierEtReligion, texteCredible } from './matching-options.mjs';
@@ -68,7 +69,7 @@ const opts = (list, vide = 'Choisis…') => `<option value="">${vide}</option>${
 const puces = (name, list) => `<div class="annonce-puces">${list.map((v) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(lib(v))}</span></label>`).join('')}</div>`;
 const PAR_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', pdf: 'application/pdf' };
 const typeDe = (f) => (f.type && f.type !== 'application/octet-stream' ? f.type : PAR_EXT[String(f.name || '').split('.').pop().toLowerCase()] || 'application/octet-stream');
-const maxNaissance = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); };
+const maxNaissance = dateMajorite;
 
 export function formulaireHtml() {
   return `<form class="annonce-form" data-annonce-form novalidate>
@@ -81,8 +82,8 @@ export function formulaireHtml() {
       <label><input type="radio" name="genre" value="femme"> Femme</label>
       <label><input type="radio" name="genre" value="homme"> Homme</label>
       </fieldset>
-      <label data-age>Ton âge<input name="age" type="number" min="18" max="99" inputmode="numeric" required></label>
-      <label data-naissance hidden>Ta date de naissance <small>(seul ton âge sera affiché)</small><input name="birth_date" type="date" max="${maxNaissance()}"></label>
+      <label data-age hidden>Ton âge<input name="age" type="number" readonly></label>
+      <label data-naissance>Ta date de naissance <small>(elle reste privée ; seul ton âge sera affiché)</small><input name="birth_date" type="date" autocomplete="bday" max="${maxNaissance()}" required><small data-age-calcule></small></label>
       <label data-plus-tard>Les langues que tu parles<input name="langue" maxlength="80" placeholder="Kabyle, tamazight, français…"></label>
     </div>
     <div data-plus-tard>
@@ -295,7 +296,7 @@ function porteCompte(box) {
     <p class="annonce-aide">Déjà un compte ? Connecte-toi. Sinon, commence ici : ton email et un mot de passe, puis ton profil. Tu pourras le modifier et suivre tes mises en relation.</p>
     <div class="annonce-onglets" role="tablist"><button type="button" role="tab" data-mode="creer" aria-selected="true">Créer mon profil</button><button type="button" role="tab" data-mode="connexion" aria-selected="false">Me connecter</button></div>
     <form class="annonce-grille" data-porte novalidate>
-      <label data-seulement-creer>Ton prénom<input name="prenom" maxlength="60" autocomplete="given-name"></label>
+      <label data-seulement-creer>Ton prénom<input name="prenom" maxlength="60" autocomplete="given-name"></label><label data-seulement-creer>Ta date de naissance <small>(privée)</small><input name="birth_date" type="date" autocomplete="bday" max="${maxNaissance()}"></label>
       <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
       <label>Mot de passe <small>(8 caractères minimum)</small><input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label>
       <button class="btn btn-ink" type="submit">Continuer</button>
@@ -308,7 +309,7 @@ function porteCompte(box) {
   $$('[data-mode]', box).forEach((b) => b.addEventListener('click', () => {
     mode = b.dataset.mode;
     $$('[data-mode]', box).forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    $('[data-seulement-creer]', f).hidden = mode !== 'creer'; $('[data-seulement-connexion]', f).hidden = mode === 'creer';
+    $$('[data-seulement-creer]', f).forEach(el => { el.hidden = mode !== 'creer'; }); $('[data-seulement-connexion]', f).hidden = mode === 'creer';
     f.mdp.autocomplete = mode === 'creer' ? 'new-password' : 'current-password';
     $('button[type=submit]', f).textContent = mode === 'creer' ? 'Continuer' : 'Me connecter';
     say(st, '');
@@ -318,12 +319,13 @@ function porteCompte(box) {
     const email = f.email.value.trim(), mdp = f.mdp.value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say(st, ERR.invalid_email, true);
     if (mdp.length < 8) return say(st, ERR.mot_de_passe, true);
+    if (mode === 'creer' && !verifierNaissance(f.birth_date.value).ok) return say(st, ERR[verifierNaissance(f.birth_date.value).error], true);
     if (mode === 'creer' && !f.prenom.value.trim()) return say(st, ERR.missing_name, true);
     const btn = $('button[type=submit]', f); btn.disabled = true; say(st, 'Un instant…');
     try {
       let session = null;
       if (mode === 'creer') {
-        try { await creerCompte({ email, password: mdp, prenom: f.prenom.value.trim(), source: 'rencontres' }); }
+        try { await creerCompte({ email, password: mdp, prenom: f.prenom.value.trim(), source: 'rencontres', birth_date: f.birth_date.value }); }
         catch (err) { if (err.code === 'confirmation_requise') throw err; if (err.code !== 'compte_existe') throw Object.assign(new Error(), { code: ['mot_de_passe', 'trop_de_demandes'].includes(err.code) ? err.code : err.code === 'email_invalide' ? 'invalid_email' : 'compte_impossible' }); }
       }
       if (!session) {
@@ -426,6 +428,8 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
 
   const corrige = (e) => e.target.closest?.('.is-manquant, label')?.classList.remove('is-manquant');
   form.addEventListener('input', corrige); form.addEventListener('change', corrige);
+  const calculerAge = () => { const age = ageDepuisNaissance(F.birth_date.value); F.age.value = age ?? ''; const indication = $('[data-age-calcule]', form); if (indication) indication.textContent = age === null ? '' : `${age} ans`; };
+  F.birth_date.addEventListener('input', calculerAge); F.birth_date.addEventListener('change', calculerAge);
   if (existant) return monterEdition(form, st, existant, token);
   const court = composerInscription(form, { optionsOrigine: O.origine, esc });
   court.connexion(sessionInitiale);
@@ -446,9 +450,8 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     const live = estLive();
     if (!f.prenom.value.trim()) manque('Ton prénom (ou un petit nom)', f.prenom);
     if (!form.querySelector('[name=genre]:checked')) manque('Femme ou homme', form.querySelector('[name=genre]')?.closest('label'));
-    const ans = Number.parseInt(f.age.value, 10);
-    if (!f.age.value.trim()) manque('Ton âge', f.age);
-    else if (!(ans >= 18 && ans <= 99)) manque('Ton âge : il faut avoir 18 ans ou plus', f.age);
+    const naissance = verifierNaissance(f.birth_date.value);
+    if (!naissance.ok) manque(naissance.error === 'mineur' ? 'Tu dois avoir 18 ans ou plus pour t’inscrire.' : 'Ta date de naissance : indique une date valide.', f.birth_date);
     if (!f.origineCourte.value) manque('Ton origine', f.origineCourte);
     if (live && !f.tiktok_live.value.trim()) manque('Ton pseudo ou lien TikTok du live', f.tiktok_live);
     if (!live) {
@@ -521,7 +524,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       for(const [nom,v] of Object.entries(reprise.valeurs||{})){const el=form.querySelector(`[name="${CSS.escape(nom)}"]`);if(!el||el.type==='password'||el.type==='file'||nom==='email')continue;if(['checkbox','radio'].includes(el.type)){if(el.type==='radio')form.querySelectorAll(`[name=${nom}]`).forEach(x=>x.checked=x.value===v);else el.checked=v===true;}else el.value=v;}
       court.origine.dispatchEvent(new Event('change',{bubbles:true}));medias=(reprise.medias||[]).filter(x=>x instanceof Blob).slice(0,2);
       if(reprise.envoi)envoi={...reprise.envoi,faits:new Set(reprise.envoi.faits||[])};
-      form.hidden=false;choix.remove();etapes.montrer(reprise.etape||0);majMedias();
+      form.hidden=false;choix.remove();etapes.montrer(verifierNaissance(F.birth_date.value).ok ? reprise.etape||0 : 0);calculerAge();majMedias();
       if(reprise.scopeInvite && await sauverCourt())await brouillonLocal('invite',null).catch(()=>{});
     });
     $('[data-recommencer]',choix).addEventListener('click',async()=>{await brouillonLocal(scope,null).catch(()=>{});form.hidden=false;choix.remove();});
@@ -545,7 +548,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       await sauverCourt();
       if (!session) {
         say(st,'Création de ton compte…');
-        await creerCompte({email:f.email.value.trim(),password:f.inscription_password.value,prenom:f.prenom.value,source:'inscription-phase1',brouillon:reponses()});
+        await creerCompte({email:f.email.value.trim(),password:f.inscription_password.value,prenom:f.prenom.value,source:'inscription-phase1',birth_date:f.birth_date.value,brouillon:reponses()});
         // Compatibilité avec le fonctionnement actuel : seulement quand le serveur
         // n'a pas demandé de confirmation email, connecter le compte qui vient d'être créé.
         const connexion=await supabase.auth.signInWithPassword({email:f.email.value.trim(),password:f.inscription_password.value});
@@ -556,7 +559,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       say(st, 'Envoi de ton annonce…');
       const res = envoi?.res || await api({
         live, tiktok_live: f.tiktok_live.value,
-        action: 'annonce_deposer', prenom: f.prenom.value, genre: form.querySelector('[name=genre]:checked').value, age: f.age.value,
+        action: 'annonce_deposer', prenom: f.prenom.value, genre: form.querySelector('[name=genre]:checked').value, birth_date: f.birth_date.value,
         ville: f.ville.value, pays: f.pays.value, profil: historique?.profil || f.profil.value, recherche: f.recherche.value,
         matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value}, inscription_version: 1,
         age_min: f.age_min.value, age_max: f.age_max.value, email: session.user.email, sans_reseau: sansReseau(), telephone: sansReseau() ? f.telephone.value : '',
@@ -1134,7 +1137,7 @@ export async function preparerPhotos(liste) {
 }
 export const apercuPhotos = (ul, fichiers, retirer) => apercu(ul, fichiers, retirer);
 export async function envoyerPhotosCompte(choix, token, options = {}) {
-  const fiche = options.n && options.t ? { n: options.n, t: options.t } : {};
+  const fiche = options.n && options.t ? { n: options.n, t: options.t, birth_date: options.birth_date } : {};
   const sessionActive = async () => {
     if (typeof options.verifierSession !== 'function') return token;
     const session = await options.verifierSession();

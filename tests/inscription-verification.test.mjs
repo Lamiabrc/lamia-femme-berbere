@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { handleAnnonces } from '../lib/annonces.mjs';
 
 const SIGNUP_LINK = 'https://auth.example/verify?token=secret-qui-ne-doit-pas-etre-public';
-const credentials = { email: 'Nina@Example.com', password: 'motdepasse-test', prenom: '<Nina>', retour: '/confirmer/?n=12&t=fiche#suite' };
+const credentials = { birth_date: '1994-05-12', email: 'Nina@Example.com', password: 'motdepasse-test', prenom: '<Nina>', retour: '/confirmer/?n=12&t=fiche#suite' };
 function serveur({ delivered = true, link = SIGNUP_LINK, failure = null } = {}) {
   const calls = [], mails = [], attempts = [];
   const ctx = {

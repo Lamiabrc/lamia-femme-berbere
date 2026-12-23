@@ -848,6 +848,7 @@ page(
         <h2>Créer mon espace</h2>
         <p>Pour suivre tes soirées et tes achats.</p>
         <label>Prénom<input name="first_name" autocomplete="given-name" maxlength="60" required></label>
+        <label>Ta date de naissance <small>(elle reste privée)</small><input name="birth_date" type="date" autocomplete="bday" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe (8 caractères minimum)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
         <button class="btn btn-line" type="submit">Créer mon espace</button>

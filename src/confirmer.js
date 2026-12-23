@@ -1,3 +1,4 @@
+import { verifierNaissance, dateMajorite } from '/majorite.mjs';
 // Confirmation d'une fiche créée en live avec Lamia : la personne ouvre son lien personnel,
 // voit sa fiche anonyme et choisit : « je confirme » (elle apparaît dans les profils) ou « je ne veux plus apparaître ».
 import { api, esc, PUBLIC_KEY, creerCompte } from './confidences-commun.js';
@@ -13,6 +14,8 @@ const n = q.get('n'), t = q.get('t');
 
 const ERREURS = {
   lien_invalide: 'Ce lien ne fonctionne pas. Vérifie que tu l’as copié en entier, ou écris à Lamia pour qu’elle te le renvoie.',
+  invalid_birth_date: 'Indique une date de naissance valide. Elle reste privée.',
+  mineur: 'Tu dois avoir 18 ans ou plus pour créer ton compte et activer ton annonce.',
   age_invalide: 'Indique ton âge (18 ans minimum).',
   fiche_retiree: 'Cette fiche n’est plus sur le site. Écris à Lamia si tu veux revenir.',
   deja_liee: 'Cette fiche est déjà reliée à un autre compte. Écris à Lamia pour qu’elle t’aide.',
@@ -61,13 +64,15 @@ export function creerFinalisationFiche({ auth, appeler = api, chargerOutils = ()
     if (detruit || !compte || s?.user?.id === compte) return;
     sequence += 1; occupe = false; sessionChangee();
   });
-  async function finaliser({ photos = [], compteAttendu } = {}) {
+  async function finaliser({ photos = [], compteAttendu, birth_date } = {}) {
+    const naissance = verifierNaissance(birth_date);
+    if (!naissance.ok) throw codeErreur(naissance.error);
     if (occupe || detruit) return null;
     const g = ++sequence; occupe = true;
     compte ||= compteAttendu || null;
     const demande = async (body) => {
       const s = await verifierSession(g); compte ||= s.user.id;
-      const r = await appeler({ ...body, n, t }, s.access_token);
+      const r = await appeler({ ...body, n, t, birth_date }, s.access_token);
       await verifierSession(g);
       return r;
     };
@@ -85,7 +90,7 @@ export function creerFinalisationFiche({ auth, appeler = api, chargerOutils = ()
         progression('Envoi de tes photos…');
         const outils = await chargerOutils(), s = await verifierSession(g);
         // Après un envoi interrompu, les premières photos peuvent déjà être reçues.
-        const envoye = await outils.envoyerPhotosCompte(photos.slice(-manque), s.access_token, { n, t, verifierSession: () => verifierSession(g) });
+        const envoye = await outils.envoyerPhotosCompte(photos.slice(-manque), s.access_token, { n, t, birth_date, verifierSession: () => verifierSession(g) });
         await verifierSession(g);
         if (envoye !== true) throw codeErreur('upload_incomplet');
       }
@@ -248,10 +253,10 @@ async function monterSimple(d) {
   const finalisation = creerFinalisationFiche({ auth: supabase.auth, n, t, progression: (texte) => avancer(texte), sessionChangee: () => {
     z.innerHTML = '<p class="confirmer-erreur">Ton compte a changé ou ta connexion a expiré. Recharge ce lien pour continuer.</p><p><a class="po-btn-verre" href="' + esc(location.pathname + location.search) + '">Recharger mon annonce</a></p>';
   } });
-  const finir = async (s, dire, photos = [], progression = () => {}) => {
+  const finir = async (s, dire, photos = [], progression = () => {}, birth_date) => {
     avancer = progression;
     try {
-      const resultat = await finalisation.finaliser({ photos, compteAttendu: s?.user?.id });
+      const resultat = await finalisation.finaliser({ photos, compteAttendu: s?.user?.id, birth_date });
       if (!resultat || zone.querySelector('[data-simple]') !== z) return;
       finalisation.detruire(); afficher(resultat);
       location.assign('/rencontres/swipe/?bienvenue=1');
@@ -270,7 +275,7 @@ async function monterSimple(d) {
 function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/assets/annonces.js'), options = {}) {
   const auth = options.auth || supabase.auth, creer = options.creerCompte || creerCompte;
   const confirmerInfos = options.confirmerInfos || (() => confirmerInformationsFiche({ n, t }));
-  const etat = { infos: options.infosConfirmees === true, email: '', mode: options.compteLie ? 'connexion' : 'creer', photos: [], session: options.sessionInitiale || null };
+  const etat = { infos: options.infosConfirmees === true, email: options.sessionInitiale?.user?.email || '', birth_date: '', mode: options.compteLie ? 'connexion' : 'creer', photos: [], session: options.sessionInitiale || null };
   let revision = 0, detruit = false, etapeActive = 0;
   const mesures = new Set();
   const noter = (event) => { if (!mesures.has(event)) { mesures.add(event); mesurerFiche(event); } };
@@ -296,14 +301,14 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
           if (d?.ok !== true || Number(d.ref) !== Number(n) || d.infos_confirmees !== true || typeof d.compte !== 'boolean') throw codeErreur('confirmation_non_confirmee');
           noter('fiche_infos_confirmees');
           etat.infos = true; if (d.compte) etat.mode = 'connexion';
-          aller(etat.session ? 4 : 2);
+          aller(2);
         } catch (e) { if (courant(r)) { msg.textContent = ERREURS[e.code] || 'Tes informations n’ont pas pu être confirmées. Réessaie dans un instant.'; bouton.disabled = false; } }
       });
     },
     2: () => {
-      z.innerHTML = `${entete(2, 'Ton email')}${merci}<form class="confirmer-modif" data-email><label>Ton email<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required value="${esc(etat.email)}"></label><button type="submit" class="po-btn">OK</button></form><p class="confirmer-note">Tu as déjà un compte ? Utilise son email, puis choisis « J’ai déjà un compte » à l’étape suivante.</p>`;
+      z.innerHTML = `${entete(2, 'Ton email')}${merci}<form class="confirmer-modif" data-email><label>Ta date de naissance <small>(elle reste privée ; seul ton âge sera affiché)</small><input name="birth_date" type="date" autocomplete="bday" max="${dateMajorite()}" required value="${esc(etat.birth_date)}"></label><p class="confirmer-note" role="alert" data-naissance-msg></p><label>Ton email<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required value="${esc(etat.email)}"></label><button type="submit" class="po-btn">OK</button></form><p class="confirmer-note">Tu as déjà un compte ? Utilise son email, puis choisis « J’ai déjà un compte » à l’étape suivante.</p>`;
       const f = z.querySelector('form'); f.email.focus();
-      f.addEventListener('submit', (e) => { e.preventDefault(); if (!f.reportValidity()) return; if (etat.email !== f.email.value.trim()) etat.session = null; etat.email = f.email.value.trim(); noter('fiche_email_valide'); aller(3); });
+      f.addEventListener('submit', (e) => { e.preventDefault(); const naissance = verifierNaissance(f.birth_date.value); if (!naissance.ok) { z.querySelector('[data-naissance-msg]').textContent = ERREURS[naissance.error]; return; } if (!f.reportValidity()) return; etat.birth_date = f.birth_date.value; if (etat.email !== f.email.value.trim()) etat.session = null; etat.email = f.email.value.trim(); noter('fiche_email_valide'); aller(etat.session ? 4 : 3); });
     },
     3: () => {
       z.innerHTML = `${entete(3, 'Ton mot de passe')}<form class="confirmer-modif" data-compte><p>Avec <strong>${esc(etat.email)}</strong> et ce mot de passe, tu retrouves ton compte.</p><p class="confirmer-actions"><button type="button" class="po-btn-verre" data-mode="creer" aria-pressed="${etat.mode === 'creer'}">Je crée mon compte</button><button type="button" class="po-btn-verre" data-mode="connexion" aria-pressed="${etat.mode === 'connexion'}">J’ai déjà un compte</button></p><label>Ton mot de passe${etat.mode === 'creer' ? ' (8 caractères minimum)' : ''}<input name="mdp" type="password" minlength="${etat.mode === 'creer' ? 8 : 1}" maxlength="72" autocomplete="${etat.mode === 'creer' ? 'new-password' : 'current-password'}" required></label><button type="submit" class="po-btn" data-compte-ok>OK</button><p class="confirmer-note" role="status" data-compte-msg></p><p><a href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Mot de passe oublié / recevoir un lien de connexion</a></p></form>${retour(2)}`;
@@ -313,7 +318,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
         bouton.disabled = true; msg.textContent = etat.mode === 'creer' ? 'Création de ton compte…' : 'Connexion…';
         const mdp = f.mdp.value;
         if (etat.mode === 'creer') {
-          try { await creer({ email: etat.email, password: mdp, source: 'fiche-live' }); }
+          try { await creer({ email: etat.email, password: mdp, source: 'fiche-live', birth_date: etat.birth_date }); }
           catch (err) {
             if (!courant(r) || f.isConnected === false) return;
             if (err.code === 'confirmation_requise') { attendreEmail(); return; }
@@ -334,7 +339,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
       });
     },
     4: () => {
-      if (!etat.session) { aller(2); return; }
+      if (!etat.session || !verifierNaissance(etat.birth_date).ok) { aller(2); return; }
       noter('fiche_photos_ouvertes');
       const minimum = Math.max(0, 2 - (options.photosNombre || 0)), r = revision;
       z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Leur réception sera contrôlée avant l’activation.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos et activer mon annonce' : 'Activer mon annonce'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
@@ -342,7 +347,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
       bouton.addEventListener('click', async () => {
         if (bouton.disabled) return;
         bouton.disabled = true;
-        await finir(etat.session, (texte) => { if (courant(r)) { msg.textContent = texte; bouton.disabled = false; } }, etat.photos, (texte) => { if (courant(r)) msg.textContent = texte; });
+        await finir(etat.session, (texte) => { if (courant(r)) { msg.textContent = texte; bouton.disabled = false; } }, etat.photos, (texte) => { if (courant(r)) msg.textContent = texte; }, etat.birth_date);
       });
       if (minimum) installerChoixPhotos(z, etat, { minimum, bouton, chargerOutils });
     },
@@ -354,7 +359,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
     if (b.dataset.mode) { if (etapeActive !== 3 || z.querySelector('[data-compte-ok]')?.disabled) return; etat.mode = b.dataset.mode === 'connexion' ? 'connexion' : 'creer'; aller(3); return; }
     aller(Number(b.dataset.etape));
   });
-  aller(etat.infos ? etat.session ? 4 : 2 : 1);
+  aller(etat.infos ? 2 : 1);
   return { detruire() { detruit = true; revision += 1; annuler(); } };
 }
 

@@ -9,7 +9,7 @@ export function composerInscription(form, { optionsOrigine, esc }) {
   });
   const f=form.elements, grille=i=>cartes[i].querySelector('.inscription-champs');
   const prendre=(nom,i,selector='label')=>{const el=form.querySelector(`[name=${nom}]`)?.closest(selector);if(el){el.hidden=false;el.removeAttribute('data-plus-tard');grille(i).append(el);}return el;};
-  prendre('prenom',0).querySelector('small').remove();prendre('age',0);prendre('genre',0,'fieldset');prendre('ville',0);prendre('pays',0);
+  prendre('prenom',0).querySelector('small').remove();prendre('birth_date',0);prendre('genre',0,'fieldset');prendre('ville',0);prendre('pays',0);
   const origine=document.createElement('label');origine.className='inscription-large';origine.innerHTML=`Ton origine<select name="origineCourte"><option value="">Choisis…</option>${optionsOrigine.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`;grille(0).append(origine);
   origine.addEventListener('change',()=>{form.querySelectorAll('[name=origineTags]').forEach(x=>x.checked=x.value===f.origineCourte.value);});
   const ages=f.age_min.closest('.annonce-ages');ages.classList.add('inscription-large');grille(1).append(ages);
