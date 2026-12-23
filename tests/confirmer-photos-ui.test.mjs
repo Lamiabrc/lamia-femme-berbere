@@ -267,3 +267,14 @@ test('déconnexion pendant le premier PUT : aucun deuxième PUT, aucune vérific
   assert.equal(appels[0][0].action, 'annonce_ajouter_medias'); assert.ok(controles >= 4);
   assert.deepEqual(photos, [{ nom: 'portrait', size: 20 }, { nom: 'entier', size: 30 }]);
 });
+
+test('mesure du vrai parcours : enums seuls, étapes réussies et activation confirmée par le serveur', async () => {
+  const mesures = []; contexte.window = { lfbEvent: (...args) => mesures.push(args) };
+  try {
+    const e = ecranParcours(); await e.cliquer('[data-confirmer-infos]'); await emailEtMotDePasse(e);
+    assert.deepEqual(mesures.map(([nom]) => nom), ['fiche_parcours_ouvert', 'fiche_infos_confirmees', 'fiche_email_valide', 'fiche_acces_confirme', 'fiche_photos_ouvertes']);
+    const m = monde(); m.retour({ ok: false }); await assert.rejects(finaliser(m)); assert.ok(mesures.every(([nom]) => nom !== 'fiche_activation_confirmee'));
+    m.retour(reponse()); await finaliser(m); assert.equal(mesures.at(-1)[0], 'fiche_activation_confirmee');
+    assert.ok(mesures.every((args) => args.length === 1)); assert.doesNotMatch(JSON.stringify(mesures), /5020|adresse|example|mot-de-passe|jeton|birth_date/);
+  } finally { delete contexte.window; }
+});
