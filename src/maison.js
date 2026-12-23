@@ -852,14 +852,31 @@ renderSocials();
     const { titre, liste, copier } = etapes();
     const d = document.createElement('div');
     d.className = 'install-aide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', titre);
-    d.innerHTML = `<div class="install-boite"><button type="button" class="install-fermer" aria-label="Fermer">×</button><p class="install-icone"><img src="/images/marque/tayri-icone-192.png" width="64" height="64" alt=""></p><h2>${titre}</h2><ol>${liste.map((x) => `<li>${x}</li>`).join('')}</ol>${copier ? '<button type="button" class="btn btn-ink" data-copier-lien>Copier le lien du site</button><p class="install-copie" data-copie hidden>Lien copié : colle-le dans ' + (ios ? 'Safari' : 'Chrome') + '.</p>' : ''}</div>`;
+    d.innerHTML = `<div class="install-boite"><button type="button" class="install-fermer" aria-label="Fermer">×</button><p class="install-icone"><img src="/images/marque/tayri-icone-192.png" width="64" height="64" alt=""></p><h2>${titre}</h2><ol>${liste.map((x) => `<li>${x}</li>`).join('')}</ol>${copier ? '<button type="button" class="btn btn-ink" data-copier-lien>Copier le lien du site</button><p data-copie hidden role="status"></p><label data-copie-manuelle hidden>Copie ce lien pour l’ouvrir dans ' + (ios ? 'Safari' : 'Chrome') + '<input type="url" readonly aria-label="Lien du site à copier" data-lien-manuel></label>' : ''}</div>`;
     document.body.appendChild(d);
     const fermer = () => d.remove();
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.install-fermer')) fermer(); });
     addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { fermer(); removeEventListener('keydown', esc); } });
+    const lienManuel = d.querySelector('[data-lien-manuel]');
+    if (lienManuel) {
+      lienManuel.value = `${location.origin}/application/`;
+      lienManuel.addEventListener('focus', () => lienManuel.select());
+    }
     d.querySelector('[data-copier-lien]')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(`${location.origin}/application/`); } catch { /* */ }
-      d.querySelector('[data-copie]').hidden = false;
+      const note = d.querySelector('[data-copie]');
+      const manuel = d.querySelector('[data-copie-manuelle]');
+      try {
+        await navigator.clipboard.writeText(lienManuel.value);
+        note.className = 'install-copie';
+        note.textContent = `Lien copié : colle-le dans ${ios ? 'Safari' : 'Chrome'}.`;
+        manuel.hidden = true;
+      } catch {
+        note.className = '';
+        note.textContent = 'La copie automatique n’a pas fonctionné. Sélectionne le lien ci-dessous pour le copier.';
+        manuel.hidden = false;
+        lienManuel.focus();
+      }
+      note.hidden = false;
     });
   }
   document.addEventListener('click', async (e) => {
