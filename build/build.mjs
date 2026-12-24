@@ -207,7 +207,7 @@ function layout({ title, description, path, room, body, scripts = [], noindex = 
 <meta name="description" content="${esc(description)}">
 <meta name="google-adsense-account" content="ca-pub-5154974143473189">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
-<meta property="og:site_name" content="La Maison Lamia Femme Berbère">
+<meta property="og:site_name" content="TAYRI · Lamia Femme Berbère">
 <meta property="og:title" content="${esc(socialTitle)}">
 <meta property="og:description" content="${esc(socialDescription)}">
 <meta property="og:type" content="website">
@@ -1943,7 +1943,8 @@ page(
   </header>
 
   <section class="lamia-intro">
-    <p class="lamia-lettrine">Je m’appelle Lamia Bréchet Ighil.</p>
+    <p class="lamia-lettrine">Je suis Lamia Bréchet Ighil, entrepreneuse et pédagogue, connue ici sous le nom de Lamia Femme Berbère.</p>
+    <p>Mon fil conducteur : rendre les sujets complexes accessibles et créer des liens utiles. Il se retrouve dans mes projets de rencontres, d’apprentissage et d’accompagnement des entreprises.</p>
     <p>Si tu me connais déjà, il y a de fortes chances que nous nous soyons rencontrés sur un écran : dans un live, une vidéo, un débat sur le couple, le mariage, le célibat… ou au détour d’une de ces discussions où l’on commence très sérieusement et où, cinq minutes plus tard, tout le monde éclate de rire.</p>
     <p>Lamia Femme Berbère, c’est moi, mais ce n’est pas seulement mon nom sur les réseaux.</p>
     <p class="lamia-fort">C’est un regard, une voix, une communauté et désormais une Maison.</p>
@@ -2025,13 +2026,24 @@ page(
     <p>Parce que cette Maison n’a pas été pensée comme une boutique dans laquelle on vient seulement acheter quelque chose. <strong>Elle a été pensée comme un endroit où l’on vient retrouver Lamia.</strong></p>
   </section>
 
+  <section class="lamia-chapitre" id="mes-projets">
+    <h2>Mes projets, un même fil conducteur</h2>
+    <p>Chaque projet répond à un besoin précis. Ce qui les relie, c’est mon envie de transmettre des repères, de faciliter les échanges et d’aider chacun à avancer.</p>
+    <ul class="lamia-pieces">
+      <li><a href="/rencontres/"><strong>TAYRI</strong> pour faire des rencontres sérieuses, avec Lamia Femme Berbère.</a></li>
+      <li><a href="https://bimkids.fr/" rel="noopener" target="_blank"><strong>BIMKIDS</strong> pour accompagner les apprentissages et relier les familles aux professeurs.</a></li>
+      <li><a href="https://www.exportfrancefacile.com/" rel="noopener" target="_blank"><strong>MPL Export Conseil</strong> pour accompagner les PME dans leur développement export et leurs usages de l’IA.</a></li>
+    </ul>
+    <p><a class="text-link" href="https://www.linkedin.com/in/lamia-brechet/" rel="noopener" target="_blank">Retrouver mon parcours professionnel sur LinkedIn</a></p>
+  </section>
+
   <footer class="lamia-fin">
     <blockquote>« Tu peux être profondément attachée à ce que l’on t’a transmis et rester totalement libre de décider de ce que tu veux en faire. »</blockquote>
     <p class="lamia-bienvenue">Bienvenue chez moi. Bienvenue à la Maison.</p>
     <p class="lamia-boutons"><a class="btn btn-ink" href="/rencontres/">Les Rencontres de Lamia</a><a class="btn btn-line" href="/werdi-ouvre-les-yeux/">Découvrir Werdi</a><a class="btn btn-line" href="/salon/">Retrouver mes lives</a></p>
   </footer>
 </article>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere/'] })}</script>`,
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere/', 'https://www.instagram.com/lamia_femme_berbere/', 'https://www.youtube.com/@lamiafemmeberbere', 'https://www.linkedin.com/in/lamia-brechet/'] })}</script>`,
   })
 );
 
