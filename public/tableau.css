@@ -932,3 +932,10 @@ body.tdb .lamia-algo-ligne { grid-template-columns: auto minmax(0, 1fr) !importa
 body.tdb .lamia-algo-actions { grid-column: 1 / -1; display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-start !important; gap: 10px; }
 body.tdb .lamia-algo-actions .btn { position: static !important; margin: 0 !important; }
 body.tdb .lamia-algo-qui strong { white-space: normal; }
+
+/* Photos en haut de la fiche membre (27 déc. 2026) */
+.fiche-photos-haut { padding: 10px !important; }
+.fiche-photos-bande { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.fiche-photos-bande a { flex: 0 0 auto; scroll-snap-align: start; }
+.fiche-photos-bande img { display: block; height: 260px; width: auto; max-width: 220px; object-fit: cover; border-radius: 16px; border: 2px solid #c9a24a; background: #fcedf3; }
+@media (max-width: 600px) { .fiche-photos-bande img { height: 200px; max-width: 160px; } }
