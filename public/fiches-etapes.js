@@ -42,7 +42,7 @@ export function etapesFiche(form) {
     else if (b.matches('.cp-cases')) b.before(el('p', 'fe-sous-titre', texte));
     else if (b.firstChild?.nodeType === 3) b.firstChild.textContent = texte;
   }
-  const submit = form.querySelector('[type="submit"]'), statut = form.querySelector('[data-fiche-statut]');
+  const submit = form.querySelector('[type="submit"]'), statut = form.querySelector('[data-fiche-statut]'), pourquoi = form.querySelector('[data-creation-pourquoi]');
   const tete = el('div', 'fe-tete', '<div class="fe-barre"><span></span></div><p class="fe-compte" aria-live="polite"></p><div class="fe-pastilles" role="tablist" aria-label="Les cartes du profil"></div>');
   const cartes = el('div', 'fe-cartes');
   const pris = new Set();
@@ -69,9 +69,11 @@ export function etapesFiche(form) {
   const nav = el('div', 'fe-nav', '<button type="button" class="btn btn-line" data-fe-prec>← Précédent</button><button type="button" class="btn btn-ink" data-fe-suiv>Suivant →</button>');
   nav.append(submit);
   // L'ancien contenu (titres « … (suite) », blocs vides) est retiré ; les champs sont déjà dans les cartes.
-  [...form.children].forEach((c) => { if (c !== statut) c.remove(); });
+  [...form.children].forEach((c) => { if (c !== statut && c !== pourquoi) c.remove(); });
   sections.forEach((s) => cartes.append(s));
   form.prepend(tete, cartes, nav);
+  // Pourquoi le bouton est grisé (27 déc. 2026) : juste sous les boutons.
+  if (pourquoi) nav.after(pourquoi);
   if (statut) form.append(statut);
 
   const pastilles = tete.querySelector('.fe-pastilles');
