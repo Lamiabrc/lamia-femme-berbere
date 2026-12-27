@@ -954,51 +954,6 @@ renderSocials();
   } catch { /* */ }
 })();
 
-// Test Google Play : proposé une seule fois à chaque membre connecté (ni dans la version Play elle-même, ni sur iPhone).
-// La réponse est gardée dans le compte (Lamia, 2 déc. 2026 : la question revenait après des « Non », car seul le navigateur
-// s'en souvenait ; un autre appareil, l'appli installée ou un stockage vidé par le téléphone la faisaient oublier).
-(function testeurPlay() {
-  try {
-    if (window.LFB_PLAY) return;
-    const jeton = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
-    const installee = matchMedia('(display-mode: standalone)').matches;
-    const garder = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
-    const api = (corps) => fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify(corps) });
-    // « Oui » : inscription sur la liste des testeurs. « Non » : noté dans le compte. Une fois enregistrée, la réponse n'est plus renvoyée.
-    const envoyer = async (reponse) => {
-      const r = await api(reponse === 'oui' ? { action: 'testeur_play', installee, android: /Android/i.test(navigator.userAgent) } : { action: 'testeur_play_reponse', reponse });
-      if (r.ok) garder('lfb_testeur_play_ok', '1');
-    };
-    // Réponse déjà donnée sur cet appareil mais pas encore gardée dans le compte (tous les « Non » d'avant le 2 déc.) : envoyée discrètement.
-    const ici = localStorage.getItem('lfb_testeur_play');
-    if (ici) { if (jeton && !localStorage.getItem('lfb_testeur_play_ok')) envoyer(ici).catch(() => {}); return; }
-    if (!jeton || location.pathname.startsWith('/tableau-de-bord')) return;
-    // Sur iPhone, le test Google Play est impossible : la question n'est pas posée.
-    if (/iPhone|iPod/i.test(navigator.userAgent)) return;
-    const afficher = () => {
-      const d = document.createElement('div');
-      d.className = 'lfb-testeur-play';
-      d.innerHTML = '<p><strong>TAYRI arrive sur Google Play.</strong> Tu veux la tester en avant-première ?</p><p><button type="button" class="btn btn-ink" data-oui>Oui</button> <button type="button" class="btn btn-line" data-non>Non</button> <button type="button" class="btn btn-line" data-iphone>Non, je suis sur iPhone</button></p>';
-      const refuser = (v) => { garder('lfb_testeur_play', v); d.remove(); envoyer(v).catch(() => {}); };
-      d.querySelector('[data-non]').onclick = () => refuser('non');
-      d.querySelector('[data-iphone]').onclick = () => refuser('iphone');
-      d.querySelector('[data-oui]').onclick = async () => {
-        garder('lfb_testeur_play', 'oui');
-        try { await envoyer('oui'); } catch { /* */ }
-        d.innerHTML = '<p><strong>Merci !</strong> Tu recevras le lien de Google Play sur ton adresse email. Il faut un téléphone Android avec cette adresse Gmail.</p>';
-        setTimeout(() => d.remove(), 4000);
-      };
-      setTimeout(() => document.body.append(d), 4000);
-    };
-    // Le compte a peut-être déjà répondu sur un autre appareil : on le vérifie avant de poser la question.
-    api({ action: 'testeur_play_reponse' }).then((r) => (r.ok ? r.json() : null)).then((r) => {
-      if (!r?.ok) return; // vérification impossible : pas de question cette fois-ci
-      if (r.repondu) { garder('lfb_testeur_play', r.reponse || 'non'); garder('lfb_testeur_play_ok', '1'); return; }
-      afficher();
-    }).catch(() => {});
-  } catch { /* */ }
-})();
-
 // Parrainage (23 nov. 2026) : un lien ?invite=<n° de profil> est gardé sur l'appareil ; une fois le compte créé, il est envoyé une seule fois.
 (function parrainage() {
   try {
@@ -1052,35 +1007,6 @@ renderSocials();
     addEventListener('pagehide', () => { pageActive = false; lecture.invalider(); });
     addEventListener('pageshow', () => { pageActive = true; depuisCache(); lecture.actualiser(); });
     setInterval(() => { if (document.visibilityState === 'visible') { depuisCache(); lecture.actualiser(); } }, 60_000);
-  } catch { /* */ }
-})();
-
-// Testeurs sur la liste Google Play (14 nov. 2026) : bandeau avec le bouton qui ouvre directement « Devenir testeur ».
-// Google ne compte que ceux qui ont appuyé sur ce bouton. Revient tous les 2 jours tant que le membre n'a pas dit « C'est fait ».
-(function devenirTesteur() {
-  try {
-    if (window.LFB_PLAY || /^\/(confidences-lamia|tableau-de-bord|admin|pilotage)/.test(location.pathname)) return;
-    if (localStorage.getItem('lfb_testeur_fait') === '1') return;
-    if (Date.now() - Number(localStorage.getItem('lfb_testeur_relance') || 0) < 2 * 864e5) return;
-    const jeton = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
-    if (!jeton) return;
-    fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'testeur_play_moi' }) })
-      .then((r) => (r.ok ? r.json() : null)).then((r) => {
-        if (!r?.sur_liste || !/^https:\/\/play\.google\.com\//.test(r.lien || '')) return;
-        const d = document.createElement('div');
-        d.className = 'lfb-testeur-play';
-        d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Test de TAYRI sur Google Play');
-        d.innerHTML = '<p><strong>Dernière étape pour tester TAYRI.</strong> Sur ton téléphone Android, ouvre la page Google Play et appuie sur « Devenir testeur », avec ton adresse Gmail. Sans ça, Google ne te compte pas.</p><p><a class="btn btn-ink" target="_blank" rel="noopener" data-ouvrir>Devenir testeur</a> <button type="button" class="btn btn-line" data-fait>C’est fait</button> <button type="button" class="btn btn-line" data-plus-tard>Plus tard</button></p>';
-        d.querySelector('[data-ouvrir]').href = r.lien;
-        const garder = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
-        d.querySelector('[data-ouvrir]').addEventListener('click', () => { garder('lfb_testeur_relance', String(Date.now())); setTimeout(() => d.remove(), 500); });
-        d.querySelector('[data-fait]').onclick = () => { garder('lfb_testeur_fait', '1'); d.remove(); };
-        d.querySelector('[data-plus-tard]').onclick = () => { garder('lfb_testeur_relance', String(Date.now())); d.remove(); };
-        // Un autre bandeau du même endroit (message de Lamia) passe d'abord.
-        let essais = 0;
-        const montrer = () => { if (document.querySelector('.lfb-testeur-play') && essais++ < 40) { setTimeout(montrer, 3000); return; } document.body.append(d); };
-        setTimeout(montrer, 3000);
-      }).catch(() => {});
   } catch { /* */ }
 })();
 

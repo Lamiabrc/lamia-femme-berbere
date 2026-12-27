@@ -149,7 +149,7 @@ async function render() {
   monCoaching(session);
   demasquages(session);
   mesBlocages(session);
-  invitationBeta(session);
+
   invitationModerateur(session);
 }
 

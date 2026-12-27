@@ -42,8 +42,7 @@ export async function GET(request) {
     await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compensation_soirees_cron' }) }), { cron: true }).catch(() => null);
     // Agence matrimoniale : paiements ouverts au 15e jour (email à la personne), contrats arrivés à leur fin.
     await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'agence_cron' }) }), { cron: true }).catch(() => null);
-    // Les testeurs ajoutés à la liste Google Play reçoivent le lien du test dans leur conversation avec Lamia.
-    await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'testeurs_play_cron' }) }), { cron: true }).catch(() => null);
+    // L'appli est publiée sur Google Play (27 déc. 2026) : plus d'envoi de lien de test.
     return json({ ok: true, ...nouveautes, rappels: r ? (await r.json().catch(() => ({}))).rappels ?? null : null });
   }
   catch (e) { console.error('nouveautes failed', e?.message); return json({ error: 'temporary_failure' }, 502); }

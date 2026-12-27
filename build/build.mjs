@@ -901,7 +901,6 @@ page(
       <h2>Mes discussions</h2>
       <p>Retrouve vos échanges privés. L’état et le temps restant de chaque discussion sont indiqués ci-dessous.</p>
       <div class="espace-profil" id="moderateur" data-espace-moderateur hidden></div>
-      <div class="espace-profil" id="beta" data-espace-beta hidden></div>
       <div class="espace-profil" data-espace-blocages hidden><h3>Profils bloqués</h3><ul data-blocages-liste></ul></div>
       <p class="parcours-livre"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gem"/></svg> Vous suivez le parcours de mariage de Lamia, détaillé dans l’ebook <a class="text-link" href="/werdi-ouvre-les-yeux/"><em>Werdi, ouvre les yeux !</em></a></p>
       <div data-espace-discussion></div>
@@ -1452,7 +1451,6 @@ page(
       <button type="button" data-filtre="en_cours" aria-pressed="false">En cours <b data-n="en_cours"></b></button>
       <button type="button" data-filtre="termine" aria-pressed="false">Terminé <b data-n="termine"></b></button>
       <button type="button" data-filtre="tous" aria-pressed="false">Tout</button>
-      <button type="button" data-ouvrir-testeurs><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Testeurs Play <b data-n-testeurs></b></button>
       <button type="button" data-ouvrir-ecrire-a><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Écrire à un membre</button>
     </nav>
     <form class="cl-carte cl-ecrire-a" data-ecrire-a hidden>
@@ -1557,14 +1555,6 @@ page(
       <div data-nouv-liste></div>
     </details>
     <div data-annonces hidden></div>
-  </section>
-
-  <section class="cl-reglages" data-testeurs-vue hidden>
-    <h2>Testeurs Google Play</h2>
-    <p class="cl-aide">Chaque membre qui répond « Oui » sur le site arrive ici (et tu reçois une alerte). Le matin, la tâche programmée l’ajoute à la liste « Testeurs TAYRI » de la Play Console ; le soir, il reçoit le lien du test dans sa conversation avec toi. Tu peux lui écrire ou ouvrir son profil.</p>
-    <p class="cl-aide" data-testeurs-resume></p>
-    <p class="cl-aide">Google ne compte que ceux qui ont appuyé sur « Devenir testeur ». Sur le site, un bandeau le leur rappelle avec le bouton. <button type="button" class="cl-btn cl-petit" data-testeurs-email>Envoyer l’email « Devenir testeur »</button> <button type="button" class="cl-btn cl-petit" data-testeurs-relancer>Envoyer la notification « Devenir testeur »</button> <span data-testeurs-relance role="status"></span></p>
-    <div class="cl-carte" data-testeurs></div>
   </section>
 
   <section class="cl-reglages" data-reglages-vue hidden>
