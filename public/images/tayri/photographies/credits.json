@@ -1,0 +1,23 @@
+{
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "transformations": "Orientation automatique, redimensionnement et conversion WebP. Recadrage d’affichage par object-fit ; aucune génération ni retouche sémantique.",
+  "photos": [
+    {
+      "id": "kabylie",
+      "fichier": "Djurdura_mountains_and_autumns_trees.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Djurdura_mountains_and_autumns_trees.jpg",
+      "auteur": "Ameene.med",
+      "source": "https://commons.wikimedia.org/wiki/File:Djurdura_mountains_and_autumns_trees.jpg",
+      "description": "Djurdjura vu depuis Larbaa Nath Irathen, photographié le 27 août 2021."
+    },
+    {
+      "id": "djurdjura",
+      "fichier": "Massif_of_The_Djurdjura_from_kabylie.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Massif_of_The_Djurdjura_from_kabylie.jpg",
+      "auteur": "Ghiles Allali",
+      "source": "https://commons.wikimedia.org/wiki/File:Massif_of_The_Djurdjura_from_kabylie.jpg",
+      "description": "Massif du Djurdjura en Kabylie, photographié le 23 mai 2020."
+    }
+  ]
+}

@@ -1,8 +1,8 @@
-// Annonces de rencontre : dépôt (Patio et Confidences) et affichage des annonces vérifiées par Lamia.
+// Annonces de rencontre : dépôt et affichage après examen par Lamia.
 import { api, esc, PUBLIC_KEY, creerCompte, matchsOuverts, SECURITE_APPLI } from './confidences-commun.js';
 import { O, lib, secteurLisible, telephoneNormal, foiEtVie, badgesProfil, origineLisible, metierEtReligion, texteCredible } from './matching-options.mjs';
 import { createClient } from '/vendor/supabase.mjs';
-import { composerInscription, brouillonLocal, perime, valeursBrouillon } from './inscription-courte.mjs';
+import { composerInscription, brouillonLocal, perime, valeursBrouillon, champBrouillon, restaurerValeursBrouillon } from './inscription-courte.mjs';
 
 // Compte (le même que « Mon espace ») : chaque profil y est lié pour pouvoir être modifié.
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
@@ -14,7 +14,7 @@ const say = (el, m, err = false) => { if (!el) return; el.textContent = m; el.cl
 const ERR = {
   consent_required: 'Coche les cases obligatoires en bas du formulaire pour continuer.',
   identite_trop: 'Une seule photo de pièce d’identité suffit.',
-  missing_name: 'Indique ton prénom (ou un petit nom).',
+  missing_name: 'Indique ton prénom ou ton pseudo.',
   missing_genre: 'Dis-nous si tu es une femme ou un homme.',
   invalid_birth_date: 'Vérifie ta date de naissance.',
   mineur: 'Les annonces sont réservées aux personnes majeures (18 ans et plus).',
@@ -59,7 +59,7 @@ export function resultatInscriptionHtml(fin = {}, { prenom = '', session = null 
   let suite;
   if (fin.en_ligne === true) suite = '<p>Il est en ligne : tu peux découvrir les profils dès maintenant.</p><p><a class="btn btn-ink" href="/rencontres/swipe/">Découvrir les profils</a></p>';
   else if (manques.length) suite = `<p>Pour mettre ton profil en ligne, voici les éléments à compléter :</p><ul>${manques.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><p><a class="btn btn-ink" href="/mon-espace/#completer">Compléter mon profil</a></p>`;
-  else if (fin.statut === 'a_verifier') suite = '<p>Ton profil attend maintenant la vérification de Lamia. Tu peux suivre son avancement dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Suivre mon profil</a></p>';
+  else if (fin.statut === 'a_verifier') suite = '<p>Ton profil attend maintenant l’examen de Lamia avant sa publication. Tu peux suivre son avancement dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Suivre mon profil</a></p>';
   else suite = '<p>Retrouve le suivi de ton profil dans ton espace.</p><p><a class="btn btn-ink" href="/mon-espace/">Retrouver mon espace</a></p>';
   const email = session?.user?.user_metadata?.a_reconfirmer === true ? '<p>Ton adresse email reste à confirmer. Retrouve le suivi de ton compte dans <a href="/mon-espace/">Mon espace</a>.</p>' : '';
   return `<div class="annonce-merci"><p class="lfb-azul" lang="ber">ⵜⴰⵏⴻⵎⵎⵉⵔⵜ</p><h3>Merci ${esc(prenom)}, ton profil est bien arrivé.</h3>${suite}${email}</div>`;
@@ -76,7 +76,7 @@ export function formulaireHtml() {
     <h3><span>0</span> Pour commencer</h3>
     <p class="annonce-sous annonce-moi">Moi</p>
     <div class="annonce-grille">
-      <label>Ton prénom <small>(ou un petit nom)</small><input name="prenom" maxlength="60" autocomplete="given-name" required></label>
+      <label>Ton prénom ou ton pseudo <small>(pseudo accepté)</small><input name="prenom" maxlength="60" autocomplete="given-name" required></label>
       <fieldset class="annonce-choix"><legend>Tu es</legend>
       <label><input type="radio" name="genre" value="femme"> Femme</label>
       <label><input type="radio" name="genre" value="homme"> Homme</label>
@@ -220,7 +220,7 @@ export function formulaireHtml() {
   </div>
   <div class="annonce-etape annonce-id" data-plus-tard>
     <h3><span>5</span> Facultatif : ta pièce d’identité, pour un profil encore plus sûr</h3>
-    <p class="annonce-aide">Ce n’est pas obligatoire. Mais un profil vérifié <strong>avec pièce d’identité</strong> porte un badge renforcé dans les annonces et inspire davantage confiance. Prends en photo ta carte d’identité, ton passeport ou ton titre de séjour, <strong>en posant ta main (ou un doigt) sur le numéro du document</strong> pour le cacher. Lamia vérifie seulement que la personne de l’annonce existe vraiment et qu’elle est majeure.</p>
+    <p class="annonce-aide">Ce n’est pas obligatoire. Le badge <strong>« Identité vérifiée »</strong> apparaît seulement après un contrôle spécifique par Lamia, jamais au seul dépôt du document. Prends en photo ta carte d’identité, ton passeport ou ton titre de séjour, <strong>en posant ta main (ou un doigt) sur le numéro du document</strong> pour le cacher.</p>
     <p class="annonce-aide"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lock"/></svg> Cette photo n’est <strong>jamais publiée</strong>. Seule Lamia la voit, et elle est <strong>supprimée dès la vérification faite</strong>.</p>
     <label class="annonce-depot">＋ Ajouter la photo de ma pièce d’identité<input type="file" accept="image/*,.pdf,application/pdf" data-identite></label>
     <ul class="annonce-apercu" data-identite-liste></ul>
@@ -364,7 +364,7 @@ function appliquerInteret(box) {
   const info = form.querySelector('[data-interet-info]');
   form.prepend(info);
   info.hidden = false;
-  info.textContent = `Le profil n° ${ref} t’intéresse : crée ton profil ci-dessous. Lamia est prévenue et regarde si vous pouvez correspondre. Ton identité reste secrète.`;
+  info.textContent = `Le profil n° ${ref} t’intéresse. Aucun intérêt n’a été envoyé. Crée ton profil ci-dessous ; tu pourras confirmer ton choix après son examen par Lamia.`;
 }
 
 async function monterFormulaireConnecte(box, { existant = null, token = null } = {}) {
@@ -427,7 +427,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
   const corrige = (e) => e.target.closest?.('.is-manquant, label')?.classList.remove('is-manquant');
   form.addEventListener('input', corrige); form.addEventListener('change', corrige);
   if (existant) return monterEdition(form, st, existant, token);
-  const court = composerInscription(form, { optionsOrigine: O.origine, esc });
+  const court = composerInscription(form, { optionsOrigine: O.origine, esc, libelle: lib });
   court.connexion(sessionInitiale);
   let scope = sessionInitiale?.user.id || 'invite', etapes;
   let historique=null;
@@ -444,7 +444,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     const manques = [];
     const manque = (texte, el) => manques.push({ texte, el });
     const live = estLive();
-    if (!f.prenom.value.trim()) manque('Ton prénom (ou un petit nom)', f.prenom);
+    if (!f.prenom.value.trim()) manque('Ton prénom ou ton pseudo', f.prenom);
     if (!form.querySelector('[name=genre]:checked')) manque('Femme ou homme', form.querySelector('[name=genre]')?.closest('label'));
     const ans = Number.parseInt(f.age.value, 10);
     if (!f.age.value.trim()) manque('Ton âge', f.age);
@@ -491,17 +491,24 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
   const sauverEtape = async()=>{await sauverCourt();if(sessionInitiale)await api({action:'annonce_brouillon',donnees:reponses(),etape:etapes.index()+1},sessionInitiale.access_token).catch(()=>{});};
   etapes = monterEtapes(form, { calculerManques, afficherManques, court: true, sauvegarder: sauverEtape });
   const pause=document.createElement('button');pause.type='button';pause.className='inscription-pause';pause.textContent='Continuer plus tard';
-  form.append(pause,form.querySelector('.inscription-confiance'));
+  const retourPause=document.createElement('p');retourPause.className='form-status inscription-brouillon-statut';retourPause.dataset.brouillonStatut='';retourPause.setAttribute('role','status');retourPause.setAttribute('aria-live','polite');retourPause.setAttribute('aria-atomic','true');
+  form.append(pause,retourPause);
+  const erreurBrouillon='Le brouillon n’a pas pu être enregistré sur cet appareil. Garde cette page ouverte et réessaie.';
   pause.addEventListener('click',async()=>{
-    const ok=await sauverCourt();
-    if(sessionInitiale) await api({action:'annonce_brouillon',donnees:reponses(),etape:etapes.index()+1},sessionInitiale.access_token).catch(()=>{});
-    say(st,ok?'Tes réponses et tes photos sont gardées 7 jours sur cet appareil. Reviens ici pour reprendre.':'Ce navigateur ne permet pas de garder le brouillon. Garde cette page ouverte, ou utilise Safari ou Chrome.',!ok);
-    st.scrollIntoView({block:'nearest'});
+    pause.disabled=true;say(retourPause,'Enregistrement du brouillon…');
+    try{
+      const ok=await sauverCourt();
+      say(retourPause,ok?'Brouillon enregistré sur cet appareil pendant 7 jours. Reviens avec le même navigateur pour reprendre à l’étape où tu t’es arrêté(e). Ton e-mail et ton mot de passe ne sont pas enregistrés dans ce brouillon.':erreurBrouillon,!ok);
+      // L’accusé local ne dépend pas du serveur : il ne promet pas une reprise entre appareils.
+      if(ok&&sessionInitiale)api({action:'annonce_brouillon',donnees:reponses(),etape:etapes.index()+1},sessionInitiale.access_token).catch(()=>{});
+      retourPause.scrollIntoView({block:'nearest'});
+    }finally{pause.disabled=false;}
   });
-  form.addEventListener('input',()=>{sauverCourt();});form.addEventListener('change',()=>{sauverCourt();});
+  const sauverSaisie=()=>{sauverCourt().then(ok=>{if(!ok)say(retourPause,erreurBrouillon,true);});};
+  form.addEventListener('input',sauverSaisie);form.addEventListener('change',sauverSaisie);
   let reprise=null;
   try { reprise=await brouillonLocal(scope);if(perime(reprise)){await brouillonLocal(scope,null);reprise=null;} } catch { erreurStockage=true; }
-  if(!reprise&&sessionInitiale)try{const r=await api({action:'annonce_brouillon'},sessionInitiale.access_token);if(r.brouillon)reprise={savedAt:Date.parse(r.brouillon.saved_at),valeurs:r.brouillon.donnees,etape:r.brouillon.etape-1,medias:[],depuisServeur:true};}catch{/* le formulaire reste utilisable */}
+  if(!reprise&&sessionInitiale)try{const r=await api({action:'annonce_brouillon'},sessionInitiale.access_token);const distant=r.brouillon?{savedAt:Date.parse(r.brouillon.saved_at),valeurs:r.brouillon.donnees,etape:r.brouillon.etape-1,medias:[],depuisServeur:true}:null;if(!perime(distant))reprise=distant;}catch{/* le formulaire reste utilisable */}
   // Après connexion d'un compte existant : proposer explicitement le brouillon commencé
   // avant connexion, sans le recopier automatiquement dans un autre compte.
   if(!reprise&&sessionInitiale)try{const invite=await brouillonLocal('invite');if(!perime(invite))reprise={...invite,scopeInvite:true};}catch{/* */}
@@ -509,24 +516,39 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
   if(!reprise)try{
     const ancien=JSON.parse(localStorage.getItem(BROUILLON)||'null');
     if(ancien&&typeof ancien==='object'){
+      // Fixer une seule fois le départ des sept jours pour les anciens formats sans date.
+      if(!Number.isFinite(ancien._savedAt)){ancien._savedAt=Date.now();localStorage.setItem(BROUILLON,JSON.stringify(ancien));}
+      if(perime({savedAt:ancien._savedAt})){localStorage.removeItem(BROUILLON);throw new Error('brouillon_expire');}
       const matching={};for(const k of [...CHAMPS,...LISTES,...CASES])if(Object.hasOwn(ancien,k))matching[k]=CASES.includes(k)?(Array.isArray(ancien[k])?ancien[k].length>0:ancien[k]===true):ancien[k];
-      reprise={savedAt:Date.now(),valeurs:{...ancien,origineCourte:ancien.origineTags?.[0]||'',historique:{profil:ancien.profil||'',matching}},etape:0,medias:[]};
+      reprise={savedAt:ancien._savedAt,valeurs:{...ancien,origineCourte:ancien.origineTags?.[0]||'',historique:{profil:ancien.profil||'',matching}},etape:0,medias:[],ancienLocal:true};
     }
   }catch{/* ancien brouillon illisible : rien n'est effacé */}
   if(reprise){
     form.hidden=true;
-    const choix=document.createElement('div');choix.className='inscription-reprise';choix.innerHTML=`<h3>On reprend là où tu en étais ?</h3><p>${reprise.depuisServeur?'Tes réponses sont retrouvées dans ton compte. Choisis de nouveau tes photos sur cet appareil.':'Tes réponses et tes photos ont été gardées sur cet appareil pendant 7 jours. Ton mot de passe n’est pas enregistré.'}</p><button class="btn btn-ink" type="button" data-reprendre>Reprendre mon inscription</button><button class="inscription-pause" type="button" data-recommencer>Commencer une autre inscription</button>`;box.prepend(choix);
+    const choix=document.createElement('div');choix.className='inscription-reprise';choix.innerHTML=`<h3>Tu as un profil en cours</h3><p>Reprends ton brouillon à l’étape où tu t’es arrêté(e).</p><p>${reprise.depuisServeur?'Tes réponses sont retrouvées dans ton compte. Choisis de nouveau tes photos sur cet appareil.':'Tes réponses et tes photos sont conservées sur cet appareil pendant 7 jours après la dernière sauvegarde. Ton e-mail, ton mot de passe et tes accords de partage ne sont pas restaurés.'}</p><button class="btn btn-ink" type="button" data-reprendre>Reprendre mon brouillon</button><button class="inscription-pause" type="button" data-recommencer>Supprimer le brouillon</button><div data-confirmer-suppression hidden><p>Supprimer le brouillon de cet appareil ?</p><button class="btn btn-line" type="button" data-supprimer-confirmer>Oui, supprimer le brouillon</button><button class="btn btn-line" type="button" data-supprimer-annuler>Garder mon brouillon</button></div><p class="form-status" role="status" data-reprise-statut></p>`;box.prepend(choix);
     $('[data-reprendre]',choix).addEventListener('click',async()=>{
       historique=reprise.valeurs?.historique||null;
-      for(const [nom,v] of Object.entries(reprise.valeurs||{})){const el=form.querySelector(`[name="${CSS.escape(nom)}"]`);if(!el||el.type==='password'||el.type==='file'||nom==='email')continue;if(['checkbox','radio'].includes(el.type)){if(el.type==='radio')form.querySelectorAll(`[name=${nom}]`).forEach(x=>x.checked=x.value===v);else el.checked=v===true;}else el.value=v;}
+      restaurerValeursBrouillon(form,reprise.valeurs||{});
       court.origine.dispatchEvent(new Event('change',{bubbles:true}));medias=(reprise.medias||[]).filter(x=>x instanceof Blob).slice(0,2);
       if(reprise.envoi)envoi={...reprise.envoi,faits:new Set(reprise.envoi.faits||[])};
       form.hidden=false;choix.remove();etapes.montrer(reprise.etape||0);majMedias();
       if(reprise.scopeInvite && await sauverCourt())await brouillonLocal('invite',null).catch(()=>{});
     });
-    $('[data-recommencer]',choix).addEventListener('click',async()=>{await brouillonLocal(scope,null).catch(()=>{});form.hidden=false;choix.remove();});
+    const confirmation=$('[data-confirmer-suppression]',choix),statutReprise=$('[data-reprise-statut]',choix);
+    $('[data-recommencer]',choix).addEventListener('click',()=>{confirmation.hidden=false;$('[data-supprimer-confirmer]',choix).focus();});
+    $('[data-supprimer-annuler]',choix).addEventListener('click',()=>{confirmation.hidden=true;$('[data-recommencer]',choix).focus();});
+    $('[data-supprimer-confirmer]',choix).addEventListener('click',async e=>{
+      const bouton=e.currentTarget;bouton.disabled=true;say(statutReprise,'Suppression du brouillon…');
+      try{
+        await sauvegarde;
+        if(reprise.depuisServeur&&sessionInitiale)await api({action:'annonce_brouillon_supprimer'},sessionInitiale.access_token);
+        else if(reprise.ancienLocal)localStorage.removeItem(BROUILLON);
+        else await brouillonLocal(reprise.scopeInvite?'invite':scope,null);
+        form.hidden=false;choix.remove();say(retourPause,'Le brouillon a été supprimé. Tu peux commencer un nouveau profil.');
+      }catch{say(statutReprise,'Le brouillon n’a pas pu être supprimé. Réessaie ; il reste disponible pour la reprise.',true);bouton.disabled=false;}
+    });
   }
-  else window.lfbEvent?.('inscription_etape_1');
+  else {window.lfbEvent?.('inscription_etape_1');if(erreurStockage)say(retourPause,erreurBrouillon,true);}
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = form.elements;
@@ -771,7 +793,7 @@ function carte(a) {
   return `<article class="annonce-carte annonce-anonyme ${a.genre === 'homme' ? 'est-homme' : a.genre === 'femme' ? 'est-femme' : ''}">
     <div class="annonce-sceau" aria-hidden="true"><img src="/images/outil/${a.genre === 'femme' ? 'avatar-femme' : 'avatar-homme'}.webp" alt="" width="80" height="80"></div>
     <div class="annonce-texte">
-      <p class="annonce-ref${a.piece_identite ? ' is-piece' : ''}">Profil n° ${a.ref} · ${a.piece_identite ? '✓ vérifié par Lamia' : a.attente_validation ? 'Annonce présentée en live par Lamia' : a.outil ? (a.confirme ? '✓ vérifié par Lamia · confirmé' : '✓ vérifié par Lamia · en attente de confirmation') : '✓ profil vérifié'}</p>
+      <p class="annonce-ref${a.piece_identite ? ' is-piece' : ''}">Profil n° ${a.ref} · ${a.piece_identite ? 'Identité vérifiée' : a.examine === true ? 'Profil examiné par Lamia' : a.attente_validation ? 'Annonce présentée en live par Lamia' : a.outil && !a.confirme ? 'En attente de confirmation' : 'Profil de rencontre'}</p>
       ${badgesProfil(a)}
       <h3>${esc(infos.slice(0, 2).join(', '))}</h3>
       <p class="annonce-lieu"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lieu"/></svg>${esc([a.ville, ...infos.slice(2)].filter(Boolean).join(' · '))}</p>
@@ -953,9 +975,9 @@ function monterEtapes(form, { calculerManques, afficherManques, edition = false,
   // Brouillon : tout ce qui est écrit est gardé sur ce téléphone (sauf les fichiers), pour reprendre plus tard.
   const sauver = () => {
     try {
-      const v = { _etape: i };
+      const v = { _etape: i, _savedAt: Date.now() };
       for (const el of form.elements) {
-        if (!el.name || ['file', 'hidden', 'password'].includes(el.type) || el.name === 'email' || el.name === 'zz_site') continue;
+        if (!champBrouillon(el)) continue;
         if (el.type === 'checkbox') { if (el.checked) (v[el.name] ||= []).push(el.value); }
         else if (el.type === 'radio') { if (el.checked) v[el.name] = el.value; }
         else if (el.value) v[el.name] = el.value;
@@ -968,7 +990,7 @@ function monterEtapes(form, { calculerManques, afficherManques, edition = false,
   if (brouillon) {
     const remplir = () => {
       for (const el of form.elements) {
-        if (!el.name || !(el.name in brouillon) || ['file', 'hidden', 'password'].includes(el.type) || el.name === 'email') continue;
+        if (!champBrouillon(el) || !(el.name in brouillon)) continue;
         const val = brouillon[el.name];
         if (el.type === 'checkbox') el.checked = Array.isArray(val) && val.includes(el.value);
         else if (el.type === 'radio') el.checked = el.value === val;

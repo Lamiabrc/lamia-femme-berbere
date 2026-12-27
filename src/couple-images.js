@@ -1,72 +1,73 @@
-// Les petites images de « Notre couple » (Lamia, 16 nov. 2026 : « des images au lieu d'emoji, une ambiance d'amour »).
-// Dessins maison en SVG, aux couleurs de la Maison : un médaillon dégradé (rose, lilas, or, menthe) et un trait bordeaux.
-const COEUR = 'M24 33.5s-9.5-5.9-9.5-12.4a5.2 5.2 0 0 1 9.5-2.9 5.2 5.2 0 0 1 9.5 2.9c0 6.5-9.5 12.4-9.5 12.4z';
-const petitCoeur = (x, y, k = 0.45) => `<path transform="translate(${x} ${y}) scale(${k}) translate(-24 -24)" d="${COEUR}" fill="#E0567A" stroke="none"/>`;
-const visage = (bouche, yeux = '<circle cx="20" cy="22" r="1.4" fill="#7A1F35" stroke="none"/><circle cx="28" cy="22" r="1.4" fill="#7A1F35" stroke="none"/>') => `<circle cx="24" cy="24.5" r="11" fill="#fff"/>${yeux}${bouche}<circle cx="17.5" cy="27" r="1.6" fill="#F7B6C6" stroke="none"/><circle cx="30.5" cy="27" r="1.6" fill="#F7B6C6" stroke="none"/>`;
+// Pictogrammes de « Notre couple » : traits sobres, sans médaillon ni dégradé.
+// Les libellés accessibles restent dans les titres, boutons et champs appelants.
+const COEUR = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z';
+const ALLIANCES = '<circle cx="8.5" cy="14" r="5.5"/><circle cx="15.5" cy="14" r="5.5"/><path d="m15.5 3 2 2.5-2 2.5-2-2.5Z"/>';
+const CADEAU = '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8.5A3 3 0 1 1 12 5.5Zm0 0h3.5A3 3 0 1 0 12 5.5Z"/>';
+const FEUILLE = '<path d="M4 20C3 10 8 4 20 4c0 12-6 17-16 16ZM4 20 15 9"/>';
+const BULLE = '<path d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>';
+const SOLEIL = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
 
-const DESSINS = {
-  // Humeurs
-  h1: ['lilas', visage('<path d="M19.5 31q4.5-3.5 9 0"/>', '<path d="M18.5 22.5l3-1.2M29.5 22.5l-3-1.2"/>')],
-  h2: ['lilas', visage('<path d="M20 30h8"/>')],
-  h3: ['menthe', visage('<path d="M19.5 28.5q4.5 2.5 9 0"/>')],
-  h4: ['or', visage('<path d="M19 27.5q5 5.5 10 0" fill="#fff"/>', '<path d="M18.5 22.5q1.5-2 3 0M26.5 22.5q1.5-2 3 0"/>')],
-  h5: ['rose', visage('<path d="M19 27.5q5 5.5 10 0" fill="#fff"/>', `${petitCoeur(20, 22, 0.28)}${petitCoeur(28, 22, 0.28)}`)],
-  // Onglets et rubriques
-  nous: ['rose', `<path transform="translate(-4 2) scale(.82) translate(5 5)" d="${COEUR}" fill="#fff"/><path transform="translate(7 -2) scale(.7) translate(10 10)" d="${COEUR}" fill="#F7B6C6"/>`],
-  douceurs: ['rose', `<rect x="12" y="16" width="24" height="17" rx="3" fill="#fff"/><path d="M12.5 17.5l11.5 8.5 11.5-8.5"/>${petitCoeur(24, 29.5, 0.32)}`],
-  jeux: ['lilas', `<rect x="13" y="15" width="14" height="19" rx="2.5" fill="#fff" transform="rotate(-12 20 24)"/><rect x="21" y="14" width="14" height="19" rx="2.5" fill="#fff" transform="rotate(10 28 24)"/>${petitCoeur(28.5, 23.5, 0.3)}`],
-  planning: ['or', `<rect x="12.5" y="15" width="23" height="20" rx="3.5" fill="#fff"/><path d="M12.5 21h23M18 12.5v5M30 12.5v5"/>${petitCoeur(24, 28, 0.3)}`],
-  mariage: ['or', `<circle cx="20" cy="27" r="7" fill="none"/><circle cx="28" cy="27" r="7" fill="none"/><path d="M28 13.5l2.5 3-2.5 3-2.5-3z" fill="#fff"/><path d="M28 19.5v.5"/>`],
-  aide: ['menthe', `<path d="M12 28c3 6 21 6 24 0"/><path d="M16 31.5c-2-1-3.5-3-3.5-5"/><path transform="translate(0 -3) scale(.75) translate(8 8)" d="${COEUR}" fill="#fff"/>`],
-  // Activités
-  rendez_vous: ['rose', '<path d="M15 14h7l-.8 7a2.7 2.7 0 0 1-5.4 0z" fill="#fff"/><path d="M18.5 23.8V33M15.5 33h6"/><path d="M26 14h7l-.8 7a2.7 2.7 0 0 1-5.4 0z" fill="#fff"/><path d="M29.5 23.8V33M26.5 33h6"/><path d="M24 11.5v2M21.5 12.5l1 1M26.5 12.5l-1 1"/>'],
-  balade: ['menthe', '<path d="M15 33c0-11 7.5-18 19-18 0 11-7 18-19 18z" fill="#fff"/><path d="M15 33l11-11"/>'],
-  repas: ['or', '<circle cx="24" cy="25" r="8.5" fill="#fff"/><circle cx="24" cy="25" r="4.5"/><path d="M12 15v6a2 2 0 0 0 2 2v10M14 15v5M36 15c-2 2-2 6 0 8v10"/>'],
-  rituel: ['or', '<rect x="19.5" y="22" width="9" height="13" rx="1.5" fill="#fff"/><path d="M24 12.5c2.5 3 2.5 5.5 0 7.5-2.5-2-2.5-4.5 0-7.5z" fill="#FBD38D"/><path d="M24 20v2"/>'],
-  gratitude: ['rose', '<circle cx="24" cy="17.5" r="4" fill="#fff"/><circle cx="17.5" cy="22.5" r="4" fill="#fff"/><circle cx="30.5" cy="22.5" r="4" fill="#fff"/><circle cx="20" cy="29.5" r="4" fill="#fff"/><circle cx="28" cy="29.5" r="4" fill="#fff"/><circle cx="24" cy="24" r="3.2" fill="#F6C760"/>'],
-  famille: ['menthe', `<path d="M13 24l11-9.5L35 24v10.5H13z" fill="#fff"/>${petitCoeur(24, 28, 0.35)}`],
-  coaching: ['lilas', '<path d="M13 16.5h22a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5H22l-5.5 4.5v-4.5H13A2.5 2.5 0 0 1 10.5 28v-9a2.5 2.5 0 0 1 2.5-2.5z" fill="#fff"/><path d="M17 22h14M17 26h9"/>'],
-  autre: ['lilas', '<path d="M24 12.5l2.6 8.9 8.9 2.6-8.9 2.6-2.6 8.9-2.6-8.9-8.9-2.6 8.9-2.6z" fill="#fff"/>'],
-  // Cadeaux
-  bijou: ['or', '<path d="M15 15c2 8 5 12 9 12s7-4 9-12"/><path d="M24 27l3 3.5-3 4-3-4z" fill="#fff"/><circle cx="18" cy="21.5" r="1" fill="#7A1F35" stroke="none"/><circle cx="30" cy="21.5" r="1" fill="#7A1F35" stroke="none"/>'],
-  parfum: ['rose', '<rect x="16.5" y="21" width="15" height="14" rx="4" fill="#fff"/><rect x="20.5" y="16.5" width="7" height="4.5" rx="1" fill="#F7B6C6"/><path d="M24 13.5v3M29 14l2-1.5M29 16.5h2.5"/>'],
-  fleurs: ['rose', '<path d="M24 35l-4-12M24 35l4-12M24 35V22"/><circle cx="19.5" cy="19" r="4" fill="#fff"/><circle cx="28.5" cy="19" r="4" fill="#F7B6C6"/><circle cx="24" cy="15.5" r="4" fill="#fff"/><path d="M19 31h10"/>'],
-  chocolat: ['or', `<path transform="translate(0 1)" d="${COEUR}" fill="#fff"/><path d="M19.5 21h9M18 25h12M21 29h6"/>`],
-  diner: ['lilas', '<path d="M11.5 31h25"/><path d="M14 31a10 10 0 0 1 20 0z" fill="#fff"/><circle cx="24" cy="19" r="1.6" fill="#fff"/>'],
-  spa: ['menthe', '<path d="M24 33c-5-3-6.5-8-5-14 3 1.5 5 4.5 5 8 0-3.5 2-6.5 5-8 1.5 6 0 11-5 14z" fill="#fff"/><path d="M24 33c-5 0-9.5-2.5-11-7 3.5-.5 7 .5 9 3M24 33c5 0 9.5-2.5 11-7-3.5-.5-7 .5-9 3"/>'],
-  weekend: ['or', '<rect x="13.5" y="19" width="21" height="14.5" rx="2.5" fill="#fff"/><path d="M20 19v-3h8v3M19 19v14.5M29 19v14.5"/>'],
-  coffret: ['rose', '<rect x="14" y="21.5" width="20" height="13" rx="1.5" fill="#fff"/><rect x="12.5" y="17.5" width="23" height="4.5" rx="1" fill="#F7B6C6"/><path d="M24 17.5v17M24 17.5c-2-4-7-4.5-6-1.5s6 1.5 6 1.5zM24 17.5c2-4 7-4.5 6-1.5s-6 1.5-6 1.5z"/>'],
-  photo: ['lilas', '<rect x="12.5" y="18" width="23" height="16" rx="3" fill="#fff"/><circle cx="24" cy="26" r="4.5"/><path d="M19.5 18l2-3h5l2 3"/>'],
-  cadeau: ['rose', '<rect x="14" y="21.5" width="20" height="13" rx="1.5" fill="#fff"/><rect x="12.5" y="17.5" width="23" height="4.5" rx="1" fill="#F7B6C6"/><path d="M24 17.5v17M24 17.5c-2-4-7-4.5-6-1.5s6 1.5 6 1.5zM24 17.5c2-4 7-4.5 6-1.5s-6 1.5-6 1.5z"/>'],
-  // Bulle du jour, bocal, défi
-  question: ['lilas', '<path d="M13 15.5h22a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H23l-5.5 4.5v-4.5H13a2.5 2.5 0 0 1-2.5-2.5V18a2.5 2.5 0 0 1 2.5-2.5z" fill="#fff"/><path d="M21.5 20.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1 1-1.1 2"/><circle cx="24" cy="27.3" r=".5"/>'],
-  bocal: ['or', `<rect x="16" y="13.5" width="16" height="4" rx="1.5" fill="#F7B6C6"/><path d="M17 17.5h14v13a4.5 4.5 0 0 1-4.5 4.5h-5a4.5 4.5 0 0 1-4.5-4.5z" fill="#fff"/>${petitCoeur(21.5, 28, 0.25)}${petitCoeur(26.5, 24.5, 0.22)}<path d="M26 31l.6 1.4 1.4.6-1.4.6-.6 1.4" stroke-width="1.4"/>`],
-  defi: ['menthe', '<path d="M24 35V22"/><path d="M24 24c-6 0-9-3-9-8 6 0 9 3 9 8zM24 22c0-5 3-8 9-8 0 5-3 8-9 8z" fill="#fff"/>'],
-  // Jeux
-  preferes: ['lilas', '<path d="M24 34V24M24 24l-8-8M24 24l8-8M16 16h4.5M16 16v4.5M32 16h-4.5M32 16v4.5"/>'],
-  verites: ['rose', '<path d="M12.5 25c3.5-4.5 7-5.5 11.5-3 4.5-2.5 8-1.5 11.5 3-3.5 5.5-7.5 7.5-11.5 7.5s-8-2-11.5-7.5z" fill="#fff"/><path d="M12.5 25c5 1.5 18 1.5 23 0"/>'],
-  piquant: ['rose', '<path d="M16 33c7.5.5 15-4.5 15.5-13 .1-2-2-2.6-3-.8-2.5 6-7 9.5-12.2 10.6-2.2.4-2.3 3.1-.3 3.2z" fill="#F0506E"/><path d="M31 19.5c0-2.5 1-4.5 3.5-5M29.5 18.5c1-1.5 2.5-1.5 3.5-.5"/>'],
-  coquin: ['rose', `<path d="M12.5 26c3.5-4.5 7-5.5 11.5-3 4.5-2.5 8-1.5 11.5 3-3.5 5.5-7.5 7.5-11.5 7.5s-8-2-11.5-7.5z" fill="#E0567A"/><path d="M12.5 26c5 1.5 18 1.5 23 0" stroke="#fff"/>${petitCoeur(33, 15, 0.3)}`],
-  quiz: ['or', `<path d="M24 12.5a8 8 0 0 0-4.5 14.6c.8.6 1.2 1.6 1.2 2.6v1h6.6v-1c0-1 .4-2 1.2-2.6A8 8 0 0 0 24 12.5z" fill="#fff"/><path d="M21 34.5h6"/>${petitCoeur(24, 21.5, 0.25)}`],
-  defis: ['menthe', '<path d="M14 30c3-9 8-14 20-16-2 12-7 17-16 20" fill="#fff"/><path d="M14 34l6-6"/><circle cx="26" cy="22" r="2"/>'],
-  // Fiançailles
-  demande: ['rose', '<path d="M14.5 26h19v8.5a1.5 1.5 0 0 1-1.5 1.5H16a1.5 1.5 0 0 1-1.5-1.5z" fill="#fff"/><path d="M14.5 26l2-7h15l2 7"/><circle cx="24" cy="21.5" r="3.6" fill="none"/><path d="M24 15.5l1.5 1.8-1.5 1.8-1.5-1.8z" fill="#fff"/>'],
-  fiancailles: ['or', '<circle cx="20" cy="27" r="7" fill="none"/><circle cx="28" cy="27" r="7" fill="none"/><path d="M28 13.5l2.5 3-2.5 3-2.5-3z" fill="#fff"/>'],
-  henne: ['rose', '<path d="M18 35.5c-3-3-4.5-6.5-4.5-10v-3.5a1.8 1.8 0 0 1 3.6 0v2.5V14.5a1.8 1.8 0 0 1 3.6 0v8V12.5a1.8 1.8 0 0 1 3.6 0v10-8a1.8 1.8 0 0 1 3.6 0v12c0 5.5-2.5 9-6 9z" fill="#fff"/><circle cx="23.5" cy="28" r="1.6" fill="#B4426E" stroke="none"/><circle cx="23.5" cy="23.5" r=".8" fill="#B4426E" stroke="none"/><circle cx="20" cy="28" r=".8" fill="#B4426E" stroke="none"/><circle cx="27" cy="28" r=".8" fill="#B4426E" stroke="none"/>'],
-  civil: ['lilas', '<rect x="15.5" y="12.5" width="17" height="23" rx="2" fill="#fff"/><path d="M19.5 18h9M19.5 22h9M19.5 26h5"/><circle cx="28" cy="30.5" r="2.5" fill="#F7B6C6"/>'],
-  voyage: ['menthe', '<path d="M12 27l23-9-6 17-5-6-6 3z" fill="#fff"/><path d="M24 29l11-11"/>'],
+const PICTOGRAMMES = {
+  // La météo du cœur garde cinq états distincts et leurs libellés existants.
+  h1: '<path d="M6 15a4 4 0 1 1 1.2-7.8A6 6 0 0 1 19 9a3 3 0 0 1 0 6ZM7 18l-1 3m6-3-1 3m6-3-1 3"/>',
+  h2: '<path d="M6 18a4 4 0 1 1 1.2-7.8A6 6 0 0 1 19 12a3 3 0 0 1 0 6Z"/>',
+  h3: '<circle cx="15" cy="8" r="4"/><path d="M15 1v1m7 6h1m-2.4-5.6-.7.7M7.5 8H8M5 20a4 4 0 1 1 1.2-7.8A5 5 0 0 1 16 14a3 3 0 0 1 0 6Z"/>',
+  h4: SOLEIL,
+  h5: '<circle cx="12" cy="12" r="7"/><path d="M12 1v1m0 20v1M1 12h1m20 0h1M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  // Onglets et rubriques.
+  nous: `<path d="${COEUR}"/>`,
+  douceurs: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  jeux: '<rect x="3" y="5" width="13" height="16" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/><path d="m9.5 9 3 4-3 4-3-4Z"/>',
+  planning: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3m-10 3h3"/>',
+  mariage: ALLIANCES,
+  aide: '<path d="M8 15h7a2 2 0 0 0 0-4h-4L8 9H4v10h3l8 2 6-7a2 2 0 0 0-3-2l-3 3M4 9H2v11h2"/>',
+  // Activités.
+  rendez_vous: '<path d="M4 3h5l-.5 7a2 2 0 0 1-4 0ZM6.5 12v8M4 20h5M15 3h5l-.5 7a2 2 0 0 1-4 0Zm2.5 9v8M15 20h5"/>',
+  balade: FEUILLE,
+  repas: '<circle cx="12" cy="12" r="5"/><path d="M3 3v6a2 2 0 0 0 4 0V3M5 3v18M21 3c-3 2-3 8 0 9v9"/>',
+  rituel: '<path d="M8 11h8v10H8ZM12 11V8m0-7c-4 4-4 6 0 7 4-1 4-3 0-7Z"/>',
+  gratitude: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
+  famille: '<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/>',
+  coaching: `${BULLE}<path d="M7 8h10M7 12h6"/>`,
+  autre: '<path d="M12 4v16M4 12h16"/>',
+  // Cadeaux.
+  bijou: '<path d="M3 4c1 10 5 14 9 14s8-4 9-14m-9 14 3 3-3 3-3-3Z" transform="translate(0 -1)"/>',
+  parfum: '<rect x="5" y="9" width="14" height="12" rx="2"/><path d="M9 9V5h6v4M12 2v3M5 13h14"/>',
+  fleurs: '<path d="M12 21V10m0 11L6 10m6 11 6-11M8 18h8"/><circle cx="12" cy="6" r="3"/><circle cx="5" cy="8" r="3"/><circle cx="19" cy="8" r="3"/>',
+  chocolat: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M12 3v18"/>',
+  diner: '<path d="M2 19h20M4 17a8 8 0 0 1 16 0ZM12 6V3m-2 0h4"/>',
+  spa: '<path d="M12 21C6 17 6 9 12 3c6 6 6 14 0 18ZM12 21C5 21 2 16 2 11c5 0 8 3 10 7m0 3c7 0 10-5 10-10-5 0-8 3-10 7"/>',
+  weekend: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M7 7v14M17 7v14"/>',
+  coffret: CADEAU,
+  photo: '<path d="M8 6 10 3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>',
+  cadeau: CADEAU,
+  // Question du jour, souvenirs et défi.
+  question: `${BULLE}<path d="M10 8a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.8M12 14h.01"/>`,
+  bocal: '<path d="M7 3h10v4H7ZM8 7v2l-2 3v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7l-2-3V7M6 13h12"/>',
+  defi: '<path d="M12 21V10M12 14C6 14 3 10 3 5c6 0 9 3 9 9Zm0-4c0-5 3-8 9-8 0 5-3 8-9 8Z"/>',
+  // Jeux : chaque action conserve son symbole et son nom dans le bouton.
+  preferes: '<path d="M12 21V11M12 12 5 5m7 7 7-7M3 9V3h6m6 0h6v6"/>',
+  verites: `${BULLE}<path d="m8 10 3 3 5-6"/>`,
+  piquant: '<path d="M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 4-7 0 3 1 4 2 4 2-2 2-5 0-9Z"/>',
+  coquin: `<path d="${COEUR}"/><path d="m7 12 3 3 7-7"/>`,
+  quiz: '<path d="M9 18h6M9 21h6M8 16c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7ZM10 7a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8M12 13h.01"/>',
+  defis: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 8-8M17 3h4v4"/>',
+  // Parcours vers le mariage.
+  demande: '<path d="M4 13h16v8H4ZM4 13l2-7h12l2 7"/><circle cx="12" cy="10" r="3"/><path d="m12 2 2 2-2 2-2-2Z"/>',
+  fiancailles: ALLIANCES,
+  henne: '<path d="M5 12V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-9a1.5 1.5 0 0 1 3 0v9-7a1.5 1.5 0 0 1 3 0v10l2-2a1.5 1.5 0 0 1 2 2l-4 6a5 5 0 0 1-4 2h-2c-4 0-6-4-6-8Z"/><path d="m12 13 2 2-2 2-2-2Z"/>',
+  civil: '<path d="M5 2h10l4 4v16H5ZM15 2v5h4M8 11h8m-8 4h8m-8 4h5"/>',
+  voyage: '<path d="m2 12 20-9-9 19-3-9-8-1Zm8 1 12-10"/>',
 };
-DESSINS.familles = DESSINS.famille; DESSINS.tenues = DESSINS.bijou; DESSINS.mariage_jour = DESSINS.mariage;
-const FONDS = { rose: ['#FDE3EA', '#F6B4C6'], lilas: ['#EFE6FC', '#CDB8F2'], or: ['#FBF0D6', '#EBCB86'], menthe: ['#E3F4EE', '#A9DCCB'] };
+PICTOGRAMMES.familles = PICTOGRAMMES.famille;
+PICTOGRAMMES.tenues = PICTOGRAMMES.bijou;
+PICTOGRAMMES.mariage_jour = PICTOGRAMMES.mariage;
 
-// Les dégradés, une seule fois dans la page.
-export function preparerImages() {
-  if (document.getElementById('couple-degrades')) return;
-  const defs = Object.entries(FONDS).map(([k, [a, b]]) => `<linearGradient id="ci-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('');
-  document.body.insertAdjacentHTML('afterbegin', `<svg id="couple-degrades" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`);
-}
+// Conservé pour les appels existants ; les pictogrammes n'ont plus de définitions
+// ni de ressources communes à insérer dans le document.
+export function preparerImages() {}
 
 export function img(nom, classe = '') {
-  const [fond, trait] = DESSINS[nom] || DESSINS.cadeau;
-  return `<svg class="ci ${classe}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="23" fill="url(#ci-${fond})"/><g fill="none" stroke="#7A1F35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${trait}</g></svg>`;
+  const trait = PICTOGRAMMES[nom] || PICTOGRAMMES.cadeau;
+  return `<svg class="ci ${classe}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g transform="translate(5 5) scale(1.58)" fill="none" stroke="#7A1F35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${trait}</g></svg>`;
 }

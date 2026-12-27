@@ -148,6 +148,7 @@ test('barrière des critères : pas de cœur vers quelqu’un qui cherche un aut
 test('bonne foi : sans la déclaration, pas de cœur ; la déclaration s’enregistre avec la langue', async () => {
   const { ctx, db } = monde();
   db.annonces.push({ id: 'a1', ref: 21, user_id: 'u1', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme' });
+  db.annonces.push({ id: 'cible-31', ref: 31, user_id: 'u-cible-31', email: 'cible31@example.invalid', status: 'publiee', test: false });
   const nina = { id: 'u1', email: 'nina@example.com' };
   const envois = [];
   const sans = { ...ctx(nina), read: async (u) => (u.includes('declarations_sincerite') ? [] : ctx(nina).read(u)), call: async (u, o) => { envois.push([u, o?.body]); return { ok: true, json: async () => [] }; } };
@@ -229,14 +230,16 @@ test('swipe : deux personnes qui se choisissent → intérêt réciproque et ale
   assert.equal(alertes.length, 1);
   assert.match(alertes[0], /réciproque/);
   assert.equal(db.annonce_interets.every((i) => i.reciproque), true);
+  db.annonces.push({ id: 'cible-99', ref: 99, user_id: 'u-cible-99', email: 'cible99@example.invalid', status: 'publiee', test: false });
   r = await handleAnnonces('annonce_swipe', { ref: 99, choix: 'non' }, ctx(karim));
+  assert.equal(r.status, 200);
   assert.equal(db.annonce_passes[0].cible_ref, 99);
 });
 
 test('swipe sans limite ; matchs en cours selon la formule : Découverte 1, Passion 3, Prestige 10', async () => {
   const { ctx, db } = monde();
   db.annonces.push({ id: 'a1', ref: 21, user_id: 'u1', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false, matchs_bonus: 0 });
-  for(const ref of [31,32,33,34,35,36])db.annonces.push({id:`c-${ref}`,ref,status:'publiee',email:`c${ref}@example.invalid`});
+  for(const ref of [30,31,32,33,34,35,36])db.annonces.push({id:`c-${ref}`,ref,status:'publiee',email:`c${ref}@example.invalid`});
   const nina = { id: 'u1', email: 'nina@example.com' };
   const base = ctx().read;
   const c = (formule, enCours) => ({ ...ctx(nina, formule), read: async (u) => (u.includes('statut=eq.mis_en_relation&select=id,cible_ref,annonces!inner') ? Array.from({ length: enCours }, (_, i) => ({ id: 'm' + i, cible_ref: 900 + i, annonces: { ref: 21, user_id: 'u1' } })) : u.includes('/discussions?engagee_at=is.null') ? [] : base(u)) });
@@ -328,6 +331,7 @@ test('création de compte : confirmation par email et cinq tentatives maximum pa
 test('photos obligatoires : sans 2 photos ni vidéo, ni swipe ni choix', async () => {
   const { ctx, db, sansMedias } = monde();
   db.annonces.push({ id: 'a1', ref: 11, user_id: 'u1', email: 'nina@example.com', status: 'publiee', prenom: 'Nina', genre: 'femme', en_match: false });
+  db.annonces.push({ id: 'cible-12', ref: 12, user_id: 'u-cible-12', email: 'cible12@example.invalid', status: 'publiee', test: false });
   sansMedias();
   const u = { id: 'u1', email: 'nina@example.com' };
   const l = await handleAnnonces('annonce_swipe_liste', {}, ctx(u));

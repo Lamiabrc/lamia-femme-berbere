@@ -14,6 +14,7 @@ const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC
 const zone = document.querySelector('[data-swipe]');
 const compteur = document.querySelector('[data-swipe-compteur]');
 let infosAbo = {}, creditsCoeur = 0, coeursPayants = false, achatCoeurActif = false, utilisateurCourant = null;
+let modeTest = false, maRef = null;
 const lireSession = creerLecteurSessionSwipe(supabase.auth, { compte: () => utilisateurCourant });
 function signalerSession(err) {
   if (!['login_required', 'session_changee'].includes(err.code)) return false;
@@ -47,7 +48,7 @@ const bandeau = document.querySelector('[data-swipe-infos]');
 const message = (html) => { zone.innerHTML = `<div class="swipe-message">${html}</div>`; document.querySelector('[data-swipe-boutons]').hidden = true; };
 
 // La fiche : l'essentiel en grand, dans un bijou rond (femme) ou triangulaire (homme). Le reste s'ouvre avec « Voir le profil ».
-const statut = (a) => (a.piece_identite ? 'Vérifié avec pièce d’identité' : a.attente_validation ? 'Annonce présentée en live par Lamia' : a.outil && !a.confirme ? 'En attente de confirmation' : 'Profil vérifié');
+const statut = (a) => (a.piece_identite ? 'Identité vérifiée' : a.examine === true ? 'Profil examiné par Lamia' : a.attente_validation ? 'Annonce présentée en live par Lamia' : a.outil && !a.confirme ? 'En attente de confirmation' : 'Profil de rencontre');
 // Ce que la personne recherche, en une ligne lisible (âge, religion, pratique, études, origine, et ce qu'elle accepte).
 function cherche(a) {
   const c = a.cherche || {};
@@ -215,8 +216,16 @@ function monterFiltres() {
   zoneF.querySelector('[data-filtres-effacer]').addEventListener('click', () => { filtres = { age_min: '', age_max: '', religion: '', pratique: '', pays: '', enfants: '', situation: '', etudes: '', non_fumeur: false, piece: false, inclure_inconnus: true }; garderFiltres(); monterFiltres(); appliquer(); });
 }
 
+function appliquerModeProfil(liste) {
+  modeTest = liste?.mode_test === true;
+  maRef = Number.isSafeInteger(liste?.ma_ref) && liste.ma_ref > 0 ? liste.ma_ref : null;
+}
 function infos() {
   const lignes = [];
+  if (modeTest) {
+    lignes.push(`<p class="swipe-info" role="status"><strong>Mode test${maRef ? ` · Mon profil n° ${maRef}` : ''}</strong><br>Seuls les profils de test compatibles sont proposés ici.</p>`);
+    if (!profils.length) { bandeau.innerHTML = lignes.join(''); return; }
+  }
   if (choisi.nombre) lignes.push(choisi.refs.length
     ? `<p class="swipe-info is-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <strong>${choisi.nombre} personne${choisi.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</strong> : ${choisi.nombre > 1 ? 'elles sont' : 'elle est'} en tête de ta pile, marquée${choisi.nombre > 1 ? 's' : ''}.</p>`
     : `<p class="swipe-info is-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <strong>${choisi.nombre} personne${choisi.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</strong> <span class="swipe-flou" aria-hidden="true">n° ••• · n° •••</span><br><a href="/abonnement/?formule=passion">Découvre qui avec la formule Passion</a></p>`);
@@ -228,20 +237,24 @@ function infos() {
   if (nomMot) nomMot.textContent = creditsCoeur > 0 ? `Cœur animé (${creditsCoeur})` : achatCoeurActif ? 'Cœur animé · 2 €' : 'Cœur animé';
   // Abonné·e sans match : les photos ne s'affichent pas pendant le swipe (profils anonymes), mais une fois le match fait (8 déc. 2026).
   if (['passion', 'prestige'].includes(matchs.formule) && !matchs.actifs) lignes.push('<p class="swipe-info"><svg class="ico" aria-hidden="true"><use href="/icones.svg#image"/></svg> Ici les profils restent anonymes, pour tout le monde. <strong>Ta formule te montre la photo de tes matchs</strong> : swipe à droite ou envoie un cœur ; dès que vous matchez et qu’il ou elle accepte, sa photo s’affiche dans votre discussion.</p>');
-  if (quota.limite) lignes.push(`<p class="swipe-info">Il te reste <strong>${quota.restants}</strong> profil${quota.restants > 1 ? 's' : ''} à swiper aujourd’hui (${quota.limite} par jour avec ta formule). <a href="/abonnement/">Plus de profils</a></p>`);
+  if (quota.limite) lignes.push(`<p class="swipe-info">Il te reste <strong>${quota.restants}</strong> profil${quota.restants > 1 ? 's' : ''} sur la limite de ${quota.limite} profils indiquée pour ton compte.</p>`);
   if (profilInvisible) {
     const QUOI = { photos: 'ajoute tes 2 photos', photos_refusees: 'envoie 2 photos valides', contact: 'indique un contact valable', email: 'corrige ton adresse email', essentiel: 'complète ton profil (religion, études, situation, âge recherché)', textes: 'écris ta présentation' };
     const m = aCompleterSwipe.map((k) => QUOI[k]).filter(Boolean);
     lignes.unshift(`<p class="swipe-info swipe-alerte" role="alert">${m.length ? `⚠ Ton profil n’est pas validé : ${m.join(', ')}.` : '⚠ Ton profil n’est pas encore validé : il est en cours de vérification.'} Tant que ce n’est pas fait, personne ne te voit et tu ne peux pas swiper. <a href="/mon-espace/#a-completer">Voir ce qu’il manque</a></p>`);
   }
-  if (tous.length ? !profils.some((x) => !x.revu) : chargeFait) lignes.unshift(`<p class="swipe-info"><strong>Tu as vu tous les profils qui te correspondent et qui te cherchent aussi.</strong> De nouveaux profils arrivent chaque jour. En attendant, tu revois ceux que tu avais passés ; tu peux aussi élargir ta recherche avec « Modifier mon profil ». <a href="/mon-espace/">Mon espace</a></p>`);
+  if (!modeTest && (tous.length ? !profils.some((x) => !x.revu) : chargeFait)) lignes.unshift(`<p class="swipe-info"><strong>Tu as vu tous les profils qui te correspondent et qui te cherchent aussi.</strong> De nouveaux profils arrivent chaque jour. En attendant, tu revois ceux que tu avais passés ; tu peux aussi élargir ta recherche avec « Modifier mon profil ». <a href="/mon-espace/">Mon espace</a></p>`);
   bandeau.innerHTML = lignes.join('');
 }
 function plusDeProfilsAujourdhui() {
-  message(`<p class="swipe-coeur"><svg class="ico" aria-hidden="true"><use href="/icones.svg#hourglass"/></svg></p><h2>C’est tout pour aujourd’hui</h2><p>Tu as swipé tes ${quota.limite} profils du jour. Reviens demain : ton compteur repart à zéro à minuit.</p><p>Envie d’en voir plus ? Avec <strong>Cœur</strong>, 30 profils par jour ; avec <strong>Passion</strong>, sans limite, et tu découvres qui t’a choisi·e.</p><p class="po-actions"><a class="po-btn" href="/abonnement/">Voir les formules</a><a class="po-btn-verre" href="/mon-espace/">Mon espace</a></p>`);
+  message(`<p class="swipe-coeur"><svg class="ico" aria-hidden="true"><use href="/icones.svg#hourglass"/></svg></p><h2>Ta limite de découverte est atteinte</h2><p>Tu as atteint la limite de ${quota.limite} profils indiquée pour ton compte.</p><p>Retrouve les informations de ton compte dans ton espace.</p><p class="po-actions"><a class="po-btn-verre" href="/mon-espace/">Mon espace</a></p>`);
 }
 function afficher() {
   infos();
+  if (modeTest && !profils.length) {
+    compteur.textContent = '';
+    return message('<h2>Aucun profil test compatible disponible pour le moment</h2><p>Ton compte est en mode test. Seuls les profils de test compatibles avec ta recherche sont proposés ici.</p><p><a class="po-btn-verre" href="/mon-espace/">Mon espace</a></p>');
+  }
   if (quota.limite && quota.restants <= 0 && profils.length) return plusDeProfilsAujourdhui();
   const nouveaux = profils.filter((p) => !p.revu).length;
   // On arrive aux profils déjà passés : c'est un nouveau tour, on le dit.
@@ -335,6 +348,7 @@ async function limiteAtteinte() {
 // Toujours à portée de main pendant le swipe : s'abonner, ou monter en Prestige.
 function boutonAbo(formule, algerie) {
   const z = document.querySelector('[data-swipe-abo]');
+  if (z && modeTest) { z.innerHTML = ''; z.hidden = true; return; }
   if (!z || formule === 'prestige' || window.LFB_PLAY) return;
   z.innerHTML = algerie
     ? '<a class="swipe-abo-btn" href="/salon/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Plus de matchs : viens au live</a>'
@@ -346,11 +360,8 @@ function boutonAbo(formule, algerie) {
 
 // Plus de match disponible : le live, et les formules pour celles et ceux qui peuvent payer en ligne.
 function quotaAtteint({ algerie, formule } = {}) {
-  vibrer(80);
-  // Document de règles (17 nov. 2026) : matchs illimités, seul le nombre en même temps change ; plus de match offert en live.
-  const ico = '<p class="swipe-match-coeurs" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg></p>';
-  if (algerie || window.LFB_PLAY) return fenetre(`${ico}<h2>Ton match est en cours</h2><p>Un match à la fois. Dès qu’il se termine, un autre peut commencer.</p>`);
-  return fenetre(`${ico}<h2>Tes places de match sont prises</h2><p>Termine un match en cours, prends <strong>une place de match en plus à 5 €</strong>, ou passe à Passion (3 en même temps) ou Prestige (10).</p><p class="po-actions"><a class="po-btn-verre" href="/abonnement/">Voir les formules</a></p>`);
+  infosAbo = { ...infosAbo, ...(typeof formule === 'string' ? { formule } : {}), ...(typeof algerie === 'boolean' ? { algerie } : {}) };
+  return limiteAtteinte();
 }
 // Bloquer ou signaler le profil affiché. Bloquer le retire tout de suite, et la personne n'en sait rien.
 function moderer(ref) {
@@ -584,6 +595,7 @@ document.querySelector('[data-swipe-mot]')?.addEventListener('click', () => ouvr
 
 document.querySelector('[data-swipe-annuler]')?.addEventListener('click', annulerDernier);
 addEventListener('keydown', (e) => {
+  if (!utilisateurCourant) return;
   const action = actionClavierSwipe(e);
   if (!action) return;
   e.preventDefault();
@@ -598,6 +610,7 @@ addEventListener('keydown', (e) => {
     let formule, algerie;
     let liste;
     ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste' }));
+    appliquerModeProfil(liste);
     sincerite = liste.sincerite !== false; try { if (sincerite) localStorage.setItem('lfb-charte', '1'); } catch {}
     profilInvisible = Boolean(liste.invisible); aCompleterSwipe = liste.a_completer || [];
     chargeFait = true;
@@ -623,7 +636,19 @@ addEventListener('keydown', (e) => {
     if (voulu) await chercherProfil(voulu, { discret: !new URLSearchParams(location.search).get('profil') });
     await retourAchatCoeur();
   } catch (err) {
-    if (err.code === 'login_required' && !utilisateurCourant) return message('<h2>Connecte-toi pour swiper</h2><p>Il faut un compte et un profil pour découvrir les profils et dire lesquels t’intéressent.</p><p class="po-actions"><a class="po-btn" href="/rencontres/#confier">Créer mon compte et mon profil</a><a class="po-btn-verre" href="/mon-espace/">Me connecter</a></p>');
+    if (err.code === 'login_required' && !utilisateurCourant) {
+      const connecte = zone.closest('[data-swipe-connecte]') || zone.closest('.swipe-app');
+      if (connecte) connecte.hidden = true;
+      let publicBloc = document.querySelector('[data-swipe-accueil]');
+      if (!publicBloc) {
+        publicBloc = document.createElement('section'); publicBloc.className = 'swipe-page accueil-swipe apercu-public'; publicBloc.dataset.swipeAccueil = ''; publicBloc.id = 'profils-anonymes';
+        publicBloc.innerHTML = '<div class="swipe-app"><h2 data-inv-titre>Découvre les annonces anonymes</h2><p>Tu peux regarder avant de créer ton compte. Les aperçus affichent seulement l’âge, le pays et une présentation générale pour protéger l’anonymat.</p><form class="swipe-cherche" data-cherche-profil role="search"><input name="ref" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="N° du profil" aria-label="N° du profil"><button type="submit">Chercher</button><p role="status" data-cherche-statut></p></form><div data-inv-pile></div><p><a class="text-link" href="/rencontres/#confier">Créer mon profil gratuitement</a></p></div>';
+        (connecte || zone).before(publicBloc);
+      }
+      const { monterApercuPublic } = await import('./swipe-accueil.js');
+      await monterApercuPublic(publicBloc);
+      return;
+    }
     if (signalerSession(err)) return;
     if (err.code === 'annonce_en_pause') return message('<h2>Ton annonce est en pause</h2><p>Reprends-la dans ton espace pour découvrir les profils.</p><p><a class="po-btn" href="/mon-espace/">Aller à mon espace</a></p>');
     if (err.code === 'photos_requises') return message('<h2>Ajoute 2 photos</h2><p>Puis les profils s’affichent ici.</p><p><a class="po-btn" href="/mon-espace/#photos">Ajouter mes photos</a></p>');
@@ -644,7 +669,9 @@ async function recharger() {
   try {
     await envoi.catch(() => {});
     tourAnnonce = false;
-    ({ profils: tous, quota, choisi, matchs = matchs } = await api({ action: 'annonce_swipe_liste' }));
+    const liste = await api({ action: 'annonce_swipe_liste' });
+    ({ profils: tous, quota, choisi, matchs = matchs } = liste);
+    appliquerModeProfil(liste);
     appliquer();
   } catch (err) { if (!signalerSession(err)) message('<h2>Les profils ne s’affichent pas pour le moment</h2><p>Réessaie dans un instant.</p>'); }
   enRecharge = false;

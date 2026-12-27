@@ -1,7 +1,7 @@
 // Service worker de la Maison : application installable (page hors ligne) et notifications.
 // Il ne met jamais en cache les données, les paiements ni les espaces privés : tout passe par le réseau.
 const HORS_LIGNE = '/hors-ligne/';
-const CACHE = 'maison-v8';
+const CACHE = 'maison-v9-bleu-argent';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([HORS_LIGNE, '/images/marque/tayri-icone-192.png'])).catch(() => {}));
   self.skipWaiting();
@@ -26,7 +26,7 @@ self.addEventListener('push', (event) => {
       tag: d.tag || 'confidences',
       renotify: true,
       icon: d.icon || '/images/marque/notif-lfb-2.png',
-      badge: '/images/marque/badge-lfb.png',
+      badge: '/images/marque/tayri-icone-192.png',
       data: { url: d.url || '/confidences-lamia/' },
       // Boutons sous la notification (Android) : ils ouvrent la même adresse que la notification.
       ...(Array.isArray(d.actions) ? { actions: d.actions.slice(0, 2) } : {}),

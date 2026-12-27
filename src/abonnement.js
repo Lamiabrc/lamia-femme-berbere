@@ -1,4 +1,5 @@
 // Page Abonnement : choix mois / année, formulaire, ouverture du paiement Stripe.
+import { rafraichirTarifs } from './parcours.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let periode = 'mois', choix = null;
@@ -39,7 +40,11 @@ function preRemplir() {
   p.querySelector('button').addEventListener('click', () => { [form.nom, form.email].forEach((x) => { x.closest('label').hidden = false; }); p.remove(); form.email.focus(); });
   grille.before(p);
 }
-function ouvrir(c) {
+async function ouvrir(c) {
+  if (c.formule === 'prestige') {
+    try { await rafraichirTarifs({ force: true }); }
+    catch { const a = $('[data-abo-alerte]'); a.textContent = 'Le tarif Prestige n’a pas pu être confirmé. Réessaie avant de choisir cette formule.'; a.hidden = false; return; }
+  }
   choix = c;
   form.hidden = false;
   preRemplir();
@@ -66,8 +71,15 @@ form.addEventListener('submit', async (e) => {
   if (!form.cgv.checked) { st.textContent = ERREURS.cgv_required; st.classList.add('is-error'); form.cgv.focus(); return; }
   btn.disabled = true; st.textContent = 'Ouverture du paiement sécurisé…';
   try {
-    const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'abonnement_payer', cgv_accepted: true, nom: form.nom.value, email: form.email.value, periode, quantite: form.quantite.value, ...choix }) });
+    const carte = choix.formule && $(`[data-formule="${choix.formule}"]`);
+    const prix = carte?.querySelector(periode === 'an' ? '[data-prix-an]' : '[data-prix-mois]');
+    const prixAttendu = prix ? Number(prix.dataset.prixCentimes) : undefined;
+    const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'abonnement_payer', cgv_accepted: true, nom: form.nom.value, email: form.email.value, periode, quantite: form.quantite.value, ...(Number.isInteger(prixAttendu) ? { prix_attendu: prixAttendu } : {}), ...choix }) });
     const d = await r.json().catch(() => ({}));
+    if (d.error === 'prix_modifie') {
+      await rafraichirTarifs({ force: true }); resume();
+      throw new Error('Le tarif a changé depuis ton choix. Le nouveau prix est affiché : vérifie-le puis confirme à nouveau pour continuer.');
+    }
     if (r.ok && d.url) { location.href = d.url; return; }
     throw new Error(ERREURS[d.error] || 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.');
   } catch (err) { st.textContent = err.message; st.classList.add('is-error'); btn.disabled = false; }

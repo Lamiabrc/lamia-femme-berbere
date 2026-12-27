@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#3f0e20"/><stop offset=".62" stop-color="#7a1f35"/><stop offset="1" stop-color="#4c1325"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fae9ba"/><stop offset=".43" stop-color="#dfb65e"/><stop offset="1" stop-color="#bc9149"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#d7a750" stop-opacity=".2"/><stop offset="1" stop-color="#d7a750" stop-opacity="0"/></radialGradient>
+  <pattern id="weave" width="34" height="68" patternUnits="userSpaceOnUse"><path d="M17 0L32 17L17 34L2 17ZM17 34L32 51L17 68L2 51Z" fill="none" stroke="#e1bc79" stroke-width="1"/><path d="M9 17H25M17 9V25M9 51H25M17 43V59" stroke="#e1bc79" stroke-width="1"/></pattern>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="960" cy="310" r="310" fill="url(#glow)"/>
+<path d="M0 489C260 425 399 562 666 499S1000 421 1200 500" stroke="#e1bc79" stroke-opacity=".045" stroke-width="90" fill="none"/>
+<rect x="32" y="31" width="1136" height="568" rx="3" fill="none" stroke="#d5ae65" stroke-opacity=".45"/>
+<path d="M32 89V31H90M1110 31H1168V89M1168 541V599H1110M90 599H32V541" fill="none" stroke="url(#gold)" stroke-width="3"/>
+<rect x="1108" y="80" width="34" height="470" fill="url(#weave)" opacity=".14"/>
+<g transform="translate(104 103) scale(.20)" fill="url(#gold)"><path d="M0 64C-19 48-84 7-84-39C-84-82-28-102 0-58C28-102 84-82 84-39C84 7 19 48 0 64Z"/></g>
+<text x="136" y="113" font-family="Arial, sans-serif" font-size="31" font-weight="bold" letter-spacing="7" fill="#efd29a">TAYRI</text>
+<path d="M87 158H378" stroke="#d5ae65" stroke-width="1"/>
+<text x="86" y="278" font-family="Georgia, 'Times New Roman', serif" font-size="120" font-weight="bold" fill="#fffaf3">TAYRI</text><text x="88" y="428" font-family="Arial, sans-serif" font-size="38" font-weight="normal" fill="#f1d8a1">Lamia Femme Berbère</text>
+<g transform="translate(947 317)">
+  <circle r="134" fill="#451022" fill-opacity=".34" stroke="#d3ab64" stroke-opacity=".35"/>
+  <circle r="146" fill="none" stroke="#d3ab64" stroke-opacity=".12"/>
+  <path d="M0-156L7-147L0-138L-7-147ZM0 138L7 147L0 156L-7 147Z" fill="#e2bd78"/>
+  <g fill="url(#gold)" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 10)"><path d="M0 64C-19 48-84 7-84-39C-84-82-28-102 0-58C28-102 84-82 84-39C84 7 19 48 0 64Z"/><path d="M-36-24L0-51L36-24L0 19Z" fill="none" stroke="#5d192c" stroke-width="3"/><path d="M-15-17V6M15-17V6M-27-33Q0-8 27-33M-27 21Q0-4 27 21" fill="none" stroke="#5d192c" stroke-width="4"/></g></g>
+</g>
+<text x="88" y="552" font-family="Arial, sans-serif" font-size="22" letter-spacing="3" fill="#dfc49b">LAMIA FEMME BERBÈRE</text>
+<path d="M803 552H1081" stroke="#d5ae65" stroke-opacity=".45"/>
+<path d="M931 552L940 543L949 552L940 561Z" fill="#d5ae65"/>
+</svg>

@@ -6,7 +6,7 @@
   const MENU = [
     [null, [[T + 'accueil', 'Aujourd’hui', 'house']]],
     ['Membres', [['/confidences-lamia/', 'Messages', 'message-circle'], ['/confidences-lamia/#annonces', 'Matchs et validations', 'heart'], [T + 'comptes', 'Profils et membres', 'user'], [T + 'profils-lamia', 'Profils par Lamia', 'heart']]],
-    ['Live', [[T + 'match-direct', 'Match en direct', 'live'], [T + 'creer-profil', 'Créer un profil', 'pencil']]],
+    ['Live', [[T + 'match-direct', 'Match en direct', 'live'], [T + 'comptes', 'Créer le profil d’un membre', 'pencil']]],
     ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card'], [T + 'produits', 'Boutique', 'gift'], [T + 'agence', 'Agence matrimoniale', 'handshake']]],
     ['Soirées', [[T + 'soirees', 'Soirées speed dating', 'ticket']]],
     ['Suivi', [[T + 'activite', 'Activité', 'chart-column'], [T + 'application', 'Application', 'smartphone'], [T + 'alertes', 'Alertes', 'triangle-alert']]],
@@ -36,7 +36,7 @@
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const m = document.createElement('aside'); m.className = 'ma-menu'; m.setAttribute('aria-label', 'Menu du tableau de bord');
   const lien = ([h, t, i]) => `<a href="${h}" data-ma="${h}"><svg class="ma-ico" aria-hidden="true"><use href="/icones.svg#${i}"/></svg>${t}</a>`;
-  m.innerHTML = `<a class="ma-marque" href="/tableau-de-bord"><img src="/images/marque/lamia-logo-net-160.webp" width="40" height="40" alt=""><span>La Maison<em>· tableau de bord</em></span></a>
+  m.innerHTML = `<a class="ma-marque" href="/tableau-de-bord"><img src="/images/marque/tayri-coeur.webp" width="40" height="40" alt=""><span>La Maison<em>· tableau de bord</em></span></a>
     <nav>${MENU.map(([g, l]) => (g ? `<p class="ma-groupe">${g}</p>` : '') + l.map(lien).join('')).join('')}</nav>`;
   const marquer = () => { const c = ici(); m.querySelectorAll('[data-ma]').forEach((a) => { if (a.dataset.ma === c) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
   marquer(); addEventListener('hashchange', marquer);

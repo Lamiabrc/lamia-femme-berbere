@@ -49,6 +49,7 @@ test('le véritable écouteur clavier ne bloque le navigateur que pour un raccou
   const appels = [], racine = { activeElement: null, querySelector: () => null };
   let ecouter;
   const contexte = vm.createContext({
+    utilisateurCourant: 'compte-fictif',
     addEventListener: (nom, fn) => { assert.equal(nom, 'keydown'); ecouter = fn; },
     actionClavierSwipe: (e) => actionClavierSwipe(e, racine),
     choisir: (action) => appels.push(action), annulerDernier: () => appels.push('annuler'),
@@ -60,6 +61,9 @@ test('le véritable écouteur clavier ne bloque le navigateur que pour un raccou
   ecouter(evenement('Backspace', { closest: () => ({}) }));
   assert.deepEqual(appels, []); assert.equal(bloques, 0);
   ecouter(evenement('ArrowLeft')); ecouter(evenement('Backspace'));
+  assert.deepEqual(appels, ['non', 'annuler']); assert.equal(bloques, 2);
+  contexte.utilisateurCourant = null;
+  ecouter(evenement('ArrowRight')); ecouter(evenement('Backspace'));
   assert.deepEqual(appels, ['non', 'annuler']); assert.equal(bloques, 2);
 });
 

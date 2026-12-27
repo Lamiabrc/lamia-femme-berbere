@@ -17,8 +17,16 @@ const acces = () => (accesEnCours ||= (async () => {
 })());
 if (window.LFB_PLAY) document.querySelectorAll('[data-hors-play]').forEach((x) => x.remove());
 
-// ---------------------------------------------------------------- les trois choix
+// L'accompagnement dispose d'un seul parcours pour le questionnaire et les formules.
+const PARCOURS_LAMIA = '/profils-par-lamia/';
+
+// ---------------------------------------------------------------- les choix de confidence
 async function ouvrir(nomDemande, scroll = true) {
+  if (nomDemande === 'annonce') {
+    if (scroll) location.assign(PARCOURS_LAMIA);
+    else location.replace(PARCOURS_LAMIA);
+    return;
+  }
   let nom = nomDemande;
   if (nom === 'ecrire' || nom === 'parler') {
     const a = await acces();
@@ -30,10 +38,6 @@ async function ouvrir(nomDemande, scroll = true) {
   const p = $(`[data-panneau="${nom}"]`);
   if (scroll && p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (nom === 'conversation') chargerConversation();
-  if (nom === 'annonce') {
-    const box = $('[data-annonce-box]');
-    if (box && !box.dataset.monte) { box.dataset.monte = '1'; import('./annonces.js').then((m) => m.monterFormulaire(box)); }
-  }
 }
 document.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => ouvrir(b.dataset.choix)));
 

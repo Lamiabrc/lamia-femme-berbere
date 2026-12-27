@@ -72,7 +72,7 @@ function accueil() {
 const UNS = (id, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
 const PHOTOS = { banniere: UNS('photo-1782786660893-d2fd16cb49b7', 1000), demande: UNS('photo-1584115838497-f317f7455abe'), magie: '/images/couple/mariage.webp', fiances: UNS('photo-1552334543-63c1f649eece') };
 // Version de la maquette de Lamia (17 nov. 2026) : de vraies photos à la place des dessins.
-const PHOTO_ONGLET = (k) => `/images/couple/onglet-${k}.webp`;
+const ICONE_ONGLET = { nous:'heart', douceurs:'gift', jeux:'sparkles', planning:'calendar', mariage:'gem', aide:'handshake' };
 const sansEmoji = (t) => String(t || '').replace(/\s?[\u{1F000}-\u{1FAFF}\u{2600}-\u{2660}\u{2662}-\u{2664}\u{2666}-\u{27BF}\u{FE0F}\u{200D}]+/gu, '').trim();
 const photo = (src, alt = '') => `<img class="couple-photo" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const titre = (nom, texte) => `<h2 class="couple-titre">${img(nom, 'ci-m')}<span>${texte}</span></h2>`;
@@ -323,7 +323,7 @@ function vue(c, actualiser = false) {
       ${c.conversion.annuel ? '<p class="aide">Ton abonnement est à l’année : écris à Lamia pour le transformer.</p>' : `<p class="aide">${(c.conversion.vers_prix / 100).toLocaleString('fr-FR')} € par mois pour vous deux. <strong>Le premier mois reste au prix que tu paies aujourd’hui</strong>, rien à payer de plus maintenant. Ta formule de rencontre s’arrête à ta prochaine échéance. Sans engagement.</p>
       <p class="espace-sans-liens"><button type="button" class="btn btn-ink" data-conversion-oui>Oui, je passe en Couple</button> <button type="button" class="btn btn-line" data-conversion-non>Pas maintenant</button></p>`}
     </section>` : ''}
-    <nav class="couple-onglets" aria-label="Notre espace">${ONGLETS.map(([k, n]) => `<button type="button" data-onglet="${k}"${k === onglet ? ' aria-current="page"' : ''}><img class="couple-onglet-photo" src="${PHOTO_ONGLET(k)}" alt="" decoding="async"><span>${n}</span>${pastilles[k] && onglet !== k ? '<i class="couple-pastille" aria-label="Nouveau"></i>' : ''}</button>`).join('')}</nav>
+    <nav class="couple-onglets" aria-label="Notre espace">${ONGLETS.map(([k, n]) => `<button type="button" data-onglet="${k}"${k === onglet ? ' aria-current="page"' : ''}><svg class="ico realisme-icone" aria-hidden="true"><use href="/icones.svg#${ICONE_ONGLET[k]}"/></svg><span>${n}</span>${pastilles[k] && onglet !== k ? '<i class="couple-pastille" aria-label="Nouveau"></i>' : ''}</button>`).join('')}</nav>
     <div class="couple-panneau">${panneaux[onglet]}</div>`; };
   if (actualiser && avant?.id === c.id) conserverSaisies(rendre); else rendre();
   if (c.demande && !c.demande.de_moi && c.demande.statut === 'attente' && !demandeMontree) { demandeMontree = true; laDemande(c); }

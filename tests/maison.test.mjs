@@ -17,7 +17,7 @@ test('chaque pièce a sa page', () => {
   for (const r of rooms) {
     const file = r.path === '/' ? join(DIST, 'index.html') : join(DIST, r.path, 'index.html');
     assert.ok(existsSync(file), `page manquante : ${r.path}`);
-    const expected = r.slug === 'speed-dating' ? 'Le Boudoir des Rencontres' : (r.headline || r.welcome);
+    const expected = r.path === '/' ? 'Rencontre kabyle sérieuse, en vue du mariage' : r.slug === 'speed-dating' ? 'Le Boudoir des Rencontres' : (r.headline || r.welcome);
     assert.match(readFileSync(file, 'utf8'), new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/’/g, '&#39;|’')));
   }
 });
@@ -52,13 +52,18 @@ test('toutes les pages HTML partagent le socle TAYRI, y compris produits et outi
   }
 });
 
-test('accueil TAYRI : accès directs et boutique ; les profils sont sur la page Rencontres', () => {
+test('accueil TAYRI : aperçu anonyme unique, choix explicite et accès aux parcours', () => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  // Accueil allégé (8 déc. 2026) : le swipe et les rubriques sont sur la page Rencontres, plus sur l'accueil.
-  assert.ok(!html.includes('data-swipe-accueil'));
+  assert.equal((html.match(/data-swipe-accueil/g) || []).length, 1);
+  assert.equal((html.match(/src="\/assets\/swipe-accueil\.js/g) || []).length, 1);
+  assert.match(html, /data-apercu-genre="femme" aria-pressed="false"/);
+  assert.match(html, /data-apercu-genre="homme" aria-pressed="false"/);
+  assert.match(html, /href="\/rencontres\/#confier"/);
+  assert.doesNotMatch(html, /src="\/assets\/annonces\.js/);
   assert.ok(readFileSync(join(DIST, 'rencontres/index.html'), 'utf8').includes('data-swipe-accueil'));
   for (const route of ['/rencontres/', '/espace-couple/', '/boutique/', '/ecrin/', '/bibliotheque/', '/grenier/', '/mon-espace/']) assert.ok(html.includes(`href="${route}"`), route);
-  assert.match(html, /src="\/images\/marque\/tayri-coeur.webp"/);
+  assert.match(html, /aria-label="TAYRI, retour à l’accueil"/);
+  assert.match(html, /<strong>TAYRI<\/strong>/);
   assert.doesNotMatch(html, /data-entree(?:\s|>)/);
 });
 

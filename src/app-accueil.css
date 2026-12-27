@@ -1,0 +1,181 @@
+/* Accueil centré sur les annonces et les actions, sans paysage héro. */
+body.tayri-shell[data-tayri-univers] .app-accueil {
+  padding: 22px clamp(16px, 3vw, 36px) 32px;
+  background: #fbf6f7 !important;
+  color: #302c29;
+}
+body.tayri-shell[data-tayri-univers] .app-accueil .tayri-accueil-contenu {
+  max-inline-size: 1220px;
+  margin-inline: auto;
+}
+.app-accueil-bienvenue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  margin-block-end: 20px;
+}
+.app-accueil-intro { min-inline-size: 0; }
+.app-accueil .app-accueil-marque {
+  margin: 0 0 6px;
+  color: #74273c;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: .025em;
+}
+body.tayri-shell[data-tayri-univers] .app-accueil h1 {
+  margin: 0 0 7px;
+  color: #74273c;
+  font-size: clamp(22px, 2.2vw, 28px) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em;
+  font-weight: 700;
+}
+.app-accueil .app-accueil-promesse { margin: 0; color: #68535b; font-size: 13px; line-height: 1.5; }
+.app-accueil-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+body.tayri-shell[data-tayri-univers] .app-accueil-actions .tayri-action {
+  min-block-size: 46px;
+  padding: 12px 18px;
+  border: 1px solid #74273c;
+  border-radius: 14px;
+  background: #74273c !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  font: 650 14px/1.4 var(--sans, system-ui, sans-serif);
+  box-shadow: none;
+}
+.app-accueil-connexion { display: inline-flex; align-items: center; min-block-size: 32px; padding: 4px 0; color: #74273c; font-size: 12px; text-underline-offset: 3px; }
+.app-accueil-grille { display: grid; grid-template-columns: minmax(0, 1fr) 294px; align-items: start; gap: 20px; }
+.app-accueil-profils { min-inline-size: 0; }
+.app-accueil-rail { display: grid; align-content: start; gap: 14px; min-inline-size: 0; }
+body.tayri-shell[data-tayri-univers] .app-accueil .app-accueil-rail > .parcours-tarifs {
+  max-inline-size: none;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e8ced7;
+  border-radius: 18px;
+  background: #fff;
+  color: #514149;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.app-accueil .app-accueil-rail > .parcours-tarifs p { margin: 5px 0; }
+body.tayri-shell[data-tayri-univers] .app-accueil :is([data-swipe-accueil], .accueil-swipe) {
+  padding: 18px !important;
+  margin: 0;
+  border: 1px solid #eddde2;
+  border-radius: 18px;
+  background: #fff !important;
+  box-shadow: 0 3px 14px #74273c08;
+  min-block-size: 0;
+}
+.app-accueil [data-swipe-accueil] .swipe-app { width: 100%; max-inline-size: none; margin: 0; }
+body.tayri-shell[data-tayri-univers] .app-accueil [data-inv-titre] {
+  margin: 0 0 12px;
+  color: #74273c;
+  font-size: 18px !important;
+  line-height: 1.35 !important;
+  font-weight: 700;
+  text-align: start;
+}
+.app-accueil .apercu-choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; padding: 0; }
+.app-accueil .apercu-choix legend { margin-block-end: 8px; color: #514149; font-size: 13px; line-height: 1.4; font-weight: 600; }
+body.tayri-shell[data-tayri-univers] .app-accueil .apercu-choix button {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border: 1px solid #e0bfc9;
+  border-radius: 12px;
+  background: #fff7f9 !important;
+  color: #74273c !important;
+  -webkit-text-fill-color: currentColor;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+body.tayri-shell[data-tayri-univers] .app-accueil .apercu-choix [aria-pressed='true'] {
+  background: #74273c !important;
+  border-color: #74273c;
+  color: #fff !important;
+}
+.app-accueil :is(.apercu-compte, .apercu-statut) { margin: 7px 0 12px; color: #68535b; font-size: 12px; line-height: 1.5; }
+.app-accueil :is(.apercu-compte, .apercu-statut):empty { display: none; }
+.app-accueil .apercus-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-block-size: 0; }
+body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte {
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid #ecd7de;
+  border-radius: 18px;
+  background: #fff8fa;
+  color: #302c29;
+  box-shadow: none;
+}
+.app-accueil .apercu-carte :is(h2,h3) { margin: 0; font-size: 18px; line-height: 1.3; }
+.app-accueil .apercu-carte p { font-size: 13px; line-height: 1.55; }
+.app-accueil .apercu-actions { gap: 8px; margin-block: auto 0; padding-block-start: 10px; }
+.app-accueil .apercu-actions button { min-block-size: 44px; padding: 10px 12px; font-size: 13px; border-radius: 12px; }
+.app-accueil .apercu-vide { grid-column: 1 / -1; margin: 0; padding: 22px 16px; border-radius: 14px; background: #fff6f8; color: #68535b; font-size: 14px; line-height: 1.6; }
+.app-accueil .apercu-suite { margin: 12px 0 0; }
+.app-accueil .app-accueil-live {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid #e5c4cf;
+  border-radius: 18px;
+  background: #f9e9ef;
+  color: #74273c;
+  text-decoration: none;
+}
+.app-accueil-live img { display: block; inline-size: 72px; block-size: 80px; object-fit: cover; object-position: center; border-radius: 12px; }
+body.tayri-shell[data-tayri-univers] .app-accueil-live h2 { margin: 0 0 5px; font-size: 16px; line-height: 1.35; }
+.app-accueil-live p { margin: 0 0 7px; color: #68535b; font-size: 12px; line-height: 1.5; }
+.app-accueil-live span { font-size: 12px; font-weight: 700; }
+.app-accueil-raccourcis { display: grid; gap: 10px; }
+.app-accueil .app-accueil-raccourci {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid #eddde2;
+  border-radius: 18px;
+  background: #fff;
+  color: #302c29;
+  text-decoration: none;
+}
+.app-accueil-icone { display: flex; align-items: center; justify-content: center; inline-size: 36px; block-size: 40px; border-radius: 12px; background: #fff0f4; color: #74273c; }
+.app-accueil-icone .ico { inline-size: 21px; block-size: 21px; }
+body.tayri-shell[data-tayri-univers] .app-accueil-raccourci h2 { margin: 0 0 4px; color: #74273c; font-size: 14px; line-height: 1.4; letter-spacing: 0; }
+.app-accueil-raccourci p { margin: 0; color: #68535b; font-size: 12px; line-height: 1.5; }
+.app-accueil-fleche { color: #a0793e; font-size: 23px; }
+.app-accueil-infos { padding: 0 14px; border: 1px solid #eddde2; border-radius: 18px; background: #fff; }
+.app-accueil-infos summary { display: list-item; min-block-size: 44px; padding: 12px 0; color: #74273c; font-size: 13px; font-weight: 650; cursor: pointer; }
+.app-accueil .app-accueil-infos .parcours-compte { margin: 0 0 12px; padding: 12px; border: 0; border-radius: 12px; background: #fff3f6; color: #514149; font-size: 12px; line-height: 1.6; }
+.app-accueil a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.app-accueil :is(a,button,summary):focus-visible { outline: 3px solid #b08a50; outline-offset: 3px; }
+.app-accueil-ouvrir { margin: 0; padding: 24px; border: 1px solid #eddde2; border-radius: 18px; background: #fff; }
+@media (max-width: 1000px) {
+  .app-accueil-grille { grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+  .app-accueil .apercus-grille { grid-template-columns: minmax(0, 1fr); }
+  .app-accueil-bienvenue { gap: 16px; }
+}
+@media (max-width: 760px) {
+  body.tayri-shell[data-tayri-univers] .app-accueil { padding: 15px 14px 26px; }
+  .app-accueil-bienvenue { flex-direction: column; align-items: stretch; gap: 12px; margin-block-end: 15px; }
+  .app-accueil .app-accueil-marque { font-size: 10px; margin-block-end: 5px; }
+  body.tayri-shell[data-tayri-univers] .app-accueil h1 { font-size: 22px !important; line-height: 1.25 !important; margin-block-end: 6px; }
+  .app-accueil-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 12px; }
+  body.tayri-shell[data-tayri-univers] .app-accueil-actions .tayri-action { min-block-size: 44px; padding: 11px 15px; font-size: 13px; }
+  .app-accueil-connexion { min-block-size: 32px; font-size: 12px; }
+  .app-accueil-grille { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  body.tayri-shell[data-tayri-univers] .app-accueil :is([data-swipe-accueil], .accueil-swipe) { padding: 14px !important; }
+  .app-accueil .apercus-grille { grid-template-columns: minmax(0, 1fr); }
+  .app-accueil .apercu-choix { gap: 6px; }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-choix button { padding: 10px 8px; font-size: 12px; }
+  .app-accueil-rail { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .app-accueil * { scroll-behavior: auto; } }

@@ -1,0 +1,312 @@
+/* Landing fondatrice : ces règles ne concernent que la page contenant ce récit. */
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute) {
+  --app-fond: #fffaf8;
+  background: #fffaf8 !important;
+}
+body.tayri-shell[data-tayri-univers]:not(.tayri-autonome):has(.lamia-communaute) > main {
+  inline-size: 100%;
+  width: 100%;
+  max-inline-size: none;
+  max-width: none;
+  margin: 0 !important;
+  margin-inline: 0 !important;
+  padding: 0 !important;
+}
+body.tayri-shell[data-tayri-univers]:not(.tayri-autonome):has(.lamia-communaute) > .site-footer {
+  inline-size: calc(100% - 48px);
+  max-inline-size: 1200px;
+  margin-inline: auto !important;
+  padding-inline: 0;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute {
+  padding: 52px clamp(20px, 5vw, 64px) 36px;
+  background: #fffaf8 !important;
+  color: #30262c;
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute .tayri-accueil-contenu {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+.lamia-communaute-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  align-items: center;
+  gap: clamp(32px, 5vw, 78px);
+}
+.lamia-communaute-texte { min-inline-size: 0; }
+.lamia-communaute .lamia-communaute-marque {
+  margin: 0 0 20px;
+  color: #74273c;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: .045em;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute h1 {
+  max-inline-size: 19ch;
+  margin: 0 0 22px;
+  color: #74273c;
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif) !important;
+  font-size: clamp(42px, 5.2vw, 72px) !important;
+  line-height: 1.04 !important;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.lamia-communaute .lamia-communaute-repere {
+  display: inline-block;
+  margin: 0 0 17px;
+  padding-inline-start: 13px;
+  border-inline-start: 3px solid #b08a50;
+  color: #74273c;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 650;
+}
+.lamia-communaute .lamia-communaute-recit {
+  max-inline-size: 61ch;
+  margin: 0 0 20px;
+  color: #51454b;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.lamia-communaute .lamia-communaute-signature { margin: 0 0 26px; color: #74273c; }
+.lamia-communaute-signature strong { display: block; font-size: 18px; line-height: 1.4; font-weight: 750; }
+.lamia-communaute-signature span { display: block; margin-block-start: 2px; color: #76636d; font-size: 12px; line-height: 1.5; }
+.lamia-communaute-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-actions .tayri-action {
+  min-block-size: 50px;
+  padding: 14px 22px;
+  border: 1px solid #74273c !important;
+  border-radius: 12px !important;
+  background: #74273c !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
+  box-shadow: none;
+}
+.lamia-communaute-decouvrir { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; padding-block: 8px; color: #74273c; font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
+.lamia-communaute .lamia-communaute-portrait { position: relative; inline-size: 100%; max-inline-size: 340px; margin: 0; justify-self: center; }
+.lamia-communaute-portrait img,
+.lamia-communaute-portrait video {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 340px;
+  block-size: auto;
+  border: 1px solid #dcc5c7;
+  border-radius: 24px;
+  box-shadow: 12px 14px 0 #f4e3e7;
+}
+.lamia-video-pause { position: absolute; inset-inline-end: 10px; inset-block-end: 10px; min-block-size: 44px; min-inline-size: 62px; padding: 9px 13px; border: 1px solid #b08a50; border-radius: 10px; background: #fffaf8; color: #74273c; font: 650 12px/1.4 var(--sans,system-ui,sans-serif); cursor: pointer; }
+.lamia-communaute-parcours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-block: 54px 40px;
+  scroll-margin-block-start: 96px;
+}
+.lamia-communaute .lamia-communaute-parcours-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 23px;
+  border: 1px solid #e6d5da;
+  border-radius: 18px;
+  background: #fff;
+  color: #74273c;
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.lamia-communaute-parcours-carte h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 750; letter-spacing: -.02em; }
+.lamia-communaute-parcours-carte p { margin: 0; color: #68535b; font-size: 14px; line-height: 1.6; }
+.lamia-communaute-parcours-carte > span { margin-block-start: auto; padding-block-start: 7px; color: #74273c; font-size: 13px; font-weight: 700; }
+.lamia-communaute .lamia-communaute-parcours-carte:hover { border-color: #b08a50; box-shadow: 0 6px 18px #74273c08; }
+.lamia-communaute-apercus { margin-block: 0 30px; min-inline-size: 0; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute [data-swipe-accueil] {
+  margin: 0;
+  padding: 24px !important;
+  border: 1px solid #e6d5da;
+  border-radius: 18px;
+  background: #fff;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute [data-inv-titre] { margin: 0 0 15px; color: #74273c; font-size: 24px !important; line-height: 1.3 !important; }
+.lamia-communaute [data-swipe-accueil] .swipe-app { width: 100%; max-inline-size: none; margin: 0; }
+.lamia-communaute .apercus-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lamia-communaute-informations { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 22px; margin-block: 12px 22px; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute .parcours-compte { max-inline-size: none; margin: 0; padding: 18px; border: 1px solid #e6d5da; border-radius: 14px; background: #f7eaf0; color: #514149; font-size: 14px; line-height: 1.65; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute .parcours-tarifs { max-inline-size: none; margin: 0; padding: 18px; border: 1px solid #e6d5da; border-radius: 14px; background: #fff; color: #514149; font-size: 13px; line-height: 1.65; }
+.lamia-communaute .parcours-tarifs p { margin: 5px 0; }
+.lamia-communaute-secondaire { display: flex; flex-wrap: wrap; gap: 8px 26px; padding-block-start: 10px; border-block-start: 1px solid #e6d5da; }
+.lamia-communaute-secondaire a { display: inline-flex; align-items: center; min-block-size: 44px; color: #74273c; font-size: 13px; text-underline-offset: 4px; }
+.lamia-communaute :is(a,button,summary):focus-visible { outline: 3px solid #b08a50; outline-offset: 4px; }
+@media (min-width: 1101px) {
+  body.tayri-shell[data-tayri-univers]:not(.tayri-autonome):has(.lamia-communaute) .tayri-header .site-nav {
+    position: static;
+    inset: auto;
+    inset-inline: auto;
+    inset-block: auto;
+    top: auto;
+    bottom: auto;
+    width: auto;
+    inline-size: auto;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    box-shadow: none;
+  }
+  body.tayri-shell[data-tayri-univers]:has(.lamia-communaute) .tayri-header .site-nav a { min-block-size: 44px; min-height: 44px; padding: 10px 8px; border-block-end: 2px solid transparent; border-radius: 0; font-size: 13px; font-weight: 600; }
+  body.tayri-shell[data-tayri-univers]:has(.lamia-communaute) .tayri-header .site-nav a[aria-current='page'] { border-block-end-color: #b08a50; background: transparent !important; }
+}
+@media (max-width: 1000px) {
+  .lamia-communaute-hero { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 32px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute h1 { font-size: 49px !important; }
+  .lamia-communaute .lamia-communaute-recit { font-size: 16px; }
+  .lamia-communaute-parcours { gap: 12px; }
+  .lamia-communaute .lamia-communaute-parcours-carte { padding: 18px; }
+  .lamia-communaute-parcours-carte h2 { font-size: 20px; }
+  .lamia-communaute .apercus-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute { padding: 28px 20px 28px; }
+  .lamia-communaute-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .lamia-communaute .lamia-communaute-marque { margin-block-end: 15px; font-size: 11px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute h1 { max-inline-size: 17ch; margin-block-end: 19px; font-size: clamp(39px, 10.3vw, 52px) !important; line-height: 1.08 !important; }
+  .lamia-communaute .lamia-communaute-repere { padding-inline-start: 11px; font-size: 13px; }
+  .lamia-communaute .lamia-communaute-recit { font-size: 16px; line-height: 1.65; margin-block-end: 16px; }
+  .lamia-communaute .lamia-communaute-signature { margin-block-end: 19px; }
+  .lamia-communaute-actions { gap: 4px 18px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-actions .tayri-action { min-block-size: 48px; padding-inline: 18px; font-size: 14px; }
+  .lamia-communaute-decouvrir { font-size: 13px; }
+  .lamia-communaute-texte { display: contents; }
+  .lamia-communaute .lamia-communaute-marque { order: 1; }
+  .lamia-communaute h1 { order: 2; }
+  .lamia-communaute .lamia-communaute-repere { order: 3; }
+  .lamia-communaute .lamia-communaute-portrait { order: 4; inline-size: 180px; max-inline-size: 180px; }
+  .lamia-communaute-actions { order: 5; }
+  .lamia-communaute .lamia-communaute-recit { order: 6; }
+  .lamia-communaute .lamia-communaute-signature { order: 7; }
+  .lamia-communaute-hero { gap: 14px; }
+  .lamia-communaute-portrait img,
+  .lamia-communaute-portrait video { block-size: 210px; height: 210px; object-fit: cover; object-position: center; box-shadow: 8px 10px 0 #f4e3e7; border-radius: 20px; }
+  .lamia-communaute-parcours { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block: 38px 28px; }
+  .lamia-communaute .lamia-communaute-parcours-carte { gap: 8px; padding: 19px; }
+  .lamia-communaute-informations { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute [data-swipe-accueil] { padding: 16px !important; }
+  .lamia-communaute .apercus-grille { grid-template-columns: minmax(0, 1fr); }
+  .lamia-communaute-secondaire { flex-direction: column; align-items: flex-start; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lamia-communaute * { scroll-behavior: auto; transition: none; } }
+
+/* Corrections ciblées : présentation de Lamia et introduction mobile de l’agence. */
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+  padding: clamp(24px, 4vw, 48px) clamp(20px, 4vw, 48px) 0;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open-text { min-inline-size: 0; }
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open h1 {
+  margin: 0;
+  font-size: clamp(40px, 4.5vw, 64px) !important;
+  line-height: 1.1 !important;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-prenom {
+  font-size: inherit;
+  line-height: 1.1;
+  font-family: inherit;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-nom {
+  margin-block-start: 10px;
+  font-size: clamp(26px, 2.4vw, 34px);
+  line-height: 1.25;
+  font-family: inherit;
+  font-style: normal;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-derriere {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open > .lamia-portrait {
+  inline-size: 100%;
+  max-inline-size: 300px;
+  width: 100%;
+  max-width: 300px;
+  margin: 0;
+  order: 0;
+  align-self: center;
+  justify-self: end;
+}
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-portrait img {
+  inline-size: 100%;
+  width: 100%;
+  block-size: auto;
+  height: auto;
+  max-block-size: none;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 18px;
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px 20px 0;
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open > .lamia-portrait {
+    max-inline-size: 240px;
+    max-width: 240px;
+    justify-self: center;
+  }
+  body.tayri-shell[data-tayri-univers='agence'] .po-hero[aria-labelledby='agence-titre'] .po-hero-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px;
+  }
+  body.tayri-shell[data-tayri-univers='agence'] .po-hero[aria-labelledby='agence-titre'] .po-hero-texte {
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+  body.tayri-shell[data-tayri-univers='agence'] .po-hero[aria-labelledby='agence-titre'] .po-lamia {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-self: start;
+    gap: 12px;
+    order: 0;
+    margin: 0;
+  }
+  body.tayri-shell[data-tayri-univers='agence'] .po-hero[aria-labelledby='agence-titre'] .po-lamia img {
+    inline-size: 64px;
+    width: 64px;
+    block-size: auto;
+    height: auto;
+    aspect-ratio: auto;
+    flex: none;
+  }
+  body.tayri-shell[data-tayri-univers='agence'] .po-hero[aria-labelledby='agence-titre'] .po-lamia figcaption {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}

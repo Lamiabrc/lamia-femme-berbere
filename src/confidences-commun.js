@@ -26,8 +26,13 @@ export const erreur = (code) => ERREURS[code] || 'L’envoi n’a pas fonctionn�
 
 // La confirmation est un état d'attente : aucune connexion par mot de passe avant la preuve d'adresse.
 export const CONFIRMATION_COMPTE = 'Un email de confirmation vient de partir. Ouvre-le pour confirmer ton adresse et continuer (regarde aussi les courriers indésirables). Si tu ne le retrouves pas, demande un lien de connexion dans Mon espace.';
-export async function creerCompte({ email, password, prenom = '', source = 'site', brouillon }) {
-  const resultat = await api({ action: 'annonce_creer_compte', email, password, prenom, source, ...(brouillon ? { brouillon } : {}), retour: location.pathname + location.search + location.hash });
+export function retourCompte(valeur, origine = location.origin) {
+  if (typeof valeur !== 'string' || !/^\/[a-z0-9-]/i.test(valeur) || /[\u0000-\u0020\\]/.test(valeur)) return null;
+  try { const u = new URL(valeur, origine); return u.origin === origine ? u.pathname + u.search + u.hash : null; }
+  catch { return null; }
+}
+export async function creerCompte({ email, password, prenom = '', source = 'site', brouillon, majeur, conditions }) {
+  const resultat = await api({ action: 'annonce_creer_compte', email, password, prenom, source, ...(brouillon ? { brouillon } : {}), ...(typeof majeur === 'boolean' ? { majeur } : {}), ...(typeof conditions === 'boolean' ? { conditions } : {}), retour: location.pathname + location.search + location.hash });
   if (resultat.confirmation_requise) throw Object.assign(new Error(CONFIRMATION_COMPTE), { code: 'confirmation_requise', data: resultat });
   return resultat;
 }

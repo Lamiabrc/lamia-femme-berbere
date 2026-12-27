@@ -396,18 +396,17 @@ test('mise en relation à la main : Lamia matche aussi un profil pas encore vali
   const { ctx } = base({ annonces: [annonceNina(), annonceKarim({ status: 'retiree' })] });
   const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '11', b: '12' }));
   assert.equal(r.status, 409);
-  assert.match(r.message, /n° 12 est retiré/);
+  assert.equal(r.error, 'pas_de_compte');
   const v = base({ annonces: [annonceNina(), annonceKarim({ status: 'a_verifier' })] });
   const ok = await lire(await matcherMain(v.ctx, { op: 'matcher', a: '11', b: '12' }));
   assert.equal(ok.ok, true);
 });
 
-test('mise en relation à la main : deux fiches du live sans compte sont notées, à prévenir sur TikTok', async () => {
-  const { ctx } = base({ profils_outil: [FICHE(100001, null, 'homme'), FICHE(100002, null, 'femme')] });
+test('mise en relation à la main : deux fiches sans compte sont refusées sans faux match hors appli', async () => {
+  const { ctx, db } = base({ profils_outil: [FICHE(100001, null, 'homme'), FICHE(100002, null, 'femme')] });
   const r = await lire(await matcherMain(ctx, { op: 'matcher', a: '100001', b: '100002' }));
-  assert.equal(r.ok, true);
-  assert.equal(r.hors_appli, true);
-  assert.match(r.message, /TikTok/);
+  assert.equal(r.status, 409); assert.equal(r.error, 'pas_de_compte');
+  assert.equal(r.hors_appli, undefined); assert.equal(db.annonce_interets.length, 0); assert.equal(db.discussions.length, 0);
 });
 
 test('nouveau match manuel prioritaire sur un email récent, puis aucun renvoi au second clic', async () => {
@@ -548,6 +547,7 @@ test('fiche liée sans 2 photos : invisible ; deux photos et validation humaine 
 
 test('revenir en arrière dans le swipe : Découverte seulement le dernier profil', async () => {
   const { db, ctx } = base({
+    annonces: [{ id: 'a-cible-30', ref: 30, user_id: 'u-cible-30', status: 'publiee', test: false }, { id: 'a-cible-31', ref: 31, user_id: 'u-cible-31', status: 'publiee', test: false }],
     profils_outil: [FICHE(100001, 'u-rachid', 'homme')],
     annonce_passes: [{ demandeur_id: 'a-rachid', cible_ref: 31, created_at: '2026-11-16T09:00:00Z' }, { demandeur_id: 'a-rachid', cible_ref: 30, created_at: '2026-11-16T08:00:00Z' }], // la base les rend du plus récent au plus ancien
   });

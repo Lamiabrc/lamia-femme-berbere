@@ -3,6 +3,7 @@ import { O, lib } from '/assets/matching-options.mjs';
 import { champsCreation, lireCreation } from '/completer-profil.js';
 import {pseudoDepuisTikTok,urlDepuisTikTok} from '/assets/liens-tiktok.mjs';
 import { etapesFiche } from '/fiches-etapes.js';
+import { creerCreationProfilCompte, comparerIdentitePreparee } from '/creation-profil-compte.mjs';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (x) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 // La confirmation historique porte sur les informations, jamais sur les photos.
 export function etatFicheAdmin(f = {}) {
@@ -37,13 +38,13 @@ export function etatFicheAdmin(f = {}) {
 }
 const ERREURS = { forbidden: 'Connecte-toi avec ton compte administratrice.', genre_requis: 'Choisis femme ou homme.', age_invalide: 'Indique un âge entre 18 et 99 ans.', ages_recherches: 'Vérifie les âges recherchés : de 18 à 99 ans, du plus petit au plus grand.', annonce_incomplete: 'Complète le pays et les deux textes de l’annonce.', requete_deja_utilisee: 'Cette tentative a déjà créé une fiche avec un autre texte. Actualise la liste pour la retrouver.', not_found: 'Aucune fiche avec ce numéro.', not_configured: 'L’environnement de test n’est pas encore configuré.' };
 
-export function monterFichesAdmin({ appel }) {
+export function monterFichesAdmin({ appel, creation = null }) {
   const panel = document.querySelector('[data-panel="creer-profil"]');
   if (!panel) return { ouvrir() {} };
   const listePanel=document.querySelector('[data-panel="fiches"]');
   const $ = (s) => panel.querySelector(s)||listePanel?.querySelector(s), form = $('[data-fiche-admin]'), st = $('[data-fiche-statut]');
-  let requete = null, suite = null, charge = false, chargement = false, rechercheTikTok='';
-  const direErreur = (e) => ERREURS[e.code] || 'La réponse n’est pas arrivée. Ton texte est conservé : réessaie pour retrouver la même fiche.';
+  let suite = null, charge = false, chargement = false, rechercheTikTok='',compteBrouillon=null;
+  const direErreur = (e) => ERREURS[e.code] || 'La réponse n’est pas arrivée. Ton formulaire est conservé. Réessaie : un profil existant ne sera pas créé une seconde fois.';
   panel.querySelectorAll('[data-fiche-choix]').forEach((s) => {
     const liste = s.dataset.ficheChoix === 'etudes' ? [...O.etudeCategorie, ...Object.values(O.etudeDetail).flat()] : O[s.dataset.ficheChoix];
     s.innerHTML = '<option value="">Choisir</option>' + liste.map((x) => `<option value="${esc(x)}">${esc(lib(x))}</option>`).join('');
@@ -51,13 +52,14 @@ export function monterFichesAdmin({ appel }) {
   panel.querySelectorAll('[data-fiche-cases]').forEach((c) => { c.className = 'cp-cases'; c.innerHTML = O[c.dataset.ficheCases].map((x) => `<label><input type="checkbox" name="${c.dataset.ficheCases}" value="${esc(x)}"> ${esc(lib(x))}</label>`).join(''); });
   { const z = panel.querySelector('[data-fiche-plus]'), c = panel.querySelector('[data-fiche-plus-cherche]'); if (z) z.innerHTML = champsCreation('lui'); if (c) c.innerHTML = champsCreation('cherche'); }
   etapesFiche(form);
+  if(creation){const identite=form.querySelector('[data-etape="0"] .aide');if(identite)identite.textContent='Tu peux préparer le genre, l’âge et le pays. Le genre et l’âge doivent correspondre aux informations du compte avant l’enregistrement. Le lien réseau reste privé.';const aide=form.querySelector('[data-etape="9"] .aide');if(aide)aide.textContent='Pas de prénom, de photo ni de contact dans l’annonce. Le profil attend les photos, les accords de la personne et ton examen avant sa publication.';}
   // Dès le lien renseigné, retrouver l'existant avant de remplir toutes les étapes.
   const champLien=form.elements.lien_reseau;
   champLien.closest('label').insertAdjacentHTML('afterend','<div data-fiche-verifier aria-live="polite"></div>');
   const verification=form.querySelector('[data-fiche-verifier]');
   champLien.addEventListener('change',()=>{const valeur=champLien.value.trim();if(valeur)chercherReseau(valeur,verification,appel);else effacerRechercheReseau(verification);});
   form.addEventListener('reset',()=>effacerRechercheReseau(verification));
-  const corps = () => { const f = new FormData(form), p = Object.fromEntries(f); for (const k of Object.keys(p)) if (k.startsWith('m_')) delete p[k]; p.matching = lireCreation(form); p.origine = f.get('origine') ? [f.get('origine')] : []; p.caracteristiques = f.getAll('caracteristiques'); delete p.publier; return { profil: p, publier: f.get('publier') === 'on' }; };
+  const corps = () => { const f = new FormData(form), p = Object.fromEntries(f); for (const k of Object.keys(p)) if (k.startsWith('m_')) delete p[k]; p.matching = lireCreation(form); p.origine = f.get('origine') ? [f.get('origine')] : []; p.caracteristiques = f.getAll('caracteristiques'); delete p.publier; return { profil: p }; };
   const apercu = () => {
     const p = corps().profil;
     $('[data-fiche-apercu-titre]').textContent = ({femme:'Une femme',homme:'Un homme'}[p.genre] || 'Son profil') + (p.age ? ` · ${p.age} ans` : '');
@@ -65,7 +67,52 @@ export function monterFichesAdmin({ appel }) {
     $('[data-fiche-apercu-profil]').textContent = p.profil || 'Son portrait apparaîtra ici.';
     $('[data-fiche-apercu-recherche]').textContent = p.recherche || 'Sa recherche apparaîtra ici.';
   };
-  form.addEventListener('input', apercu); form.addEventListener('change', apercu);
+  const preparer=e=>{if(creation&&['genre','age'].includes(e.target?.name))peindreCreation(piloteCreation.etat(),{actualiserListe:false});else apercu();};
+  form.addEventListener('input', preparer); form.addEventListener('change', preparer);
+  function peindreCreation(e,{actualiserListe=true}={}){
+    const select=panel.querySelector('[data-creation-compte]'),aide=panel.querySelector('[data-creation-compte-statut]'),actions=panel.querySelector('[data-creation-compte-actions]');
+    if(actualiserListe)select.innerHTML='<option value="">Choisir un compte existant</option>'+e.comptes.map(c=>`<option value="${esc(c.id)}">${esc(c.profil?.real_first_name||c.profil?.display_name||c.prenom||'Sans prénom')}${c.email?' · '+esc(c.email):''}</option>`).join('');
+    select.value=e.selection?.id||'';select.disabled=['chargement','envoi'].includes(e.phase);
+    panel.querySelector('[data-creation-comptes-actualiser]').disabled=['chargement','envoi'].includes(e.phase);
+    const c=e.selection,identiteServeurChangee=e.erreur?.code==='identite_compte_differente'&&!e.erreur.local,identiteARevoir=['infos_compte','invalid_birth_date'].includes(e.erreur?.code)||identiteServeurChangee;
+    const preparee=comparerIdentitePreparee({genre:form.elements.genre?.value,age:form.elements.age?.value},c),ecart=Boolean(c&&!c.manques.length&&!preparee.conforme);
+    const pret=Boolean(c&&!c.manques.length&&!c.existant&&!identiteARevoir&&preparee.conforme),bloque=Boolean(c?.existant)||['envoi','succes'].includes(e.phase);
+    form.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=bloque||(el.type==='submit'&&(!pret||e.phase==='chargement'));});
+    actions.innerHTML=c?.existant?`<button class="btn btn-line" type="button" data-creation-existant="${esc(c.existant)}">Ouvrir / compléter son profil existant</button>`:c&&(c.manques.length||identiteARevoir||ecart)?`<button class="btn btn-line" type="button" data-creation-corriger="${esc(c.id)}">Corriger ses informations</button>${ecart&&!identiteServeurChangee?'<button class="btn btn-line" type="button" data-creation-identite-compte>Utiliser le genre et l’âge du compte</button>':''}`:'';
+    const genres={femme:'Femme',homme:'Homme'},comparaison=ecart?`Préparation : ${genres[preparee.genre]||'genre non renseigné'} · ${preparee.age===null?'âge non renseigné':preparee.age+' ans'}. Compte de ${c.nom} : ${genres[c.genre]} · ${c.age} ans. Corrige les informations du compte ou utilise explicitement son genre et son âge avant d’enregistrer.`:'';
+    aide.textContent=e.phase==='chargement'?'Tu peux préparer le profil pendant le chargement des comptes. Choisis ensuite le compte du membre pour l’enregistrer.':c?.existant?'Ce compte possède déjà un profil. Ouvre-le pour le compléter : aucun doublon ne sera créé.':c?.manques.length?`Tu peux préparer le profil. Pour l’enregistrer, complète ${c.manques.join(', ')} dans les informations de ce compte.`:identiteServeurChangee?'Les informations du compte ont changé. Actualise les comptes pour les comparer à ta préparation avant d’enregistrer.':ecart?comparaison:c?`${c.nom} · ${genres[c.genre]} · ${c.age} ans. Le genre et l’âge préparés correspondent à ce compte.`:e.phase==='erreur'?'Tu peux préparer le profil. La liste des comptes n’a pas pu être chargée : réessaie avec Actualiser les comptes avant d’enregistrer.':'Tu peux préparer le profil. Choisis ensuite le compte du membre pour l’enregistrer. Si la personne n’en a pas, elle doit créer son accès elle-même.';
+    st.textContent=e.phase==='envoi'?'Création de son profil complet…':e.phase==='erreur'?e.erreur?.code==='identite_compte_differente'?(e.erreur.local?(preparee.conforme?'Le genre et l’âge préparés correspondent maintenant au compte.':'Le genre ou l’âge préparé ne correspond pas au compte choisi. Aucun profil n’a été créé.'):'Le compte a changé depuis sa lecture. Ta préparation est conservée. Actualise les comptes avant de recommencer.'):e.erreur?.code==='infos_compte'?'Les informations du compte doivent être complétées avant la création. Utilise « Corriger ses informations ».':e.erreur?.code==='invalid_birth_date'?'La date de naissance du compte doit donner entre 18 et 99 ans.':e.erreur?.code==='not_found'?'Ce compte n’a pas été retrouvé. Actualise les comptes avant de recommencer.':direErreur(e.erreur||{}):e.phase==='succes'?'Le profil est rattaché à ce compte. Ouvre-le pour consulter son état et ses photos.':'';
+    if(e.resultat){const r=panel.querySelector('[data-fiche-resultat]');r.hidden=false;r.innerHTML=`<h2>${e.resultat.deja?'Profil existant retrouvé':'Profil créé'} · n° ${esc(e.resultat.ref)}</h2><p>Ouvre son profil pour le relire et compléter les photos. Aucune publication automatique n’a été effectuée.</p><div class="actions"><button class="btn btn-ink" type="button" data-creation-existant="${esc(e.resultat.ref)}">Ouvrir son profil</button><button class="btn btn-line" type="button" data-creation-photos="${esc(e.resultat.ref)}">Compléter / contrôler les photos</button></div>`;}
+    if(!['envoi','succes'].includes(e.phase))apercu();
+  }
+  const piloteCreation=creation?creerCreationProfilCompte({session:creation.session,lister:creation.listerComptes,creer:appel,notifier:peindreCreation}):null;
+  function choisirCompteCreation(id){
+    if(!piloteCreation||piloteCreation.etat().phase==='envoi')return;
+    const connu=piloteCreation.etat().comptes.some(c=>c.id===id);
+    if(connu&&compteBrouillon&&compteBrouillon!==id)form.reset();
+    panel.querySelector('[data-fiche-resultat]').hidden=true;piloteCreation.choisir(id);
+    const selection=piloteCreation.etat().selection,c=selection?.compte?.profil||{};
+    if(selection)compteBrouillon=selection.id;
+    if(form.elements.genre&&!form.elements.genre.value)form.elements.genre.value=selection?.genre||'';
+    if(form.elements.age&&String(form.elements.age.value).trim()==='')form.elements.age.value=selection?.age??'';
+    if(form.elements.ville&&!form.elements.ville.value.trim())form.elements.ville.value=c.city||'';
+    if(form.elements.pays&&!form.elements.pays.value)form.elements.pays.value=c.country||'';
+    peindreCreation(piloteCreation.etat(),{actualiserListe:false});
+  }
+  if(piloteCreation){
+    peindreCreation(piloteCreation.etat());
+    panel.querySelector('[data-creation-compte]').addEventListener('change',e=>{
+      choisirCompteCreation(e.target.value);
+    });
+    panel.querySelector('[data-creation-comptes-actualiser]').addEventListener('click',()=>piloteCreation.charger({forcer:true}));
+    panel.addEventListener('click',e=>{
+      const corriger=e.target.closest('[data-creation-corriger]'),existant=e.target.closest('[data-creation-existant]'),photos=e.target.closest('[data-creation-photos]');
+      if(corriger)creation.ouvrirCompte(corriger.dataset.creationCorriger,{corriger:true});
+      else if(e.target.closest('[data-creation-identite-compte]')){const c=piloteCreation.etat().selection;if(c&&!c.manques.length){form.elements.genre.value=c.genre;form.elements.age.value=c.age;peindreCreation(piloteCreation.etat(),{actualiserListe:false});}}
+      else if(existant)creation.voirProfil(Number(existant.dataset.creationExistant));
+      else if(photos)creation.voirProfil(Number(photos.dataset.creationPhotos),{photos:true});
+    });
+  }
   const annonceEtat=f=>f.confirmation==='retiree'?'Cette fiche est retirée. Aucun lien à envoyer.':f.en_pause?'Cette fiche est en pause.':f.visible?'Son annonce est visible anonymement.':'Son annonce est actuellement masquée. Le profil doit être complet avant sa validation.';
   const lienVue = (f) => { const etat = etatFicheAdmin(f); return `<h2>Fiche n° ${esc(f.ref)} · ${esc(etat.libelle)}</h2><p class="aide">${esc(etat.infos)} · ${esc(etat.photos)}</p><p><button class="btn" type="button" data-md-depuis="${esc(f.ref)}">Matcher maintenant</button> <button class="btn btn-line" type="button" data-voir-ref="${esc(f.ref)}">Voir sa fiche</button></p><p>${annonceEtat(f)}</p>${f.lien ? `<label>Son lien personnel<input type="text" readonly data-fiche-lien value="${esc(f.lien)}"></label><div class="actions"><button class="btn btn-ink" type="button" data-fiche-copier>Copier le lien</button> <button class="btn btn-line" type="button" data-fiche-message>Copier le message à envoyer</button></div><p class="aide">Envoie ce lien uniquement à la personne concernée. Elle peut vérifier sa fiche, la corriger et créer elle-même son compte.</p><p role="status" data-fiche-copie></p>` : ''}`; };
   const montrer = (f,dansListe=false) => {
@@ -90,30 +137,21 @@ export function monterFichesAdmin({ appel }) {
   const ligne = (f) => { const etat = etatFicheAdmin(f); return `<li class="fiche-etat-${esc(etat.classe)}${f.compte?' fiche-avec-compte':''}"><div><strong>n° ${esc(f.ref)} · ${f.genre === 'femme' ? 'Femme' : 'Homme'}${f.age?' · '+esc(f.age)+' ans':''}</strong><span>${esc([f.ville, f.pays && lib(f.pays)].filter(Boolean).join(' · '))}</span><small>${f.source_creation==='live'?'Fiche du live':'Fiche du site'} · ${esc(etat.libelle)}${f.en_pause?' · en pause':''}${f.visible ? ' · annonce visible' : ' · annonce masquée'}${f.compte ? ' · compte créé' : ' · sans compte'}</small><small>${esc(etat.infos)}</small>${f.tiktok?`<a href="${esc(f.tiktok.lien)}" target="_blank" rel="noopener noreferrer">TikTok · @${esc(f.tiktok.pseudo)}</a>`:''}</div><button type="button" class="btn btn-line" data-fiche-retrouver="${esc(f.ref)}" aria-label="${f.lien?'Retrouver le lien':'Voir l’état'} de la fiche n° ${esc(f.ref)}">${f.lien ? 'Voir le lien' : 'Voir l’état'}</button><span class="fiche-nettoyage" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${f.visible?`<button type="button" class="btn btn-line" data-fiche-masquer="${esc(f.ref)}" aria-label="Supprimer l’annonce de la fiche n° ${esc(f.ref)}">Supprimer l’annonce</button>`:''}<button type="button" class="btn btn-line" style="color:#9b1c2e;border-color:#9b1c2e" data-fiche-supprimer="${esc(f.ref)}" aria-label="Supprimer le profil n° ${esc(f.ref)}">Supprimer le profil</button></span></li>`; };
   async function charger(plus = false) {
     if (chargement) return; chargement = true; $('[data-fiches-actualiser]').disabled = true; $('[data-fiches-suite]').disabled = true;
-    $('[data-fiches-source]').disabled=true;$('[data-fiches-sans-compte-filtre]').disabled=true;
+    $('[data-fiches-source]').disabled=true;
     $('[data-fiche-lien-chercher]').querySelectorAll('input,button').forEach(el=>el.disabled=true);
     try {
-      const r = await appel({action:'annonce_fiches_admin',source_creation:$('[data-fiches-source]').value,sans_compte:$('[data-fiches-sans-compte-filtre]').checked,statut:$('[data-fiches-statut-filtre]')?.value||'',...(rechercheTikTok?{tiktok:rechercheTikTok}:{}), ...(plus && suite ? {avant:suite} : {})});
+      const r = await appel({action:'annonce_fiches_admin',source_creation:$('[data-fiches-source]').value,statut:$('[data-fiches-statut-filtre]')?.value||'',...(rechercheTikTok?{tiktok:rechercheTikTok}:{}), ...(plus && suite ? {avant:suite} : {})});
       if (!plus) $('[data-fiches-admin]').innerHTML = '';
       $('[data-fiches-admin]').insertAdjacentHTML('beforeend',r.fiches.map(ligne).join(''));
       suite = r.suivant; $('[data-fiches-suite]').hidden = !suite; charge = true;
       $('[data-fiches-statut]').textContent = r.contacts_disponibles===false?'Les fiches sont affichées, mais certains liens TikTok n’ont pas pu être chargés. Réessaie avec Actualiser.':!r.fiches.length && !plus ? 'Aucune fiche pour cette recherche et ces filtres.' : '';
     } catch(e) { $('[data-fiches-statut]').textContent = ERREURS[e.code] || 'La liste ne s’affiche pas. Réessaie avec Actualiser.'; }
-    finally { chargement = false; $('[data-fiches-actualiser]').disabled = false; $('[data-fiches-suite]').disabled = false; $('[data-fiches-source]').disabled=false;$('[data-fiches-sans-compte-filtre]').disabled=false;$('[data-fiche-lien-chercher]').querySelectorAll('input,button').forEach(el=>el.disabled=false); }
+    finally { chargement = false; $('[data-fiches-actualiser]').disabled = false; $('[data-fiches-suite]').disabled = false; $('[data-fiches-source]').disabled=false;$('[data-fiche-lien-chercher]').querySelectorAll('input,button').forEach(el=>el.disabled=false); }
   }
   form.addEventListener('submit', async(e) => {
-    e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (btn.disabled || !form.reportValidity()) return;
-    const body = corps(), signature = JSON.stringify(body);
-    if (!requete || requete.signature !== signature) requete = {signature,id:crypto.randomUUID()};
-    btn.disabled = true; st.textContent = 'Enregistrement de la fiche…';
-    try {
-      const r = await appel({action:'annonce_fiche_admin_creer',requete_id:requete.id,...body});
-      montrer(r.fiche); form.reset(); requete = null; apercu(); st.textContent = 'Fiche enregistrée. Son lien est prêt à copier.'; charger();
-    } catch(err) {
-      st.textContent = err.code==='profil_existant'?'Ce lien est déjà associé à une fiche ou un profil. Ouvre-le pour le corriger : aucune nouvelle fiche n’a été créée.':err.code==='recherche_indisponible'?'La vérification des doublons est indisponible. Ton formulaire est conservé ; réessaie.':direErreur(err);
-      if(err.code==='profil_existant'){const zone=panel.querySelector('[data-fiche-resultat]');zone.hidden=false;zone.innerHTML=liensResultats(err.donnees?.existants||[]);}
-    }
-    finally { btn.disabled = false; }
+    e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (!piloteCreation||btn.disabled||!form.reportValidity()) return;
+    const resultat=await piloteCreation.envoyer(corps().profil);
+    if(resultat){charge=false;await creation.apresCreation?.(resultat);}
   });
   async function retrouver(ref) {
     const statut = $('[data-fiches-statut]'); statut.textContent = 'Recherche de la fiche…';
@@ -137,6 +175,10 @@ export function monterFichesAdmin({ appel }) {
     }catch(err){b.disabled=false;statut.textContent='La suppression n’a pas marché. Réessaie dans un instant.';}
   });
   $('[data-fiches-actualiser]').addEventListener('click',()=>charger()); $('[data-fiches-suite]').addEventListener('click',()=>charger(true));
-  for(const selecteur of ['[data-fiches-source]','[data-fiches-sans-compte-filtre]','[data-fiches-statut-filtre]'])$(selecteur).addEventListener('change',()=>charger());
-  return {ouvrir:()=>{if(!charge)charger();}};
+  for(const selecteur of ['[data-fiches-source]','[data-fiches-statut-filtre]'])$(selecteur).addEventListener('change',()=>charger());
+  return {
+    ouvrir:()=>{if(!charge)charger();},
+    ouvrirCreation:async(id=null)=>{if(!piloteCreation)return;const identite=creation.session(),e=piloteCreation.etat();await piloteCreation.charger({forcer:e.comptes.length>0&&!['chargement','envoi'].includes(e.phase)});if(!identite||creation.session()!==identite)return;if(id)choisirCompteCreation(id);},
+    effacer:()=>{compteBrouillon=null;piloteCreation?.effacer();form.reset();for(const p of[panel,listePanel].filter(Boolean)){const r=p.querySelector('[data-fiche-resultat]');if(r){r.hidden=true;r.innerHTML='';}}const l=$('[data-fiches-admin]');if(l)l.innerHTML='';charge=false;suite=null;rechercheTikTok='';},
+  };
 }

@@ -35,10 +35,9 @@
         <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</button>
         <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils et membres</button>
         <button type="button" data-tab="profils-lamia"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Profils par Lamia</button>
-        <button type="button" data-tab="matchs-a-relayer"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs à transmettre <span class="tdb-pastille" data-matchs-relayer-nombre hidden></span></button>
         <p class="tdb-groupe">Live</p>
         <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
-        <button type="button" data-tab="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer un profil</button>
+        <button type="button" data-go="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer le profil d’un membre</button>
         <p class="tdb-groupe">Ventes</p>
         <button type="button" data-tab="ventes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Ventes</button>
         <button type="button" data-tab="produits"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Boutique</button>
@@ -70,8 +69,7 @@
   <!-- ===================================================== Accueil -->
   <section data-panel="accueil" hidden>
     <h1 class="tdb-titre">Bonjour Lamia</h1>
-    <p><button type="button" class="btn btn-ink" data-go="creer-profil">Créer un profil et son annonce</button></p>
-    <p data-matchs-relayer-raccourci hidden><button type="button" class="btn btn-ink" data-go="matchs-a-relayer">Matchs à transmettre aux fiches sans compte <b data-matchs-relayer-nombre hidden></b></button></p>
+    <p class="tdb-raccourcis"><button type="button" class="btn btn-ink" data-go="profils-lamia">Mes accompagnements</button><button type="button" class="btn btn-line" data-go="creer-profil">Créer le profil d’un membre</button></p>
     <!-- Ce qui compte en premier (Lamia, 16 nov. 2026) : les abonnés et l'argent généré. Le reste n'est qu'un moyen. -->
     <div class="tdb-essentiel" aria-label="L’essentiel">
       <button type="button" class="tdb-gros" data-go="ventes"><span>Abonnés</span><strong data-k="abonnes">—</strong><small data-k="abonnes-detail"></small></button>
@@ -80,13 +78,25 @@
     <!-- Mises en relation payées (8 €) : Lamia les voit dès l'arrivée et matche d'un bouton (28 nov. 2026). -->
     <div class="tdb-carte" data-carte-relations hidden><h2>Mises en relation payées</h2><ul class="tdb-retraits" data-relations-liste></ul></div>
     <!-- À faire maintenant (Lamia, 1er déc. 2026) : des carrés cliquables, seulement ce qui attend ; une action faite disparaît. -->
-    <div class="tdb-carte" data-a-faire-carres><h2 style="margin-top:0">À faire maintenant</h2><div class="afaire-grille" data-a-faire-liste><p class="aide">Un instant…</p></div></div>
+    <div class="tdb-carte" data-a-faire-carres><div class="tdb-entete"><h2 style="margin-top:0">À faire maintenant</h2><button type="button" class="btn btn-line" data-actions-actualiser>Actualiser mes actions</button></div><p class="aide" role="status" data-actions-statut>Chargement des actions…</p><div class="afaire-grille" data-a-faire-liste><p class="aide">Un instant…</p></div></div>
     <div class="tdb-carte" data-carte-photos hidden></div>
     <!-- La « vue d'ensemble » en carte a été retirée (4 déc. 2026, Lamia : doublons, rien à y faire). -->
     <div data-carte-actions hidden></div>
     <div class="tdb-carte" data-carte-signalements hidden></div>
     <details class="tdb-repli" data-repli="chiffres"><summary>Le détail, les chiffres et les autres outils</summary>
+    <p class="aide" role="status" data-chiffres-statut>Les chiffres n’ont pas encore été chargés.</p>
     <div class="tdb-tuiles" data-tuiles aria-label="Chiffres clés"></div>
+    <details class="tdb-definitions"><summary>Comment lire ces chiffres ?</summary>
+      <p>Les périodes de 7 ou 30 jours incluent aujourd’hui, en heure de Paris. La journée en cours est partielle.</p>
+      <ul>
+        <li><strong>Comptes :</strong> comptes encore présents, confirmés ou non, avec ou sans profil. <strong>Profils :</strong> annonces en examen ou publiées, hors tests.</li>
+        <li><strong>Swipes :</strong> actions « passer » et intérêts enregistrés.</li>
+        <li><strong>Demandes entre membres :</strong> intérêts envoyés, tous statuts confondus. Les demandes d’accompagnement par Lamia sont dans « Mes accompagnements ».</li>
+        <li><strong>Relations suivies :</strong> demandes marquées « mises en relation » ou « dématchées », datées de leur dernière modification. Les deux sens d’une paire peuvent compter séparément ; ce chiffre inclut l’historique, pas seulement les couples en cours.</li>
+        <li><strong>Messages :</strong> messages des discussions de rencontre. <strong>Abonnements :</strong> abonnements marqués actifs dans l’application.</li>
+      </ul>
+      <p>Les historiques reposent sur les profils encore présents ; les suppressions peuvent les faire évoluer. Les demandes comptées ne sont pas une liste de tâches manuelles en attente.</p>
+    </details>
     <div class="tdb-outils" aria-label="Mes outils">
       <a href="/confidences-lamia/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Confidences</strong><span>Lire et répondre</span></a>
       <a href="/confidences-lamia/#annonces"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</strong><span>Valider, photos, demandes</span></a>
@@ -143,18 +153,10 @@
     <iframe class="tdb-rencontres" data-rencontres title="Gestion des rencontres" loading="lazy"></iframe>
   </section>
 
-  <section data-panel="matchs-a-relayer" hidden>
-    <h1 class="tdb-titre">Matchs à transmettre</h1>
-    <p>Une personne s’intéresse à une fiche du live qui n’a pas encore de compte. Préviens-la sur son réseau avec la présentation de la personne intéressée.</p>
-    <div class="actions"><button type="button" class="btn btn-line" data-matchs-relayer-actualiser>Actualiser</button><label><input type="checkbox" data-matchs-relayer-tout> Voir aussi les demandes déjà transmises</label></div>
-    <p class="aide" role="status" data-matchs-relayer-statut></p>
-    <div data-matchs-relayer-liste></div>
-  </section>
-
   <section data-panel="profils-lamia" aria-labelledby="profils-lamia-titre" hidden>
     <div class="tdb-entete"><h1 class="tdb-titre" id="profils-lamia-titre">Profils par Lamia</h1><button type="button" class="btn btn-line" data-lamia-actualiser>Actualiser</button></div>
-    <p>Les membres qui te demandent des propositions de profils, sans swiper. Consulte leur fiche puis envoie une proposition : chacun reste libre de sa réponse.</p>
-    <div class="tdb-filtres"><label>Suivi<select data-lamia-filtre><option value="">Tous les suivis</option><option value="a_voir">À voir</option><option value="en_cours">En cours</option><option value="propose">Proposition envoyée</option><option value="traite">Traité</option></select></label></div>
+    <p>Lis les attentes et la discussion, puis décide de l’aide gratuite. Les demandes avec un abonnement Passion ou Prestige actif sont acceptées automatiquement pour l’accompagnement. Tu choisis ensuite les profils disponibles, sans rendez-vous individuel ni résultat garanti.</p>
+    <div class="tdb-filtres"><label>Actions<select data-lamia-filtre><option value="a_faire" selected>Actions à faire</option><option value="a_voir">Demandes gratuites à décider</option><option value="en_cours">Recherches en cours</option><option value="propose">Propositions envoyées</option><option value="traite">Demandes traitées</option><option value="">Tous les suivis</option></select></label></div>
     <p class="aide" data-lamia-compteur aria-live="polite"></p>
     <p class="form-status" role="status" data-lamia-statut></p>
     <div class="profils-lamia-liste" data-lamia-liste></div>
@@ -220,7 +222,8 @@
 
   <!-- ===================================================== Comptes -->
   <section data-panel="comptes" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Profils et membres</h1><div class="actions"><button class="btn btn-line" type="button" data-go="fiches">Toutes les fiches</button> <button class="btn btn-ink" type="button" data-go="creer-profil">Créer un profil</button> <button class="btn btn-line" type="button" data-comptes-maj>Actualiser</button></div></div>
+    <div class="tdb-entete"><h1 class="tdb-titre">Profils et membres</h1><div class="actions"><button class="btn btn-line" type="button" data-go="fiches">Toutes les fiches</button> <button class="btn btn-line" type="button" data-comptes-maj>Actualiser</button></div></div>
+    <p><button class="btn btn-ink" type="button" data-go="creer-profil">Créer le profil d’un membre</button> Le formulaire complet commence par le choix de son compte. Ses accords restent les siens.</p>
     <div class="tdb-carte tdb-membre-num" id="membre">
       <h2>Retrouver une personne</h2>
       <p class="aide">Lui écrire, lui offrir une formule, le mettre en relation avec qui tu veux. Les mêmes gestes que dans ton outil.</p>
@@ -228,15 +231,6 @@
       <div data-membre-fiche></div>
       <p class="aide" data-membre-statut role="status"></p>
     </div>
-    <details class="tdb-carte tdb-relancer" data-relancer>
-      <summary><h2>Fiches du live à relancer <span data-relancer-compte></span></h2></summary>
-      <p class="aide">Les fiches créées en live, sans compte, dont tu as le TikTok. Jamais contactées en premier, puis celles qui ont reçu le plus de cœurs : sans compte, elles ne les voient pas. « Écrire sur TikTok » prépare le message (email + 2 photos), le copie et ouvre son profil.</p>
-      <div class="tdb-filtres-journal tdb-relancer-vues"><button type="button" data-relancer-vue="a_relancer" aria-pressed="true">À relancer <b></b></button><button type="button" data-relancer-vue="envoyees" aria-pressed="false">Envoyées, pas encore validées <b></b></button></div>
-      <p class="aide">Après ton envoi sur TikTok, touche « ✓ Envoyé » : la fiche passe dans « Envoyées » avec la date. Celles qui créent leur compte en sortent toutes seules ; les autres, tu peux les supprimer.</p>
-      <ul class="relancer-liste" data-relancer-liste></ul>
-      <div class="tdb-filtres-journal"><button type="button" data-relancer-page="-1">← Précédents</button><span data-relancer-pages></span><button type="button" data-relancer-page="1">Suivants →</button></div>
-      <p class="aide" role="status" data-relancer-statut></p>
-    </details>
     <p class="aide">Une carte par personne. Clique sur une carte pour ouvrir sa fiche.</p>
     <div class="tdb-kpis" data-comptes-kpis></div>
     <div class="tdb-filtres">
@@ -260,7 +254,6 @@
       </div>
       <p class="membre-legende"><span class="couleur-vert">Vert : tout est bon</span><span class="couleur-jaune">Jaune : photo à valider, la personne peut swiper</span><span class="couleur-bleu">Bleu : attend le membre</span><span class="couleur-rouge">Rouge : suspendu ou bloqué</span><span class="couleur-gris">Gris : en pause</span></p>
     </div>
-    <div class="tdb-carte" data-fiches-sans-compte hidden></div>
     <div class="tdb-carte membres-action" data-sans-profil hidden></div>
     <div class="membres-grille" data-comptes><p class="aide">Chargement…</p></div>
     <p class="actions membres-plus"><button class="btn btn-line" type="button" data-comptes-plus hidden>Afficher plus</button></p>
@@ -281,6 +274,13 @@
       <div data-notif-parcours-contenu></div>
       <div class="actions"><button type="button" class="btn btn-line" data-notif-parcours-apercu>Prévisualiser la notification</button><button type="button" class="btn btn-ink" data-notif-parcours-envoi disabled>Envoyer la campagne</button><button type="button" class="btn btn-line" data-notif-parcours-reessayer hidden>Réessayer un lot d’échecs confirmés</button></div>
       <p class="form-status" role="status" data-notif-parcours-statut></p>
+    </div>
+    <div class="tdb-carte" data-notification-questionnaire>
+      <h2>Prévenir les demandes confiées à Lamia</h2>
+      <p class="aide">Informer les demandes encore à traiter du nouveau questionnaire, avec un message privé et un Push lorsque la personne l’autorise. Aucun achat ni email. Prévisualise les destinataires avant d’envoyer.</p>
+      <div data-notif-questionnaire-contenu></div>
+      <div class="actions"><button type="button" class="btn btn-line" data-notif-questionnaire-apercu>Prévisualiser les demandes ciblées</button><button type="button" class="btn btn-ink" data-notif-questionnaire-envoi disabled>Notifier ces demandes</button><button type="button" class="btn btn-line" data-notif-questionnaire-reessayer hidden>Réessayer un lot d’échecs Push confirmés</button></div>
+      <p class="form-status" role="status" data-notif-questionnaire-statut></p>
     </div>
     <!-- Mes amis (2 déc. 2026) : repliée sur une ligne (nombre et prénoms), dépliée à la demande ; Lamia la retrouve comme elle l'a laissée. -->
     <details class="tdb-carte tdb-moderateurs" id="moderateurs" data-repli="amis">
@@ -527,7 +527,7 @@
   </section>
 
   <section data-panel="match-direct" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Match en direct</h1><button class="btn btn-line" type="button" data-go="creer-profil">Créer un profil</button></div>
+    <div class="tdb-entete"><h1 class="tdb-titre">Match en direct</h1><button class="btn btn-line" type="button" data-go="creer-profil">Créer le profil d’un membre</button></div>
     <div class="tdb-carte" data-prestige-live hidden>
       <h2>Prestige à présenter ce mois-ci</h2>
       <p class="aide">Chaque abonné Prestige est présenté une fois par mois en live. « Montrer à l’écran » l’affiche dans ta console et le compte comme présenté.</p>
@@ -564,14 +564,18 @@
   </section>
   <section data-panel="creer-profil" hidden>
     <div class="tdb-entete"><h1 class="tdb-titre">Créer un profil</h1><button class="btn btn-line" type="button" data-go="comptes">Les membres</button></div>
-    <p class="lead">Tu prépares sa fiche et son annonce. Tu lui envoies le lien, puis la personne vérifie ses informations et crée elle-même son accès.</p>
-    <ol class="fiche-etapes" aria-label="Le parcours"><li>Préparer la fiche</li><li>Copier son lien</li><li>La personne confirme</li></ol>
+    <p class="lead">Tu peux préparer le profil. Choisis ensuite le compte du membre pour l’enregistrer. Utilise les informations qu’elle ou il t’a confirmées. La personne ajoute ses photos et donne elle-même ses accords. Chaque nouveau profil attend ton examen avant sa publication.</p>
+    <div class="tdb-carte">
+      <label>Compte du membre <select data-creation-compte required><option value="">Choisir un compte existant</option></select></label>
+      <p><button class="btn btn-line" type="button" data-creation-comptes-actualiser>Actualiser les comptes</button></p>
+      <p class="aide" role="status" data-creation-compte-statut>Tu peux préparer le profil. Choisis ensuite le compte du membre pour l’enregistrer.</p>
+      <div class="actions" data-creation-compte-actions></div>
+    </div>
     <div class="fiche-admin-resultat tdb-carte" data-fiche-resultat hidden aria-live="polite"></div>
     <div class="fiche-admin-grille">
       <form class="tdb-carte fiche-admin-form" data-fiche-admin>
         <h2>1 · Identité et situation de vie</h2>
-        <div class="fiche-admin-champs fiche-admin-prive"><p class="aide" style="grid-column:1/-1;margin:0"><b>Privé : visible par toi seule, jamais dans l’annonce.</b> La personne ajoutera son prénom à sa confirmation.</p>
-          <label>Pseudo<input name="pseudo" maxlength="40" autocomplete="off"></label>
+        <div class="fiche-admin-champs fiche-admin-prive"><p class="aide" style="grid-column:1/-1;margin:0"><b>Privé : visible par toi seule, jamais dans l’annonce.</b> Tu peux préparer le genre, l’âge et le pays. Le genre et l’âge doivent correspondre au compte choisi avant l’enregistrement. Une correction de l’âge du compte exige sa véritable date de naissance.</p>
           <label>Lien réseau (TikTok, Instagram, Facebook)<input name="lien_reseau" maxlength="200" autocomplete="off" placeholder="https://www.tiktok.com/@…"></label></div>
         <div class="fiche-admin-champs">
           <label>Genre du profil<select name="genre" aria-label="Genre du profil" required><option value="">Choisir</option><option value="femme">Femme</option><option value="homme">Homme</option></select></label>
@@ -607,9 +611,8 @@
         </div>
         <div data-fiche-plus-cherche></div>
         <p class="aide">Pas de prénom, de photo ni de contact dans l’annonce. Les numéros, liens et emails sont masqués automatiquement.</p>
-        <label class="fiche-admin-coche"><input type="checkbox" name="publier"> Afficher l’annonce anonymement dès maintenant</label>
-        <p class="aide">Sinon, elle reste invisible jusqu’à la confirmation de la personne.</p>
-        <button class="btn btn-ink" type="submit">Créer la fiche et obtenir son lien</button>
+        <p class="aide">Le profil sera créé pour ce compte, sans publication automatique. Les photos et les accords de la personne restent nécessaires avant ton examen.</p>
+        <button class="btn btn-ink" type="submit">Créer son profil complet</button>
         <p class="form-status" role="status" data-fiche-statut></p>
       </form>
       <aside class="tdb-carte fiche-admin-apercu" aria-label="Aperçu de l’annonce">
@@ -624,13 +627,13 @@
   </section>
 
   <section data-panel="fiches" hidden>
-    <div class="tdb-entete"><h1 class="tdb-titre">Toutes les fiches</h1><button class="btn btn-ink" type="button" data-go="creer-profil">Créer un profil</button></div>
-    <p class="lead">Les anciennes fiches des lives et les fiches créées sur le site, avec ou sans compte. Les fiches retirées gardent leur statut.</p>
+    <div class="tdb-entete"><h1 class="tdb-titre">Toutes les fiches</h1><button class="btn btn-ink" type="button" data-go="creer-profil">Créer le profil d’un membre</button></div>
+    <p class="lead">Les fiches des membres, créées en live ou sur le site. Les fiches retirées gardent leur statut.</p>
     <div class="fiche-admin-resultat tdb-carte" data-fiche-resultat hidden aria-live="polite"></div>
     <div class="tdb-carte">
       <div class="tdb-entete"><h2>Retrouver une fiche</h2><button class="btn btn-line" type="button" data-fiches-actualiser>Actualiser</button></div>
       <form data-fiche-lien-chercher class="tdb-filtres-journal"><label>Numéro, lien TikTok ou @pseudo<input name="recherche" type="search" maxlength="240" placeholder="8366 ou https://www.tiktok.com/@pseudo" required></label><button type="submit" class="btn btn-line">Rechercher</button><button type="button" class="btn btn-line" data-fiches-reinitialiser>Effacer la recherche</button></form>
-      <div class="tdb-filtres-journal"><label>Origine de la fiche<select data-fiches-source><option value="toutes">Toutes les fiches</option><option value="live">Anciennes fiches des lives</option><option value="site">Créées sur le site</option></select></label><label>Statut<select data-fiches-statut-filtre><option value="">Tous les statuts</option><option value="confirmee">Informations confirmées</option><option value="en_attente">Informations à confirmer</option><option value="retiree">Retirées</option></select></label><label class="fiche-filtre-compte"><input type="checkbox" data-fiches-sans-compte-filtre> Sans compte uniquement</label></div>
+      <div class="tdb-filtres-journal"><label>Origine de la fiche<select data-fiches-source><option value="toutes">Toutes les fiches</option><option value="live">Anciennes fiches des lives</option><option value="site">Créées sur le site</option></select></label><label>Statut<select data-fiches-statut-filtre><option value="">Tous les statuts</option><option value="confirmee">Informations confirmées</option><option value="en_attente">Informations à confirmer</option><option value="retiree">Retirées</option></select></label></div>
       <p role="status" data-fiches-statut></p><ul class="fiche-admin-liste" data-fiches-admin></ul>
       <button type="button" class="btn btn-line" data-fiches-suite hidden>Afficher les suivantes</button>
     </div>
@@ -643,7 +646,7 @@
       <p class="fiche-actions"><button class="btn btn-ink" type="button" data-fiche-aller="modifier">Modifier</button><button class="btn btn-ink" type="button" data-fiche-aller="contacter">Contacter</button><button class="btn btn-line" type="button" data-copier-lien-fiche hidden>Copier le profil</button><button class="btn btn-line" type="button" data-fiche-aller="bloquer">Bloquer</button><button class="btn btn-ink" type="button" data-sp-un="relancer" hidden>Lui demander de créer son profil</button><button class="btn btn-line fiche-danger" type="button" data-sp-un="supprimer" hidden>Supprimer ce compte</button><button class="btn btn-line" type="button" data-fiche-detail-masquer hidden>Masquer l’annonce</button><button class="btn btn-line fiche-danger" type="button" data-fiche-detail-supprimer hidden>Supprimer cette fiche</button> <span class="aide" data-sp-un-statut role="status"></span></p>
       <div class="fiche-corps">
       <div data-compte-detail></div>
-      <div>
+      <div data-compte-annexes>
       <details class="tdb-repli" data-compte-contacter><summary>Lui écrire</summary>
       <form class="tdb-carte" data-compte-ecrire>
         <label>Ton message<textarea name="body" rows="4" maxlength="4000" required></textarea></label>

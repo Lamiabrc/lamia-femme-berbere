@@ -9,6 +9,24 @@ const base = { action: 'abonnement_payer', cgv_accepted: true, email: 'nina@exam
 const fauxStripe = () => { const appels = []; return { appels, checkout: { sessions: { create: async (p) => { appels.push(p); return { url: 'https://checkout.stripe.com/x' }; } } } }; };
 const vide = async () => ({ ok: true, json: async () => [] });
 
+test('Prestige : un prix de lancement épuisé exige une nouvelle confirmation avant paiement', async () => {
+  const stripe = fauxStripe();
+  const fetcher = async u => ({ ok: true, json: async () => String(u).includes('formule=eq.prestige') ? Array.from({ length: 20 }, (_, i) => ({ id: i + 1 })) : [] });
+  const r = await actionAbonnement({ ...base, formule: 'prestige', prix_attendu: 2200 }, req, { env, fetcher, stripe });
+  assert.equal(r.status, 409); assert.deepEqual(await r.json(), { error: 'prix_modifie', prix: 2900, periode: 'mois' });
+  assert.equal(stripe.appels.length, 0);
+  const confirme = await actionAbonnement({ ...base, formule: 'prestige', prix_attendu: 2900 }, req, { env, fetcher, stripe });
+  assert.equal(confirme.status, 200); assert.equal(stripe.appels[0].line_items[0].price_data.unit_amount, 2900);
+});
+
+test('le contrôle du prix confirmé couvre aussi les montants annuels et les valeurs invalides', async () => {
+  for (const prix_attendu of [900, '900', null]) {
+    const stripe = fauxStripe();
+    const r = await actionAbonnement({ ...base, formule: 'passion', periode: 'an', prix_attendu }, req, { env, fetcher: vide, stripe });
+    assert.equal(r.status, 409); assert.equal(stripe.appels.length, 0);
+  }
+});
+
 test('les prix suivent la formule choisie par Lamia', () => {
   assert.deepEqual(FORMULES.map((f) => [f.id, f.mois]), [['decouverte', 0], ['passion', 900], ['prestige', 2900]]);
   assert.equal(prixMensuel(FORMULES[2], 0), 2200); assert.equal(prixMensuel(FORMULES[2], 19), 2200); assert.equal(prixMensuel(FORMULES[2], 20), 2900);

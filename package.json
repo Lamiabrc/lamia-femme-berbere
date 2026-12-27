@@ -5,15 +5,20 @@
   "type": "commonjs",
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:partage": "node --test tests/partage.test.mjs tests/product-og.test.mjs",
+    "images:og": "node build/generate-og.mjs",
+    "review:partage": "node build/review-partage.mjs"
   },
   "engines": {
     "node": "24.x"
   },
   "dependencies": {
+    "@vercel/functions": "4.0.7",
     "stripe": "23.0.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.17"
+    "@electric-sql/pglite": "0.5.17",
+    "sharp": "0.35.6"
   }
 }

@@ -1,0 +1,3 @@
+# Les empreintes de cette galerie publique doivent rester identiques sur Windows et Linux.
+docs/livraison-1/apercus-publics-isoles/** text eol=lf
+docs/livraison-1/apercus-publics-isoles/**/*.jpg -text

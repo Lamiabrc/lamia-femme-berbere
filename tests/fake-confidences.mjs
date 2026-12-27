@@ -2,15 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 // Faux Supabase en mémoire : tables PostgREST, stockage, connexion, emails et services de notification.
 export function backend({ users = {} } = {}) {
-  const db = { confidence_threads: [], confidence_messages: [], confidence_files: [], push_subscriptions: [], platform_settings: [], testeurs_play: [], annonces: [], profils_outil: [], parrainages: [], salon_editions: [], abonnements: [], achats_unite: [] };
+  const db = { confidence_threads: [], confidence_messages: [], confidence_files: [], confidence_questionnaires: [], push_subscriptions: [], platform_settings: [], testeurs_play: [], annonces: [], profils_outil: [], parrainages: [], salon_editions: [], abonnements: [], achats_unite: [] };
   const storage = new Set();
   const mails = [], pushes = [];
   const match = (row, url) => {
     for (const [k, v] of url.searchParams) {
       if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue;
       const [op, ...rest] = v.split('.'); const val = rest.join('.');
-      const [column,property]=k.split('->>');
-      const cell = property ? row[column]?.[property] : row[k];
+      const cell = k.split(/->>?/).reduce((v, cle) => v?.[cle], row);
       if (k === 'matching' && op === 'eq') { if (JSON.stringify(cell) !== val) return false; continue; }
       if (op === 'eq' && String(cell) !== val) return false;
       if (op === 'is' && val === 'null' && cell != null) return false;

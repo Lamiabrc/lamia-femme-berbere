@@ -235,7 +235,7 @@ const ageAt = (birth, at) => {
 const SALON_IMAGES = {
   '25-39 ans': '/images/lamia/salon-25-39-ans-400.webp',
   '40 ans et plus': '/images/lamia/salon-40-ans-et-plus-400.webp',
-  defaut: '/images/lamia/boudoir-speed-dating-600.webp',
+  defaut: '/images/marque/tayri-coeur.webp',
 };
 
 // Noms des salons du bal (choisis par Lamia). La clé est la zone enregistrée dans la soirée.

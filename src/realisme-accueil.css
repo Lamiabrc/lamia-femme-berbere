@@ -1,0 +1,198 @@
+/* Accueil photographique : une lecture calme, le visuel à côté du texte. */
+body.tayri-shell[data-tayri-univers] .realisme-accueil {
+  padding: clamp(24px, 4vw, 56px) clamp(18px, 4vw, 48px) 40px;
+  background: #f7f4ef;
+  color: #302c29;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-accueil-contenu {
+  max-inline-size: 1220px;
+  margin-inline: auto;
+}
+.realisme-accueil-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  align-items: start;
+  gap: clamp(28px, 4.5vw, 68px);
+}
+.realisme-accueil-texte { min-inline-size: 0; }
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-bienvenue {
+  max-inline-size: none;
+  margin: 0;
+  text-align: start;
+}
+.realisme-accueil-marque { display: flex; align-items: center; gap: 12px; margin-block-end: 22px; }
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-embleme {
+  display: block;
+  inline-size: 52px;
+  width: 52px;
+  block-size: auto;
+  margin: 0;
+  flex: none;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-marque {
+  margin: 0;
+  color: #74273c;
+  font: 650 12px/1.5 var(--sans, system-ui, sans-serif);
+  letter-spacing: .035em;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-bienvenue h1 {
+  margin: 0 0 20px;
+  color: #74273c;
+  font-size: clamp(34px, 3.8vw, 52px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-promesse {
+  margin: 0;
+  color: #655e58;
+  font: 400 17px/1.65 var(--sans, system-ui, sans-serif);
+}
+.realisme-accueil .parcours-accueil-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px 20px;
+  margin: 24px 0 20px;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-accueil-actions .tayri-action {
+  min-block-size: 50px;
+  padding: 14px 20px;
+  border: 1px solid #74273c;
+  border-radius: 6px;
+  background: #74273c;
+  color: #fff;
+  box-shadow: none;
+  font: 650 15px/1.4 var(--sans, system-ui, sans-serif);
+}
+.realisme-accueil .parcours-voir {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 6px 0;
+  color: #74273c;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-compte {
+  max-inline-size: none;
+  margin: 0;
+  padding: 13px 0;
+  border: 0;
+  border-block-start: 1px solid #d6bd91;
+  border-radius: 0;
+  background: transparent;
+  color: #655e58;
+  font-size: 13px;
+  line-height: 1.6;
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-tarifs {
+  max-inline-size: none;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #ded8ce;
+  border-radius: 6px;
+  background: #fff;
+  color: #4b3b3b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.realisme-accueil .parcours-tarifs p { margin: 4px 0; }
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-accueil-liens {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  margin: 12px 0 0;
+}
+.realisme-accueil .tayri-accueil-liens a {
+  min-block-size: 44px;
+  padding: 6px 0;
+  color: #74273c;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: start;
+}
+.realisme-accueil .realisme-photo { min-inline-size: 0; margin: 0; }
+.realisme-accueil .realisme-photo picture {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ece5dc;
+}
+.realisme-accueil .realisme-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 65%;
+  border-radius: 0;
+}
+.realisme-accueil-services { margin-block-start: 42px; border-block-start: 1px solid #d6bd91; }
+.realisme-accueil .realisme-photo figcaption { margin-top:10px; color:#655e58; font-size:11px; line-height:1.6; }
+.realisme-accueil .realisme-photo figcaption a { color:inherit; }
+@media(max-width:800px) {
+  .realisme-accueil-texte { display:contents; }
+  .realisme-accueil-hero { display:flex; flex-direction:column; gap:0; }
+  .realisme-accueil-hero>.realisme-accueil-texte>.tayri-bienvenue { order:1; }
+  .realisme-accueil-hero .parcours-accueil-actions { order:2; }
+  .realisme-accueil-hero>.realisme-photo { order:3; inline-size:100%; margin:0 0 24px; }
+  .realisme-accueil-hero>.realisme-photo picture,.realisme-accueil-hero>.realisme-photo img { aspect-ratio:3/2; }
+  .realisme-accueil-hero .parcours-compte { order:4; }
+  .realisme-accueil-hero .parcours-tarifs { order:5; }
+  .realisme-accueil-hero .tayri-accueil-liens { order:6; }
+}
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-accueil-boutique {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 36px;
+  margin: 0;
+  padding: 26px 0;
+  border: 0;
+  border-block-end: 1px solid #ded8ce;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.realisme-accueil .tayri-accueil-boutique > div { max-inline-size: 78ch; }
+.realisme-accueil .tayri-accueil-boutique h2 { margin: 0 0 8px; color: #74273c; font-size: 24px; line-height: 1.25; }
+.realisme-accueil .tayri-accueil-boutique p { color: #655e58; font-size: 15px; line-height: 1.7; }
+body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-action-secondaire {
+  min-block-size: 44px;
+  padding: 8px 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: #74273c !important;
+  -webkit-text-fill-color: currentColor;
+  font: 650 14px/1.5 var(--sans, system-ui, sans-serif);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: normal;
+}
+.realisme-accueil .tayri-accueil-boutique nav { grid-column: 1 / -1; gap: 8px 26px; }
+.realisme-accueil .tayri-accueil-boutique nav a { min-block-size: 44px; color: #74273c; }
+.realisme-accueil :is(a, button):focus-visible { outline: 3px solid #bc9149; outline-offset: 4px; }
+@media (max-width: 800px) {
+  body.tayri-shell[data-tayri-univers] .realisme-accueil { padding: 26px 18px 30px; }
+  .realisme-accueil-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .realisme-accueil-marque { margin-block-end: 18px; }
+  body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-embleme { inline-size: 44px; width: 44px; }
+  body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-bienvenue h1 { font-size: clamp(32px, 6vw, 42px); line-height: 1.15; margin-block-end: 16px; }
+  body.tayri-shell[data-tayri-univers] .realisme-accueil .parcours-promesse { font-size: 16px; line-height: 1.6; }
+  .realisme-accueil .parcours-accueil-actions { flex-direction: column; align-items: stretch; margin-block: 20px 16px; gap: 4px; }
+  .realisme-accueil .parcours-voir { align-self: flex-start; }
+  .realisme-accueil .realisme-photo picture,
+  .realisme-accueil .realisme-photo img { aspect-ratio: 4 / 3; }
+  .realisme-accueil-services { margin-block-start: 30px; }
+  body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-accueil-boutique { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; padding-block: 24px; }
+  body.tayri-shell[data-tayri-univers] .realisme-accueil .tayri-action-secondaire { justify-self: start; inline-size: auto; }
+}

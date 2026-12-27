@@ -8,7 +8,7 @@ function monde({ profil = { real_first_name: 'Elyass', gender: 'homme', birth_da
   const UID = '0d5114a1-4428-4fad-b94d-e4f8550e0090';
   const inserts = [];
   const read = async (path) => {
-    if (path.startsWith('/rest/v1/annonces?or=')) return annonces;
+    if (path.startsWith('/rest/v1/annonces?user_id=')) return annonces.map((a) => ({ user_id: UID, ...a }));
     if (path.startsWith('/rest/v1/member_profiles?')) return profil ? [profil] : [];
     return [];
   };

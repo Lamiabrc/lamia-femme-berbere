@@ -32,3 +32,36 @@ test('côté page : le groupe part avec le profil, chaque bloc le consomme une f
   assert.match(s, /delete \(await groupe\.pret\)\[body\.action\]/);
   assert.match(s, /return appelProfilDirect\(body, session\)/);
 });
+
+test('le groupe mutualise ses lectures identiques et authentifie une seule fois', async () => {
+  const be = backend({ users: { GROUPE_UNIQUE: nadia } });
+  const lectures = new Map();
+  const fetcher = async (url, init = {}) => {
+    if (!init.method || init.method === 'GET') lectures.set(String(url), (lectures.get(String(url)) || 0) + 1);
+    return be.fetcher(url, init);
+  };
+  const r = await handleConfidences(req({ action: 'annonce_espace' }, 'GROUPE_UNIQUE'), { env, fetcher });
+  assert.equal(r.status, 200);
+  assert.equal([...lectures].filter(([url]) => new URL(url).pathname === '/auth/v1/user').reduce((n, [, compte]) => n + compte, 0), 1);
+  const profils = [...lectures].filter(([url]) => new URL(url).pathname === '/rest/v1/annonces');
+  assert.ok(profils.length > 0);
+  for (const [, compte] of profils) assert.equal(compte, 1, 'Une lecture de profil identique ne doit pas repartir pour chaque bloc.');
+});
+
+test('deux espaces simultanés gardent les données de leur propre compte', async () => {
+  const sara = { ...nadia, id: 'sara-groupe', email: 'sara-groupe@exemple.fr' };
+  const be = backend({ users: { GROUPE_N: nadia, GROUPE_S: sara } });
+  be.db.profils_outil.push(
+    { ref: 5101, user_id: nadia.id, genre: 'femme', profil: 'Fiche de recette N', visible: true },
+    { ref: 5102, user_id: sara.id, genre: 'femme', profil: 'Fiche de recette S', visible: true },
+  );
+  const [n, s] = await Promise.all(['GROUPE_N', 'GROUPE_S'].map(token => appel(be, { action: 'annonce_espace' }, token)));
+  assert.deepEqual(n.body.reponses.annonce_mes_fiches_outil.body.fiches.map(f => f.ref), [5101]);
+  assert.deepEqual(s.body.reponses.annonce_mes_fiches_outil.body.fiches.map(f => f.ref), [5102]);
+});
+
+test('un contexte fourni depuis la requête ou les options ne remplace jamais la connexion', async () => {
+  const be = backend();
+  const r = await handleConfidences(req({ action: 'annonce_espace', contexteInterne: { user: nadia } }), { env, fetcher: be.fetcher, user: nadia, contexteInterne: { user: nadia } }, { user: nadia });
+  assert.equal(r.status, 401);
+});

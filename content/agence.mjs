@@ -9,12 +9,12 @@ export const FORMULES_AGENCE = [
   {
     id: 'essentiel', nom: 'Essentiel', mois: 6, prix: 79000,
     presentations: '2 présentations par mois en moyenne, choisies par Lamia',
-    inclus: ['Rendez-vous découverte offert', '2 présentations par mois, profils vérifiés', '1 séance de coaching avec Lamia'],
+    inclus: ['Rendez-vous découverte offert', '2 présentations par mois, profils examinés par Lamia', '1 séance de coaching avec Lamia'],
   },
   {
     id: 'engagement', nom: 'Engagement', mois: 12, prix: 129000,
     presentations: '2 à 3 présentations par mois en moyenne, choisies par Lamia',
-    inclus: ['Rendez-vous découverte offert', '2 à 3 présentations par mois, profils vérifiés', '3 séances de coaching avec Lamia', 'Un point avec Lamia après chaque rencontre'],
+    inclus: ['Rendez-vous découverte offert', '2 à 3 présentations par mois, profils examinés par Lamia', '3 séances de coaching avec Lamia', 'Un point avec Lamia après chaque rencontre'],
   },
   {
     id: 'sur_mesure', nom: 'Sur-mesure', mois: 12, prix: 249000,

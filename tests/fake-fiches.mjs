@@ -10,8 +10,9 @@ function correspond(row,expression){
 export function lireFiches(path,{fiches=[],contacts=[],empreintes=[],annonces=[]}){
  const u=new URL(path,'https://recette.invalid'),q=u.searchParams;
  const table=u.pathname.split('/').pop(),source=table==='profils_outil'?fiches:table==='contacts_lamia'?contacts:table==='outil_tiktok'?empreintes:table==='annonces'?annonces:[];
- let rows=source.filter(row=>[...q].every(([k,v])=>['select','order','limit','on_conflict'].includes(k)||correspond(row,k==='and'||k==='or'?k+v:k+'.'+v)));
+ let rows=source.filter(row=>[...q].every(([k,v])=>['select','order','limit','offset','on_conflict'].includes(k)||correspond(row,k==='and'||k==='or'?k+v:k+'.'+v)));
  const ordre=q.get('order');if(ordre){const [col,direction]=ordre.split('.');rows=[...rows].sort((a,b)=>(direction==='desc'?-1:1)*(typeof a[col]==='number'?a[col]-b[col]:String(a[col]||'').localeCompare(String(b[col]||''))));}
- if(q.has('limit'))rows=rows.slice(0,Number(q.get('limit')));
+ const offset=Number(q.get('offset'))||0;
+ rows=rows.slice(offset,q.has('limit')?offset+Number(q.get('limit')):undefined);
  const cols=q.get('select');return rows.map(row=>structuredClone(cols&&cols!=='*'?Object.fromEntries(cols.split(',').map(k=>[k,row[k]])):row));
 }

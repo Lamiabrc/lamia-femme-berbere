@@ -36,8 +36,8 @@ if (form) {
     const bouton = form.querySelector('[type=submit]');
     bouton.disabled = true; statut.textContent = 'Envoi…';
     try {
-      await api({ action: 'agence_decouverte', prenom: form.prenom.value, email: form.email.value, telephone: form.telephone.value, formule: form.formule.value, message: form.message.value, majeur: form.majeur.checked, website: form.website.value });
-      form.innerHTML = '<h2>C’est noté !</h2><p class="annonce-aide">Lamia te recontacte très vite pour fixer ton rendez-vous découverte. Pense à regarder tes emails, et tes courriers indésirables.</p>';
+      await api({ action: 'agence_decouverte', prenom: form.prenom.value, email: form.email.value, telephone: form.telephone.value, formule: form.formule.value, message: form.message.value, disponibilites: form.disponibilites?.value || '', majeur: form.majeur.checked, website: form.website.value });
+      form.innerHTML = '<h2>Demande enregistrée</h2><p class="annonce-aide">Ta demande de rendez-vous a bien été enregistrée. Lamia te recontacte pour confirmer l’horaire. Aucune réservation n’est confirmée pour le moment.</p>';
     } catch (err) { statut.textContent = erreur(err); bouton.disabled = false; }
   });
 }

@@ -1,0 +1,123 @@
+[
+  {
+    "id": "accueil",
+    "label": "Accueil",
+    "texte": "TAYRI, trouve ton âme sœur kabyle",
+    "grosCaracteres": "TAYRI, trouve ton âme sœur kabyle",
+    "complement": null,
+    "fichier": "/og/accueil.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 66553
+  },
+  {
+    "id": "annonce",
+    "label": "Annonce",
+    "texte": "Annonce de mariage kabyle",
+    "grosCaracteres": "Annonce de mariage kabyle",
+    "complement": null,
+    "fichier": "/og/annonce.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 64572
+  },
+  {
+    "id": "live",
+    "label": "Live",
+    "texte": "LIVE TAYRI d Zwadj, généralement le soir",
+    "grosCaracteres": "LIVE TAYRI d Zwadj,",
+    "complement": "généralement le soir",
+    "fichier": "/og/live.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 66275
+  },
+  {
+    "id": "inscription",
+    "label": "Inscription",
+    "texte": "Rejoins TAYRI, profils examinés par Lamia",
+    "grosCaracteres": "Rejoins TAYRI, profils examinés par Lamia",
+    "complement": null,
+    "fichier": "/og/inscription.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 71416
+  },
+  {
+    "id": "agence",
+    "label": "Agence",
+    "texte": "L'agence matrimoniale de Lamia",
+    "grosCaracteres": "L'agence matrimoniale de Lamia",
+    "complement": null,
+    "fichier": "/og/agence.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 68169
+  },
+  {
+    "id": "boutique",
+    "label": "Boutique",
+    "texte": "La boutique de Lamia, bijoux kabyles et livres",
+    "grosCaracteres": "La boutique de Lamia,",
+    "complement": "bijoux kabyles et livres",
+    "fichier": "/og/boutique.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 67432
+  },
+  {
+    "id": "couple",
+    "label": "Couple",
+    "texte": "Notre espace de couple TAYRI",
+    "grosCaracteres": "Notre espace de couple TAYRI",
+    "complement": null,
+    "fichier": "/og/couple.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 63897
+  },
+  {
+    "id": "demande",
+    "label": "Demande",
+    "texte": "Et si on se mariait ?",
+    "grosCaracteres": "Et si on se mariait ?",
+    "complement": null,
+    "fichier": "/og/demande.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 59656
+  },
+  {
+    "id": "histoire",
+    "label": "Histoire",
+    "texte": "Lamia Femme Berbère, une mémoire, une transmission",
+    "grosCaracteres": "Lamia Femme Berbère, une mémoire, une transmission",
+    "complement": null,
+    "fichier": "/og/histoire.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 76061
+  },
+  {
+    "id": "404",
+    "label": "Page introuvable",
+    "texte": "Cette page s'est perdue en Kabylie",
+    "grosCaracteres": "Cette page s'est perdue en Kabylie",
+    "complement": null,
+    "fichier": "/og/404.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 70357
+  },
+  {
+    "id": "tayri",
+    "label": "Secours TAYRI",
+    "texte": "TAYRI Lamia Femme Berbère",
+    "grosCaracteres": "TAYRI",
+    "complement": "Lamia Femme Berbère",
+    "fichier": "/og/tayri.jpg?v=4",
+    "width": 1200,
+    "height": 630,
+    "octets": 58273
+  }
+]

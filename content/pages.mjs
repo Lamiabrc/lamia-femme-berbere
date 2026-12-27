@@ -1,6 +1,14 @@
 // Contenu éditorial des pièces. Les textes repris du site actuel sont ceux de Lamia ;
 // les passages marqués « À RELIRE » sont des propositions à valider par Lamia.
 
+// Positionnement de la page d’accueil TAYRI.
+export const tayriCommunaute = {
+  titre: 'La rencontre commence ici.',
+  intro: 'TAYRI réunit les rencontres sérieuses, les échanges en direct et l’accompagnement humain dans un même espace.',
+  description: 'TAYRI réunit les rencontres sérieuses, les échanges en direct et l’accompagnement humain dans un même espace.',
+  signature: 'Lamia · Fondatrice de TAYRI',
+};
+
 export const hall = {
   title: 'Bienvenue chez Lamia.',
   lead:
@@ -16,9 +24,9 @@ export const hall = {
 
 export const salon = {
   intro:
-    'Le Salon, c’est là où je prends la parole. Du lundi au vendredi en live, en multistream sur toutes les plateformes en même temps, on parle de couple, de célibat, d’engagement, d’humour et de culture kabyle, avec sérieux et chaleur. Et on y présente, en direct, les annonces de mariage de mon outil de matching.',
+    'Le Salon, c’est là où je prends la parole. Généralement le soir, en direct sur toutes les plateformes en même temps, on parle de couple, de célibat, d’engagement, d’humour et de culture kabyle, avec sérieux et chaleur. Et on y présente, en direct, les annonces de mariage de mon outil de matching.',
   lives: [
-    { name: 'Le Live Mariage Kabyle', when: 'Du lundi au vendredi, de 20 h à 22 h 30 · en multistream sur toutes les plateformes', text: 'Un seul live, diffusé en même temps sur TikTok, YouTube, Facebook, Instagram et Twitch. Choisis ta plateforme préférée : tu retrouves le même direct, les mêmes annonces de mariage et les mêmes échanges autour du couple, du célibat et de la culture kabyle.' },
+    { name: 'Le Live Mariage Kabyle', when: 'Généralement le soir, sur toutes les plateformes.', text: 'Un seul live, diffusé en même temps sur TikTok, YouTube, Facebook, Instagram et Twitch. Choisis ta plateforme préférée : tu retrouves le même direct, les mêmes annonces de mariage et les mêmes échanges autour du couple, du célibat et de la culture kabyle.' },
   ],
   rules: [
     'On vient pour échanger avec respect.',

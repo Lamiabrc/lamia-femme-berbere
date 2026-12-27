@@ -1,0 +1,398 @@
+/* Identité demandée par Lamia : bleu roi, argent et touches de rouge.
+   À charger après les anciens thèmes. La photographie et les compositions restent intactes. */
+:root {
+  --tayri-royal: #2448b7;
+  --tayri-royal-fonce: #18338a;
+  --tayri-encre: #1e2d4d;
+  --tayri-doux: #51617b;
+  --tayri-fond-argent: #f3f5f8;
+  --tayri-surface: #fff;
+  --tayri-argent: #e5e9f0;
+  --tayri-argent-clair: #edf1f8;
+  --tayri-ligne: #cbd3df;
+  --tayri-controle: #8191a9;
+  --tayri-rouge: #bb273b;
+  --tayri-rouge-pale: #fff0f2;
+}
+
+/* Les noms historiques sont conservés pour les composants déjà en service. */
+body,
+body.tayri-shell[data-tayri-univers],
+body.tayri-shell[data-tayri-univers] :is(main, .po-app, .po-corps, .po-hero, .espace, .couple, .tayri-celib, .conf, .bal),
+body:is(.tdb, .cl, .ma-avec) {
+  --app-fond: var(--tayri-fond-argent);
+  --app-surface: var(--tayri-surface);
+  --app-encre: var(--tayri-encre);
+  --app-doux: var(--tayri-doux);
+  --app-ligne: var(--tayri-ligne);
+  --app-rose: var(--tayri-argent-clair);
+  --app-bordeaux: var(--tayri-royal);
+  --ty-bordeaux: var(--tayri-royal);
+  --ty-bleu: var(--tayri-royal);
+  --ty-violet: var(--tayri-royal);
+  --ty-accent: var(--tayri-royal);
+  --ty-or: var(--tayri-doux);
+  --ty-ivoire: var(--tayri-fond-argent);
+  --ty-teinte: var(--tayri-argent-clair);
+  --ty-encre: var(--tayri-encre);
+  --ty-doux: var(--tayri-doux);
+  --ty-ligne: var(--tayri-ligne);
+  --rm-fond: var(--tayri-fond-argent);
+  --rm-surface: var(--tayri-surface);
+  --rm-encre: var(--tayri-encre);
+  --rm-doux: var(--tayri-doux);
+  --rm-ligne: var(--tayri-ligne);
+  --rm-bordeaux: var(--tayri-royal);
+  --rm-or: var(--tayri-controle);
+  --rm-teinte: var(--tayri-argent-clair);
+  --rm-ombre: 0 3px 14px rgb(30 45 77 / 5%);
+  --tc-fond: var(--tayri-fond-argent);
+  --tc-texte: var(--tayri-encre);
+  --tc-doux: var(--tayri-doux);
+  --tc-verre: var(--tayri-surface);
+  --tc-verre-fort: var(--tayri-surface);
+  --tc-titre: var(--tayri-royal);
+  --tc-or: var(--tayri-controle);
+  --tc-or-clair: var(--tayri-argent-clair);
+  --po-fg: var(--tayri-encre);
+  --po-muted: var(--tayri-doux);
+  --po-coral: var(--tayri-royal);
+  --po-gold: var(--tayri-royal);
+  --po-card: var(--tayri-surface);
+  --po-border: var(--tayri-ligne);
+  --po-input: var(--tayri-controle);
+  --qvt-creme: var(--tayri-fond-argent);
+  --qvt-ivoire: var(--tayri-surface);
+  --qvt-sable: var(--tayri-ligne);
+  --qvt-sable-fonce: var(--tayri-argent-clair);
+  --qvt-champagne: var(--tayri-argent);
+  --qvt-champagne-clair: var(--tayri-argent-clair);
+  --qvt-bronze: var(--tayri-royal);
+  --qvt-encre: var(--tayri-encre);
+  --qvt-nuit: var(--tayri-royal-fonce);
+  --qvt-nuit-2: var(--tayri-encre);
+  --qvt-taupe: var(--tayri-doux);
+  --qvt-taupe-clair: var(--tayri-controle);
+  --blanc: var(--tayri-surface);
+  --chaux: var(--tayri-fond-argent);
+  --chaux-claire: var(--tayri-argent-clair);
+  --encre: var(--tayri-encre);
+  --encre-douce: var(--tayri-encre);
+  --encre-brune: var(--tayri-encre);
+  --gris: var(--tayri-doux);
+  --gris-rose: var(--tayri-doux);
+  --ligne: var(--tayri-ligne);
+  --accent: var(--tayri-royal);
+  --rouge: var(--tayri-royal);
+  --rouge-pale: var(--tayri-rouge-pale);
+  --red: var(--tayri-rouge);
+  --levres: var(--tayri-rouge);
+  --ink: var(--tayri-encre);
+  --muted: var(--tayri-doux);
+  --line: var(--tayri-ligne);
+  --pink: var(--tayri-argent-clair);
+  --ivoire: var(--tayri-fond-argent);
+  --poudre: var(--tayri-argent-clair);
+  --poudre-fonce: var(--tayri-ligne);
+  --vieux-rose: var(--tayri-royal);
+  --vieux-rose-fonce: var(--tayri-royal-fonce);
+  --champagne: var(--tayri-argent);
+  --or: var(--tayri-doux);
+  --or-clair: var(--tayri-argent-clair);
+  --or-fonce: var(--tayri-royal);
+  --or-degrade: var(--tayri-argent);
+  --bordeaux: var(--tayri-royal-fonce);
+  --bordeaux-lfb: var(--tayri-royal);
+  --bordeaux-lfb-clair: var(--tayri-royal);
+  --bordeaux-velours: var(--tayri-royal-fonce);
+  --lin: var(--tayri-fond-argent);
+  --lin-fonce: var(--tayri-ligne);
+  --bois: var(--tayri-royal);
+  --bois-fonce: var(--tayri-royal-fonce);
+  --cedre: var(--tayri-royal-fonce);
+  --cedre-clair: var(--tayri-royal);
+  --papier: var(--tayri-fond-argent);
+  --papier-fonce: var(--tayri-argent);
+  --sable: var(--tayri-argent);
+  --argent: var(--tayri-argent);
+  --argent-clair: var(--tayri-argent-clair);
+}
+
+body,
+body.tayri-shell[data-tayri-univers],
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute),
+body:is(.tdb, .cl, .ma-avec) {
+  background-color: var(--tayri-fond-argent) !important;
+  color: var(--tayri-encre);
+  color-scheme: light;
+}
+body.tayri-shell[data-tayri-univers] :is(main, .po-app, .po-corps, .tayri-accueil, .app-accueil, .lamia-communaute, .espace, .tayri-celib, .couple) {
+  background: var(--tayri-fond-argent) !important;
+  color: var(--tayri-encre);
+}
+body.cl { background-image: none; }
+body.tayri-shell[data-tayri-univers] :is(h1, h2, h3, h4),
+body.tayri-shell[data-tayri-univers] .po-app .po-hero :is(h1, h2),
+body.tayri-shell[data-tayri-univers] .lamia-communaute h1,
+body.tayri-shell[data-tayri-univers] .app-accueil h1 {
+  color: var(--tayri-royal) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Navigation et récit de Lamia. */
+body.tayri-shell[data-tayri-univers] header.site-header.tayri-header,
+body.tayri-shell[data-tayri-univers] :is(.barre-app.tayri-barre, .barre-appli) {
+  background: var(--tayri-surface) !important;
+  border-color: var(--tayri-ligne) !important;
+  color: var(--tayri-royal);
+}
+body.tayri-shell[data-tayri-univers] .tayri-header :is(.brand, .brand strong, .brand small, .site-nav a, .maison-menu > summary, .cloche, .parcours-annonces-mobile) {
+  color: var(--tayri-royal) !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] .tayri-header .brand small { color: var(--tayri-doux) !important; }
+body.tayri-shell[data-tayri-univers] header.tayri-header .brand { align-items: center; }
+body.tayri-shell[data-tayri-univers] header.tayri-header .brand > .tayri-logo {
+  display: block;
+  flex: 0 0 48px;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  inline-size: 48px;
+  block-size: 48px;
+  object-fit: contain;
+}
+@media (max-width: 1100px) {
+  body.tayri-shell[data-tayri-univers] header.tayri-header .brand > .tayri-logo {
+    flex-basis: 40px;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+}
+@media (max-width: 380px) {
+  body.tayri-shell[data-tayri-univers] header.tayri-header .parcours-annonces-mobile { display: none; }
+}
+body.tayri-shell[data-tayri-univers] :is(.site-nav, .maison-menu[open] > summary, .tayri-rubriques a, .tayri-onglets, .couple-onglets) {
+  border-color: var(--tayri-ligne);
+}
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a[aria-current],
+body.tayri-shell[data-tayri-univers] .tayri-barre a[aria-current='page'] {
+  background: var(--tayri-argent-clair) !important;
+  color: var(--tayri-royal) !important;
+}
+body.tayri-shell[data-tayri-univers] .site-nav a:hover:not([aria-current]),
+body.tayri-shell[data-tayri-univers] .maison-menu > summary:hover { background-color: var(--tayri-argent-clair); }
+body.tayri-shell[data-tayri-univers] .lamia-communaute :is(.lamia-communaute-marque, .lamia-communaute-repere, .lamia-communaute-signature, .lamia-communaute-decouvrir),
+body.tayri-shell[data-tayri-univers] .lamia-communaute-parcours-carte > span,
+body.tayri-shell[data-tayri-univers] :is(.app-accueil-marque, .app-accueil-connexion) { color: var(--tayri-royal); }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-repere { border-inline-start-color: var(--tayri-rouge); }
+body.tayri-shell[data-tayri-univers] :is(.lamia-communaute-recit, .lamia-communaute-signature span, .lamia-communaute-portrait figcaption, .lamia-communaute-parcours-carte p, .lamia-chaines p, .app-accueil-promesse) { color: var(--tayri-doux); }
+body.tayri-shell[data-tayri-univers] :is(.lamia-communaute-parcours, .lamia-chaines-liens a) { border-color: var(--tayri-ligne); }
+body.tayri-shell[data-tayri-univers] .lamia-chaines-liens a { color: var(--tayri-royal); }
+body.tayri-shell[data-tayri-univers] .lamia-chaines-liens a:hover { border-color: var(--tayri-royal); background-color: var(--tayri-argent-clair); }
+body.tayri-shell[data-tayri-univers] .lamia-video-pause { background: rgb(255 255 255 / 94%); color: var(--tayri-royal); }
+
+/* Surfaces de l'application, de l'agence et des espaces membres. */
+body.tayri-shell[data-tayri-univers] :is(
+  .article, .espace-card, .espace-suivi, .espace-achat, .interet-recu, .disc,
+  .couple-carte, .couple-landing-bloc, .couple-offre, .couple-paquet, .couple-cadeau,
+  .abo-carte, .event-card, .now-card, .live-card, .side-note, .po-panel, .annonce-form,
+  .conf-carte, .conf-form, .conf-panneau, .apercu-carte, .product-page, .accompagnement-suivi,
+  .app-accueil .apercu-carte, .app-accueil .parcours-tarifs, .lamia-communaute [data-swipe-accueil],
+  .app-accueil [data-swipe-accueil], .swipe-fenetre, .espace-profil-boite, .apercu-dialogue
+) {
+  background: var(--tayri-surface) !important;
+  border-color: var(--tayri-ligne) !important;
+  color: var(--tayri-encre);
+}
+body.tayri-shell[data-tayri-univers] :is(.room-head, .po-hero, .conf-hero) { background-color: transparent !important; }
+body.tayri-shell[data-tayri-univers] :is(.room-head .lead, .po-hero .po-lead, .po-hero .po-sub, .conf-hero p),
+body.tayri-shell[data-tayri-univers] .accompagnement-page .po-hero-texte > p:not(.po-eyebrow) { color: var(--tayri-doux) !important; }
+body.tayri-shell[data-tayri-univers] :is(.po-lamia figcaption, .accompagnement-note, .accompagnement-date, .apercu-compte, .apercu-statut, .apercu-examen, .apercu-reference, .apercu-pays) { color: var(--tayri-doux) !important; }
+body.tayri-shell[data-tayri-univers] :is(.agence-details > summary, .lamia-sans-swipe a, .lamia-parcours-carte.is-lamia strong) { color: var(--tayri-royal); }
+body.tayri-shell[data-tayri-univers] :is(.lamia-sans-swipe, .lamia-parcours-carte.is-lamia, .accompagnement-engagement) { border-color: var(--tayri-ligne); }
+body.tayri-shell[data-tayri-univers] :is(.lamia-sans-swipe, .lamia-parcours-carte.is-lamia) { background: var(--tayri-argent-clair); }
+body.tayri-shell[data-tayri-univers] :is(.accompagnement-etat, .accompagnement-accord, .parcours-compte, .parcours-tarifs, .parcours-confiance, .parcours-etapes, .inscription-confiance, .apercu-vide, .espace-photos, .coeurs-solde, .couple-paquet-badge, .couple-jauge, .tayri-jauge, .swipe-mini) {
+  background-color: var(--tayri-argent-clair);
+  border-color: var(--tayri-ligne);
+  color: var(--tayri-encre);
+}
+body.tayri-shell[data-tayri-univers] :is(.couple-doree, .couple-cadenas, .couple-paquet-badge, .abo-prix, .abo-periode button b) { color: var(--tayri-royal) !important; -webkit-text-fill-color: currentColor; }
+body.tayri-shell[data-tayri-univers] :is(.abo-carte.is-vedette, .espace-card-vedette) { border-top-color: var(--tayri-royal) !important; }
+body.tayri-shell[data-tayri-univers] :is(.abo-badge, .abo-vedette, .abo-tag, .profil-badge.is-vip, .apercu-avatar) { background: var(--tayri-argent-clair) !important; color: var(--tayri-royal); border-color: var(--tayri-ligne); }
+body.tayri-shell[data-tayri-univers] main .patio-etapes ol > li:nth-child(n) { border-top-color: var(--tayri-ligne) !important; }
+body.tayri-shell[data-tayri-univers] .po-app .patio-etapes li::before { background: var(--tayri-argent) !important; color: var(--tayri-royal) !important; }
+
+/* Actions : bleu roi pour agir, argent pour les choix secondaires. */
+body.tayri-shell[data-tayri-univers] :is(
+  .btn-ink, .btn-gold, .po-app .po-btn, .po-corps .po-btn, .annonce-form .btn,
+  .tayri-action, .lamia-communaute-actions .tayri-action, .app-accueil-actions .tayri-action,
+  .conf-btn, .bal-btn, .cl-plein, .swipe-abo-btn, .couple-bouton-magique, .abo-carte .abo-ruban
+),
+body:is(.tdb, .cl) :is(.btn-ink, .btn-gold, .cl-plein) {
+  background: var(--tayri-royal) !important;
+  border-color: var(--tayri-royal) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] :is(
+  .btn-line, .po-app .po-btn-verre, .po-corps .po-btn-verre, .tayri-action-secondaire,
+  .bal-btn-line, .annonce-form [data-etape-prec], .swipe-invite-liens .confirmer-lien
+),
+body:is(.tdb, .cl) :is(.btn-line, .cl-btn:not(.cl-plein)) {
+  background: var(--tayri-surface) !important;
+  border-color: var(--tayri-controle) !important;
+  color: var(--tayri-royal) !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] .app-accueil .apercu-choix button,
+body.tayri-shell[data-tayri-univers] .apercu-actions button {
+  background: var(--tayri-surface) !important;
+  border-color: var(--tayri-controle) !important;
+  color: var(--tayri-royal) !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] :is(.apercu-choix, .abo-periode, .annonce-onglets, .live-choix) :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']),
+body.tayri-shell[data-tayri-univers] .app-accueil .apercu-choix [aria-pressed='true'],
+body.tayri-shell[data-tayri-univers] .apercu-actions button:last-child,
+body.cl .cl-onglets button[aria-pressed='true'] {
+  background: var(--tayri-royal) !important;
+  border-color: var(--tayri-royal) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] :is(.parcours-annonces-intro, .parcours-tarifs, .parcours-confidentialite, .parcours-confiance, .parcours-etapes, .po-corps) a:not(.btn):not(.po-btn),
+body.tayri-shell[data-tayri-univers] .po-app a.text-link { color: var(--tayri-royal) !important; }
+body.tayri-shell[data-tayri-univers] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']), select, textarea),
+body:is(.tdb, .cl) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background-color: var(--tayri-surface) !important;
+  border-color: var(--tayri-controle) !important;
+  color: var(--tayri-encre) !important;
+  -webkit-text-fill-color: currentColor;
+}
+body :is(input, progress),
+body.tayri-shell[data-tayri-univers] input:is([type='checkbox'], [type='radio']),
+body.tayri-shell[data-tayri-univers] .accompagnement-engagement input,
+body:is(.tdb, .cl) .photos-controle input:is([type='checkbox'], [type='radio']) { accent-color: var(--tayri-royal); }
+body :is(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--tayri-royal); outline-offset: 3px; }
+
+/* Rouge en accent, avec des états explicites pour les erreurs et suppressions. */
+body.tayri-shell[data-tayri-univers] :is(.live-point, .cloche-pastille, .notification-pastille),
+body:is(.tdb, .cl) :is(.tdb-pastille, .cl-pastille) { background: var(--tayri-rouge); color: #fff; }
+body.tayri-shell[data-tayri-univers] :is(.form-status.is-error, .is-erreur, .swipe-info.swipe-alerte, .incomplet-alerte),
+body:is(.tdb, .cl) :is(.form-status.is-error, .tdb-message.is-error, .cl-statut.is-error, .fiche-danger) { color: var(--tayri-rouge) !important; -webkit-text-fill-color: currentColor; }
+body.tayri-shell[data-tayri-univers] :is(.swipe-info.swipe-alerte, .incomplet-alerte) { background: var(--tayri-rouge-pale); border-color: var(--tayri-rouge); }
+body.tayri-shell[data-tayri-univers] .site-footer { background: var(--tayri-argent) !important; color: var(--tayri-encre); border-color: var(--tayri-ligne); }
+body.tayri-shell[data-tayri-univers] .site-footer :is(.footer-title, .footer-sign, h2, h3, a) { color: var(--tayri-royal); }
+body.tayri-shell[data-tayri-univers] .site-footer :is(.footer-legal, small) { color: var(--tayri-doux); }
+
+/* Console : même argent et même bleu, sans modifier la disposition des outils. */
+body.tdb .tdb-top,
+body.cl :is(.cl-haut, .cl-nav, .cl-repondre),
+body.ma-avec .ma-menu { background: var(--tayri-surface); color: var(--tayri-encre); border-color: var(--tayri-ligne); }
+body.tdb :is(.tdb-marque, .tdb-marque em, .tdb-moi .link-button, .tdb-onglets .ico),
+body.tdb .tdb-plus > summary::before,
+body.ma-avec :is(.ma-marque, .ma-marque em, .ma-ico),
+body.cl :is(.cl-haut h1, .cl-haut h1 span, .cl-nav a) { color: var(--tayri-royal); }
+body.tdb :is(.tdb-carte, .tdb-repli, .tdb-table, .tuile, .produit-carte),
+body.cl :is(.cl-carte, .cl-login, .cl-ligne, .cl-bulle.is-visiteur) { background-color: var(--tayri-surface); color: var(--tayri-encre); border-color: var(--tayri-ligne); }
+body.tdb :is(h1, h2, h3, .tdb-repli > summary, .tuile strong, .tdb-sous-titre),
+body.ma-avec .ma-menu nav a { color: var(--tayri-royal); }
+body.tdb :is(.aide, .tdb-groupe, .tdb-outils span, .tdb table th),
+body.ma-avec .ma-groupe { color: var(--tayri-doux); }
+body.tdb :is(.profils-lamia-etat, .profils-lamia-prochaine, .compte-badge, .tdb-disc-lue),
+body.cl :is(.cl-bulle.is-lamia, .cl-alerte) { background: var(--tayri-argent-clair); color: var(--tayri-encre); border-color: var(--tayri-ligne); }
+body.tdb .profils-lamia-prochaine { border-inline-start-color: var(--tayri-royal); }
+body.tdb :is(.tdb-gros, .kpi) { background: var(--tayri-royal); color: #fff; }
+body.tdb :is(.tdb-gros, .kpi) :is(span, strong, small) { color: #fff; }
+body.tdb :is(.tdb-onglets button[aria-current='true'], .tdb-plus.is-actif > summary),
+body.ma-avec .ma-menu nav a[aria-current='page'] { background: var(--tayri-argent-clair); color: var(--tayri-royal); }
+body.tdb :is(.tdb-onglets button, .tdb-onglets a.tdb-lien, .tdb-plus > summary):hover,
+body.ma-avec .ma-menu nav a:hover { background-color: var(--tayri-argent-clair); }
+body.tdb :is(.barre i, .graphe-col i, .hbarre-fond i) { background: var(--tayri-royal); }
+body.tdb .afaire-urgent { background: var(--tayri-rouge-pale); color: var(--tayri-rouge); border-color: var(--tayri-rouge); }
+
+/* Les contrôles photo chargent leur propre CSS à l'ouverture du volet. */
+body.tayri-shell[data-tayri-univers] .compte-fiche,
+body:is(.tdb, .cl) .compte-fiche { background-color: var(--tayri-fond-argent); }
+body.tayri-shell[data-tayri-univers] :is(.lecture-profil, .profil-complet, .photos-controle, .photo-controle, .fiche-admin-apercu),
+body:is(.tdb, .cl) :is(.lecture-profil, .profil-complet, .photos-controle, .photo-controle, .fiche-admin-apercu) {
+  background-color: var(--tayri-surface);
+  color: var(--tayri-encre);
+}
+body.tayri-shell[data-tayri-univers] :is(.lecture-profil, .photos-controle, .fiche-admin-apercu, .profil-complet + .profil-complet),
+body:is(.tdb, .cl) :is(.lecture-profil, .photos-controle, .fiche-admin-apercu, .profil-complet + .profil-complet),
+body.tayri-shell[data-tayri-univers] .photo-controle:not(:has([data-photo-selection]:checked)),
+body:is(.tdb, .cl) .photo-controle:not(:has([data-photo-selection]:checked)) { border-color: var(--tayri-ligne); }
+body.tayri-shell[data-tayri-univers] :is(.lecture-profil-texte h4, .profil-complet h4, .photos-controle h5),
+body:is(.tdb, .cl) :is(.lecture-profil-texte h4, .profil-complet h4, .photos-controle h5) { color: var(--tayri-royal); }
+body.tayri-shell[data-tayri-univers] :is(.photos-avis, .fiche-etapes, .tdb-membre-fiche),
+body:is(.tdb, .cl) :is(.photos-avis, .fiche-etapes, .tdb-membre-fiche) {
+  background-color: var(--tayri-argent-clair);
+  color: var(--tayri-encre);
+  border-color: var(--tayri-ligne);
+}
+body.tayri-shell[data-tayri-univers] .photo-choix label:not(:has(input:checked)),
+body:is(.tdb, .cl) .photo-choix label:not(:has(input:checked)) { border-color: var(--tayri-controle); }
+body.tayri-shell[data-tayri-univers] .photos-controle :focus-visible,
+body.tayri-shell[data-tayri-univers] .photos-glisseur:focus-visible,
+body:is(.tdb, .cl) .photos-controle :focus-visible { outline-color: var(--tayri-royal); }
+
+/* Le libellé de création doit tenir dans les 232 px du menu, sur deux lignes. */
+body.tdb .tdb-menu :is(button, a.tdb-lien),
+body.ma-avec .ma-menu nav a {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+  text-align: start;
+}
+body.tdb .tdb-menu .ico,
+body.ma-avec .ma-menu .ma-ico { flex-shrink: 0; }
+
+/* Demander à Lamia : questionnaire unique, puis choix explicite. */
+body.tayri-shell[data-tayri-univers] .conf-choix > a.conf-carte { text-decoration: none; }
+.accompagnement-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-block: 24px; }
+.accompagnement-choix > article { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 22px; background: var(--tayri-surface, #fff); border: 1px solid var(--tayri-ligne, #cbd3df); border-radius: 10px; }
+.accompagnement-choix h3 { margin-top: 0; }
+.accompagnement-choix :is(button, a) { max-width: 100%; white-space: normal; text-align: center; margin-top: auto; }
+.accompagnement-matching { margin-block: 24px; padding: 16px 18px; border-inline-start: 3px solid var(--tayri-royal, #2448b7); background: var(--tayri-argent-clair, #edf1f8); color: var(--tayri-encre, #1e2d4d); font-size: 15px; line-height: 1.65; }
+.accompagnement-questionnaire textarea { box-sizing: border-box; max-width: 100%; }
+.accompagnement-contenu h2, .accompagnement-questionnaire [aria-invalid="true"] { scroll-margin-block-start: 84px; }
+body.tayri-shell[data-tayri-univers] .accompagnement-matching a { color: var(--tayri-royal, #2448b7) !important; }
+body.tayri-shell[data-tayri-univers] .conf :is(.conf-hero, .conf-panneau, .conf-promesse) { background: var(--tayri-argent-clair, #edf1f8) !important; border-color: var(--tayri-ligne, #cbd3df) !important; }
+body.tayri-shell[data-tayri-univers] .conf .conf-hero h1 { color: var(--tayri-royal, #2448b7) !important; }
+#formules { scroll-margin-block-start: 84px; }
+#ma-demande, #conversation { scroll-margin-block-start: 84px; }
+/* Mon espace : ces raccourcis héritaient du texte blanc de l'ancien thème sombre. */
+body.tayri-shell[data-tayri-univers='compte'] .celib-services {
+  background-color: var(--tayri-fond-argent, #f3f5f8);
+  border-color: var(--tayri-ligne, #cbd3df);
+}
+body.tayri-shell[data-tayri-univers='compte'] .celib-services > summary {
+  color: var(--tayri-encre, #1e2d4d);
+}
+body.tayri-shell[data-tayri-univers='compte'] .celib-services > .espace-liens > a,
+body.tayri-shell[data-tayri-univers='compte'] .celib-services > .espace-liens > a:visited {
+  background-color: var(--tayri-surface, #fff);
+  border-color: var(--tayri-ligne, #cbd3df);
+  color: var(--tayri-royal, #2448b7);
+  -webkit-text-fill-color: currentColor;
+  font-weight: 600;
+}
+body.tayri-shell[data-tayri-univers='compte'] .celib-services > .espace-liens > a:is(:hover, :focus-visible) {
+  background-color: var(--tayri-fond-argent, #f3f5f8);
+  border-color: var(--tayri-royal, #2448b7);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+@media (max-width: 700px) {
+  .accompagnement-choix { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .accompagnement-choix > article { padding: 16px; }
+  .accompagnement-choix > article p { font-size: 15px; line-height: 1.5; }
+}

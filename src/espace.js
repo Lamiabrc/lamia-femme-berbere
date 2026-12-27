@@ -1,6 +1,6 @@
 // Mon espace : connexion, mot de passe, soirées réservées, liens d'administration.
 import { createClient } from '/vendor/supabase.mjs';
-import { creerCompte, api } from './confidences-commun.js';
+import { creerCompte, api, retourCompte } from './confidences-commun.js';
 import { boutonsSociaux, completerPrenom } from './connexion-sociale.mjs';
 import { secteurLisible, origineLisible, phrasesDifference, criteresDeQuestion, lib, foiEtVie, badgesProfil, metierEtReligion } from './matching-options.mjs';
 import { capaciteMatchs, libelleInteret, titreDiscussion } from './etat-matchs.mjs';
@@ -37,6 +37,7 @@ const compteurMatchs = (m) => {
 const when = (iso) => new Date(iso).toLocaleString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
 const say = (el, msg, err = false) => { el.textContent = msg; el.classList.toggle('is-error', err); };
 let recovering = false;
+let creationCompteEnCours = false, redirectionCompteEnCours = false;
 
 // Mon espace en mode application : un accueil avec des lignes à toucher, puis un écran par sujet.
 // L'écran affiché vient de l'ancre de l'adresse (#discussion, #interets…), donc tous les anciens liens marchent encore.
@@ -107,12 +108,12 @@ let minuterieDiscussions = null;
 const photosMatch = new Map();
 
 // Revenir là où on allait après la connexion (ex. l'invitation dans l'espace couple), même après le lien reçu par email.
-try { const r = new URLSearchParams(location.search).get('retour'); if (r && /^\/[a-z0-9-]/i.test(r)) localStorage.setItem('lfb-retour', r); } catch { /* */ }
+try { const r = retourCompte(new URLSearchParams(location.search).get('retour')); if (r) localStorage.setItem('lfb-retour', r); } catch { /* */ }
 async function render() {
   const { data: { session } } = await supabase.auth.getSession();
   const couple = lireCouple(session?.user?.id);
   const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(couple?.duo);
-  if (session && !recovering) { try { const r = localStorage.getItem('lfb-retour'); if (r) { localStorage.removeItem('lfb-retour'); location.replace(r); return; } } catch { /* */ } }
+  if (session && !recovering && !creationCompteEnCours && !redirectionCompteEnCours) { try { const r = retourCompte(localStorage.getItem('lfb-retour')); localStorage.removeItem('lfb-retour'); if (r) { redirectionCompteEnCours = true; location.replace(r); return; } } catch { /* */ } }
   $('[data-espace-newpass]').hidden = !recovering;
   $('[data-espace-out]').hidden = !!session || recovering;
   $('[data-espace-in]').hidden = !session || recovering;
@@ -399,7 +400,7 @@ async function monSpeedDating(session) {
   if (ins.statut === 'attente') contenu = `<h3>${esc(ins.salon)}</h3><p>Secteurs : ${esc(ins.secteurs.join(', '))}.</p><p>${ins.accepte_autre ? `Tu acceptes de rencontrer des personnes de ${ins.tranche === '40+' ? 'moins de 40 ans' : '40 ans et plus'}.` : `Tu rencontres seulement des personnes de ${ins.tranche === '40+' ? '40 ans et plus' : 'moins de 40 ans'}.`} <a class="text-link" href="/speed-dating/inscription/">Modifier mes choix</a></p><p>Tu seras prévenu·e dès que ton salon sera confirmé.</p>${quitter}`;
   else if (ins.statut === 'place') contenu = `<h3>Ta place est confirmée</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p>Tu recevras un rappel le jour même, une heure avant, puis au démarrage.</p><p><a class="text-link" href="/speed-dating/salle/">Tester ma caméra</a></p>${ins.gratuit || ins.inclus ? quitter : ''}`;
   else if (ins.gratuit) contenu = `<h3>Ton salon est confirmé</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p class="espace-salon-prix">Gratuit</p><p>Valide ta place avant le ${esc(ins.payer_avant)}.</p><button class="btn btn-ink" type="button" data-salon-valider>Valider ma place</button>${statut}${quitter}`;
-  else if (ins.algerie) contenu = `<h3>Ton salon est confirmé</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p>Le paiement en ligne n’est pas possible en Algérie. <a class="text-link" href="/salon/">Viens au live de Lamia</a>, du lundi au vendredi à 20 h : elle peut t’offrir ta place. Sans validation avant le ${esc(ins.payer_avant)}, ta place passera à la personne suivante.</p>${quitter}`;
+  else if (ins.algerie) contenu = `<h3>Ton salon est confirmé</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p>Le paiement en ligne n’est pas possible en Algérie. <a class="text-link" href="/salon/">Viens au live de Lamia</a>, généralement le soir sur toutes les plateformes : elle peut t’offrir ta place. Sans validation avant le ${esc(ins.payer_avant)}, ta place passera à la personne suivante.</p>${quitter}`;
   else if (window.LFB_PLAY) contenu = `<h3>Ton salon est confirmé</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p>Le règlement de cette place ne se fait pas dans cette version de l’appli.</p>${statut}`;
   else contenu = `<h3>Ton salon est confirmé</h3><p><strong>${esc(ins.quand)}</strong><br>${esc(ins.salon)} · ${esc(ins.secteur)}</p><p class="espace-salon-prix">${esc(money(ins.prix))}</p><p>Règle ta place avant le ${esc(ins.payer_avant)}, sinon elle passera à la personne suivante.</p><label><input type="checkbox" data-salon-cgv> <span>J’accepte les <a class="text-link" href="/cgv/">conditions de vente</a>. Place non remboursable.</span></label><button class="btn btn-ink" type="button" data-salon-payer>Régler ma place</button>${statut}${quitter}`;
   box.innerHTML = `<article class="espace-salon">${contenu}</article>`;
@@ -1035,16 +1036,28 @@ $('[data-espace-mdp]').addEventListener('submit', async (e) => {
 
 $('[data-espace-signup]').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (creationCompteEnCours || redirectionCompteEnCours) return;
   const f = new FormData(e.target), st = $('[data-signup-status]');
-  say(st, 'Un instant…');
-  try { await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace' }); }
-  catch (err) {
+  if (!f.get('legal_accepted')) return say(st, 'Confirme que tu as 18 ans ou plus et que tu acceptes les Conditions d’utilisation après lecture de la Politique de confidentialité.', true);
+  let destination = retourCompte(new URLSearchParams(location.search).get('retour'));
+  try { destination ||= retourCompte(localStorage.getItem('lfb-retour')); } catch { /* stockage indisponible */ }
+  destination ||= '/mon-espace/';
+  const bouton = e.target.querySelector('[type=submit]');
+  creationCompteEnCours = true; if (bouton) bouton.disabled = true;
+  say(st, 'Création de ton compte…');
+  try {
+    await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace', majeur: true, conditions: true });
+    const { error } = await supabase.auth.signInWithPassword({ email: String(f.get('email')).trim(), password: String(f.get('password')) });
+    if (error) return say(st, 'Ton compte est créé : connecte-toi avec ton e-mail et ton mot de passe.');
+    redirectionCompteEnCours = true;
+    try { localStorage.removeItem('lfb-retour'); } catch { /* stockage indisponible */ }
+    say(st, 'Ton compte est créé. Ouverture de ton espace…'); e.target.reset(); location.assign(destination);
+  } catch (err) {
     if (err.code === 'confirmation_requise') return say(st, err.message);
-    return say(st, err.code === 'compte_existe' ? 'Un espace existe déjà avec cet email : connecte-toi, ou reçois un lien pour choisir ton mot de passe.' : err.code === 'trop_de_demandes' ? 'Plusieurs espaces viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : err.code === 'email_invalide' ? 'Vérifie ton adresse email.' : 'La création n’a pas fonctionné. Réessaie.', true);
+    return say(st, err.code === 'compte_existe' ? 'Un compte TAYRI existe déjà avec cet e-mail : connecte-toi, ou reçois un lien pour choisir ton mot de passe.' : err.code === 'trop_de_demandes' ? 'Plusieurs comptes viennent d’être créés depuis cette connexion. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : err.code === 'email_invalide' ? 'Vérifie ton adresse e-mail.' : ['adulthood_required', 'terms_required'].includes(err.code) ? 'Confirme ta majorité et l’acceptation des Conditions d’utilisation.' : 'La création n’a pas fonctionné. Réessaie.', true);
+  } finally {
+    creationCompteEnCours = false; if (bouton) bouton.disabled = false;
   }
-  const { error } = await supabase.auth.signInWithPassword({ email: String(f.get('email')).trim(), password: String(f.get('password')) });
-  if (error) return say(st, 'Ton espace est créé : connecte-toi avec ton email et ton mot de passe.');
-  say(st, ''); e.target.reset(); location.assign('/rencontres/swipe/?bienvenue=1');
 });
 
 // Arrivée par un lien « nouveau mot de passe » : le formulaire s'affiche tout de suite, sans attendre la connexion.

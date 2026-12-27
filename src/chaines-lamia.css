@@ -1,0 +1,8 @@
+.lamia-chaines { margin: 28px 0 34px; padding: 24px; border: 1px solid #e8dade; border-radius: 20px; background: #fff; }
+body.tayri-shell[data-tayri-univers] .lamia-chaines h2 { margin: 0 0 8px; color: #74273c; font: 700 22px/1.2 var(--tayri-font, Arial, sans-serif); }
+.lamia-chaines p { margin: 0 0 18px; color: #65565f; font-size: 15px; line-height: 1.6; }
+.lamia-chaines-liens { display: flex; flex-wrap: wrap; gap: 12px; }
+.lamia-chaines-liens a { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 46px; padding: 12px 18px; border: 1px solid #e3cfd5; border-radius: 999px; color: #74273c; text-decoration: none; background: #fdf8f9; }
+.lamia-chaines-liens a:hover { border-color: #b08a50; background: #fff7ec; }
+.lamia-chaines-liens a:focus-visible { outline: 3px solid #b08a50; outline-offset: 3px; }
+@media(max-width:700px) { .lamia-chaines { padding: 20px; } .lamia-chaines-liens { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; } .lamia-chaines-liens a { gap: 8px; padding: 10px 12px; font-size: 14px; } }

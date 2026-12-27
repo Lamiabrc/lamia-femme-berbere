@@ -37,14 +37,21 @@ test('remplacement JPEG : ancienne photo conservée si envoi absent, remplacemen
 });
 
 test('remplacement privé : identité, vidéo, photo étrangère, formats, poids, jeton modifié ou expiré refusés', async (t) => {
-  const b = await recette(t), foreign = randomUUID();
-  await b.db.query('insert into annonce_files(id,annonce_id,kind,storage_path,position) values($1,$2,\'photo\',\'autrui/photo.jpg\',1)', [foreign, randomUUID()]);
+  const b = await recette(t), foreign = randomUUID(), autreAnnonce = randomUUID();
+  const autre = { id: randomUUID(), email: 'autre@fictif.invalid' };
+  await b.db.query('insert into annonces(id,ref,user_id,status,email,prenom,genre) values($1,43,$2,\'publiee\',$3,\'Autre compte\',\'homme\')', [autreAnnonce, autre.id, autre.email]);
+  await b.db.query('insert into annonce_files(id,annonce_id,kind,storage_path,position) values($1,$2,\'photo\',\'autrui/photo.jpg\',1)', [foreign, autreAnnonce]);
   assert.equal((await b.action('annonce_remplacer_photo', { photo_id: b.p1, ...jpeg }, null)).status, 401);
   for (const id of [b.identite, b.video, foreign, 'incorrect']) assert.equal((await preparer(b, id)).status, 403);
   for (const fichier of [{ type: 'video/mp4', size: 20 }, { type: 'application/pdf', size: 20 }, { type: 'image/jpeg', size: 13 * 1048576 }]) assert.equal((await preparer(b, b.p1, fichier)).status, 400);
   const r = await preparer(b); b.objets.add(r.upload.path);
   assert.equal((await finir(b, { remplacement: r.remplacement + 'x' })).status, 403);
-  assert.equal((await finir(b, r, { id: randomUUID(), email: 'autre@fictif.invalid' })).status, 403);
+  const avantRefus = await photos(b);
+  const sansProfil = await finir(b, r, { id: randomUUID(), email: 'sans-profil@fictif.invalid' });
+  assert.equal(sansProfil.status, 404); assert.equal(sansProfil.error, 'pas_de_profil');
+  const jetonEtranger = await finir(b, r, autre);
+  assert.equal(jetonEtranger.status, 403); assert.equal(jetonEtranger.error, 'photo_invalide');
+  assert.deepEqual(await photos(b), avantRefus);
   b.avancer(31 * 60); assert.equal((await finir(b, r)).status, 403); assert.ok((await photos(b)).some(p => p.id === b.p1));
   await b.db.exec("update annonces set bloque_at='2026-11-20'"); assert.equal((await preparer(b)).status, 409);
 });
@@ -56,13 +63,13 @@ test('deux remplacements concurrents : un seul gagne, et une panne de nettoyage 
   const p = await photos(b); assert.equal(p.length, 2); assert.ok(p.some(f => f.storage_path === r1.upload.path)); assert.ok(!p.some(f => f.storage_path === r2.upload.path));
 });
 
-test('correction moderne : seul le remplacement reçu lève la suspension et conserve la pause', async (t) => {
+test('correction moderne : remplacement reçu, pause conservée et republication réservée à Lamia', async (t) => {
   const b = await recette(t); await b.envoyer(b.commande()); const a = await b.a();
   await b.envoyer(b.commande({ operation: 'suspendre', revision: a.photos_moderation.revision, photos: [] }));
   await b.db.exec("update annonces set pause_at='2026-11-20T09:00:00Z'");
   const r = await preparer(b); assert.equal((await finir(b, r)).status, 502); assert.ok((await b.a()).photos_refusees_at);
   b.objets.add(r.upload.path); assert.equal((await finir(b, r)).status, 200);
-  const apres = await b.a(); assert.equal(apres.photos_refusees_at, null); assert.equal(apres.photos_moderation.etat, 'corrige'); assert.equal(apres.status, 'publiee'); assert.ok(apres.pause_at);
+  const apres = await b.a(); assert.equal(apres.photos_refusees_at, null); assert.equal(apres.photos_moderation.etat, 'corrige'); assert.equal(apres.status, 'a_verifier'); assert.ok(apres.pause_at);
 });
 
 test('ancien refus : remplacer une seule photo ne suffit pas, la seconde lève le refus', async (t) => {

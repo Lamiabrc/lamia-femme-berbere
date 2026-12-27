@@ -48,21 +48,21 @@ test('photos refusées ou contrôle encore actif : deux fichiers ne contournent 
   }
 });
 
-test('deux photos présentes : activation finale idempotente sans prétendre une validation humaine', async () => {
+test('deux photos présentes : confirmation idempotente, publication et compte attendent Lamia', async () => {
   const f = baseConfirmationPhotos({ annonces: [annoncePhotos()] }); f.ajouterPhotos();
   let alertes = 0; const mails=[];
   for (let n = 0; n < 2; n++) {
     const r = await f.run('annonce_confirmer_outil', {}, { alerter: async () => alertes++,email:async(...a)=>mails.push(a) });
-    assert.equal(r.status, 200); assert.equal(r.confirme, true); assert.equal(r.complet, true); assert.equal(r.infos_confirmees, true); assert.equal(r.profil_valide, true);
-    assert.deepEqual(r.photos, { nombre: 2, requises: 2, etat: 'validees' });
+    assert.equal(r.status, 200); assert.equal(r.confirme, true); assert.equal(r.complet, true); assert.equal(r.infos_confirmees, true); assert.equal(r.profil_valide, false);
+    assert.equal(r.examen_en_attente, true); assert.deepEqual(r.photos, { nombre: 2, requises: 2, etat: 'a_verifier' });
   }
-  assert.equal(alertes, 1); assert.equal(f.db.annonces[0].status, 'publiee');assert.equal(mails.length,1);assert.match(mails[0][1],/activé/);assert.doesNotMatch(mails[0].join(' '),/validé par Lamia|Lamia a vérifié/);
-  assert.deepEqual(f.db.annonces[0].photos_moderation.activation_fiche,{automatique:true,active_at:'2026-12-19T12:00:00.000Z',fiche_ref:5012});
+  assert.equal(alertes, 0); assert.equal(f.db.annonces[0].status, 'a_verifier');assert.equal(mails.length,0);
+  assert.equal(f.db.annonces[0].photos_moderation.activation_fiche,undefined);
   assert.equal(f.ecritures.filter((e) => e.row?.confirme_at).length, 1);
-  assert.equal(f.db.member_profiles[0].profile_status,'active');
+  assert.equal(f.db.member_profiles[0].profile_status,'draft');
 });
 
-test('lier puis uploader AVANT confirmation : seule la finale complète active le profil', async () => {
+test('lier puis uploader AVANT confirmation : même la finale complète attend l’examen humain', async () => {
   const f = baseConfirmationPhotos(); f.db.profils_outil[0].user_id = null;
   assert.equal((await f.run('annonce_lier_fiche_outil')).status, 200);
   assert.equal(f.db.profils_outil[0].confirme_at, null);
@@ -75,7 +75,8 @@ test('lier puis uploader AVANT confirmation : seule la finale complète active l
   assert.equal(fin.status, 200); assert.equal(fin.medias_ok, true); assert.equal(fin.photos, 2);
   assert.equal(f.db.annonces[0].status, 'a_verifier'); assert.equal(f.db.profils_outil[0].confirme_at, null);
   assert.equal((await f.run('annonce_confirmer_outil')).confirme, true);
-  assert.equal(f.db.annonces[0].status, 'publiee');
+  assert.equal(f.db.annonces[0].status, 'a_verifier');
+  assert.equal(f.db.member_profiles[0].profile_status, 'draft');
 });
 
 test('propriétaire différent : dépôt avant confirmation ne crée aucun profil ni signature d’upload', async () => {
@@ -143,10 +144,12 @@ test('association existante conservée : le parcours refuse une autre fiche sans
   const r=await f.run('annonce_medias_verifier');assert.equal(r.status,409);assert.equal(r.error,'fiche_deja_associee');assert.deepEqual(f.db.annonces,avant);
 });
 
-test('deux confirmations concurrentes : un seul consentement et une seule alerte', async () => {
+test('deux confirmations concurrentes : même consentement conservé sans publication ni alerte d’activation', async () => {
   const f=baseConfirmationPhotos({annonces:[annoncePhotos()]});f.ajouterPhotos();let alertes=0;
   const rs=await Promise.all([f.run('annonce_confirmer_outil',{}, {alerter:async()=>alertes++}),f.run('annonce_confirmer_outil',{}, {alerter:async()=>alertes++})]);
-  assert.deepEqual(rs.map(r=>r.status),[200,200]);assert.equal(alertes,1);assert.ok(rs.every(r=>r.confirme));
+  assert.deepEqual(rs.map(r=>r.status),[200,200]);assert.equal(alertes,0);assert.ok(rs.every(r=>r.confirme&&!r.profil_valide&&r.examen_en_attente));
+  assert.equal(f.db.profils_outil.length,1);assert.equal(f.db.profils_outil[0].confirme_at,'2026-12-19T12:00:00.000Z');assert.equal(f.db.annonces[0].status,'a_verifier');
+  assert.ok(!f.ecritures.some(e=>e.row?.status==='publiee'));
 });
 
 test('une autre annonce du compte avec photos ne valide pas l’annonce ciblée vide', async () => {
@@ -188,12 +191,12 @@ test('premier clic signé sans compte : seul le consentement est enregistré, sa
   assert.equal((await f.run('annonce_confirmer_infos_outil',{t:'invalide'},{user:null})).status,403);
 });
 
-test('fiche préparée invisible : consentement initial puis finale complète la rendent visible et activent son compte', async () => {
+test('fiche préparée invisible : consentement et finale complète ne la publient pas sans Lamia', async () => {
   const f=baseConfirmationPhotos({annonces:[annoncePhotos()]});Object.assign(f.db.profils_outil[0],{visible:false,outil_id:'site-admin-fiche-5012'});f.db.annonces[0].outil_id='site-admin-fiche-5012';
   assert.equal((await f.run('annonce_confirmer_infos_outil',{}, {user:null})).infos_confirmees,true);assert.equal(f.db.profils_outil[0].visible,false);
   f.ajouterPhotos();assert.equal((await f.run('annonce_medias_verifier')).status,200);assert.equal(f.db.annonces[0].status,'a_verifier');
   await f.run('annonce_rappels_cron',{}, {cron:true});assert.equal(f.db.annonces[0].status,'a_verifier');
-  const r=await f.run('annonce_confirmer_outil');assert.equal(r.status,200);assert.equal(r.profil_valide,true);assert.equal(f.db.profils_outil[0].visible,true);assert.equal(f.db.member_profiles[0].profile_status,'active');
+  const r=await f.run('annonce_confirmer_outil');assert.equal(r.status,200);assert.equal(r.profil_valide,false);assert.equal(r.examen_en_attente,true);assert.equal(f.db.profils_outil[0].visible,false);assert.equal(f.db.member_profiles[0].profile_status,'draft');
 });
 
 test('panne de consentement au fallback final direct : aucune activation ni alerte ni email', async () => {
@@ -202,12 +205,12 @@ test('panne de consentement au fallback final direct : aucune activation ni aler
   assert.equal(r.status,502);assert.equal(f.db.profils_outil[0].confirme_at,null);assert.equal(f.db.annonces[0].status,'a_verifier');assert.equal(f.db.annonces[0].photos_moderation.activation_fiche,undefined);assert.equal(alertes,0);assert.equal(mails,0);assert.equal(f.db.member_profiles[0].profile_status,'draft');
 });
 
-test('refus, pause et blocage concurrents gagnent contre le CAS d’activation', async () => {
-  for(const changer of [a=>{a.photos_refusees_at='2026-12-19';a.photos_moderation={...a.photos_moderation,etat:'suspendu'};},a=>{a.pause_at='2026-12-19';},a=>{a.bloque_at='2026-12-19';}]){
-    const f=baseConfirmationPhotos({annonces:[annoncePhotos()]});f.ajouterPhotos();await f.run('annonce_confirmer_infos_outil');let alertes=0,mails=0;
-    const r=await f.run('annonce_confirmer_outil',{}, {alerter:async()=>alertes++,email:async()=>mails++,call:async(p,o)=>{if(o?.method==='PATCH'&&JSON.parse(o.body).status==='publiee')changer(f.db.annonces[0]);return f.call(p,o);}});
-    assert.equal(r.status,409);assert.equal(r.error,'preference_concurrente');assert.equal(f.db.annonces[0].status,'a_verifier');assert.equal(f.db.annonces[0].photos_moderation.activation_fiche,undefined);assert.equal(alertes,0);assert.equal(mails,0);
-  }
+test('la confirmation complète ne tente aucune écriture de publication automatique', async () => {
+  const f=baseConfirmationPhotos({annonces:[annoncePhotos()]});f.ajouterPhotos();await f.run('annonce_confirmer_infos_outil');let publications=0,alertes=0,mails=0;
+  const r=await f.run('annonce_confirmer_outil',{}, {alerter:async()=>alertes++,email:async()=>mails++,call:async(p,o)=>{if(o?.method==='PATCH'&&JSON.parse(o.body).status==='publiee'){publications++;throw new Error('Publication automatique interdite');}return f.call(p,o);}});
+  assert.equal(r.status,200);assert.equal(r.examen_en_attente,true);assert.equal(r.profil_valide,false);
+  assert.equal(publications,0);assert.equal(f.db.annonces[0].status,'a_verifier');assert.equal(f.db.annonces[0].photos_moderation.activation_fiche,undefined);assert.equal(alertes,0);assert.equal(mails,0);
+  assert.ok(!f.ecritures.some(e=>e.row?.status==='publiee'));
 });
 
 test('conditions normales de compte et de complétude restent obligatoires à la finale', async () => {

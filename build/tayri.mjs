@@ -1,7 +1,13 @@
 // Le cadre partagé de TAYRI. Les URL et les fonctions métier restent celles de la Maison.
+import { compteUniqueHtml, tarifsParcoursHtml } from '../content/parcours.mjs';
+import { tayriCommunaute } from '../content/pages.mjs';
+import { LIVE_REPERE } from '../content/chaines-lamia.mjs';
+import { liensChainesLamia } from './chaines-lamia.mjs';
 export const NAVIGATION_TAYRI = [
   { id: 'accueil', href: '/', label: 'Accueil', icon: 'house' },
   { id: 'rencontres', href: '/rencontres/', label: 'Rencontres', icon: 'profils' },
+  { id: 'annonces', href: '/rencontres/#profils-anonymes', label: 'Annonces anonymes', icon: 'lettre' },
+  { id: 'messages', href: '/mon-espace/#discussion', label: 'Messages', icon: 'message-circle' },
   { id: 'agence', href: '/agence-matrimoniale/', label: 'Agence matrimoniale', icon: 'handshake' },
   { id: 'couple', href: '/espace-couple/', label: 'Notre couple', icon: 'heart' },
   { id: 'boutique', href: '/boutique/', label: 'Boutique', icon: 'gem' },
@@ -77,47 +83,31 @@ export function navigationTayri(path, { mobile = false } = {}) {
   }).join('\n');
 }
 
-export function accueilTayri() {
-  return `<section class="tayri-accueil" aria-labelledby="tayri-titre">
-  <picture class="tayri-paysage" aria-hidden="true">
-    <source media="(max-width: 680px)" srcset="/images/tayri/accueil-paysage-640.webp">
-    <img src="/images/tayri/accueil-paysage-1200.webp" srcset="/images/tayri/accueil-paysage-1200.webp 1200w, /images/tayri/accueil-paysage-1672.webp 1672w" sizes="100vw" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
-  </picture>
+export function accueilTayri({ apercus = '' } = {}) {
+  const texte = valeur => String(valeur).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  return `<section class="tayri-accueil lamia-communaute" id="lamia-tayri" aria-labelledby="tayri-titre">
   <div class="tayri-accueil-contenu">
-    <div class="tayri-bienvenue">
-      <img class="tayri-embleme" src="/images/marque/tayri-coeur.webp" alt="" width="278" height="264" decoding="async">
-      <h1 id="tayri-titre">TAYRI</h1>
-      <p>Des rencontres sincères.<br>De beaux moments à deux.</p>
+    <div class="lamia-communaute-hero lamia-communaute-hero-immersive">
+      <figure class="lamia-communaute-portrait lamia-communaute-film" data-video-accueil><video id="lamia-video-accueil" autoplay muted loop playsinline preload="none" poster="/videos/tayri-terrasse-paris-v4-poster.jpg" width="1344" height="768" aria-label="Un homme et une femme kabyles d’une trentaine d’années échangent à une terrasse parisienne. Elle porte des bijoux kabyles argentés et lui une chaîne au symbole amazigh. Animation sans son." tabindex="-1"><source data-src="/videos/tayri-terrasse-paris-v4.mp4" type="video/mp4"><img src="/videos/tayri-terrasse-paris-v4-poster.jpg" alt="Deux adultes à une terrasse parisienne, avec des bijoux kabyles et une chaîne au symbole amazigh" width="1344" height="768"></video><button class="lamia-video-pause" type="button" data-video-pause aria-controls="lamia-video-accueil" aria-label="Mettre l’animation d’accueil en pause" hidden>Pause</button><figcaption>Scène de démonstration · TAYRI</figcaption></figure>
+      <div class="lamia-communaute-texte">
+        <p class="lamia-communaute-marque">TAYRI</p>
+        <h1 id="tayri-titre">${texte(tayriCommunaute.titre)}</h1>
+        <p class="lamia-communaute-repere">Rencontre kabyle sérieuse, en vue du mariage</p>
+        <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer mon profil gratuitement</a><a class="lamia-communaute-decouvrir" href="#decouvrir-tayri">Découvrir TAYRI <span aria-hidden="true">↓</span></a></div>
+      </div>
     </div>
-    <div class="tayri-parcours">
-      <article class="tayri-parcours-carte tayri-parcours-rencontres">
-        <div class="tayri-parcours-visuel tayri-parcours-portraits" aria-hidden="true">
-          <img src="/images/outil/avatar-femme.webp" width="200" height="200" alt="" decoding="async">
-          <img src="/images/outil/avatar-homme.webp" width="640" height="640" alt="" decoding="async">
-        </div>
-        <h2>Faire une rencontre</h2>
-        <p>Découvrir les profils et avancer vers une relation sérieuse, avec Lamia.</p>
-        <a class="tayri-action tayri-seul-visiteur" href="/rencontres/#confier">Créer mon profil, c’est gratuit <span aria-hidden="true">›</span></a>
-        <a class="tayri-lien-doux tayri-seul-visiteur" href="/rencontres/">Voir comment ça marche</a>
-        <a class="tayri-action tayri-seul-membre" href="/rencontres/swipe/">Voir mes profils <span aria-hidden="true">›</span></a>
-      </article>
-      <article class="tayri-parcours-carte tayri-parcours-couple">
-        <div class="tayri-parcours-visuel" aria-hidden="true"><img src="/images/couple/meteo.webp" width="286" height="286" alt="" decoding="async"></div>
-        <h2>Prendre soin de notre couple</h2>
-        <p>Partager des attentions, jouer et créer de beaux moments à deux.</p>
-        <a class="tayri-action" href="/espace-couple/">Retrouver Notre couple <span aria-hidden="true">›</span></a>
-      </article>
+    <div class="lamia-communaute-origine">
+      <p class="lamia-communaute-recit">${texte(tayriCommunaute.intro)}</p>
     </div>
-    <div class="tayri-accueil-liens"><a href="/mon-espace/">J’ai déjà un compte</a><a href="/application/">Découvrir TAYRI</a></div>
-    <section class="tayri-accueil-boutique tayri-accueil-agence" aria-labelledby="tayri-agence-titre">
-      <div><h2 id="tayri-agence-titre">L’agence matrimoniale de Lamia</h2><p><strong>Dans l’appli</strong>, tu choisis toi-même en swipant, dès 0 €. <strong>À l’agence</strong>, c’est Lamia qui choisit pour toi : elle cherche, y compris hors de l’appli, vérifie chaque personne et t’accompagne jusqu’aux familles. Dès 790 €, rendez-vous découverte offert.</p></div>
-      <a class="tayri-action tayri-action-secondaire" href="/agence-matrimoniale/">Découvrir l’agence</a>
-    </section>
-    <section class="tayri-accueil-boutique" aria-labelledby="tayri-boutique-titre">
-      <div><h2 id="tayri-boutique-titre">La boutique de Lamia</h2><p>Bijoux kabyles, livres et trouvailles.</p></div>
-      <a class="tayri-action tayri-action-secondaire" href="/boutique/">Toute la boutique</a>
-      <nav aria-label="Les rayons de la boutique"><a href="/ecrin/">L’Écrin · bijoux kabyles</a><a href="/bibliotheque/">La Bibliothèque</a><a href="/grenier/">Le Grenier</a></nav>
-    </section>
+    <nav class="lamia-communaute-parcours" id="decouvrir-tayri" aria-label="Découvrir les trois parcours TAYRI">
+      <a class="lamia-communaute-parcours-carte" href="/rencontres/"><h2>Rencontres</h2><p>Chaque nouveau profil est examiné avant publication.</p><span>Découvrir les rencontres <span aria-hidden="true">›</span></span></a>
+      <a class="lamia-communaute-parcours-carte" href="/salon/"><h2 id="tayri-live-titre">Live mariage</h2><p>${LIVE_REPERE}</p><span>Rejoindre le live <span aria-hidden="true">›</span></span></a>
+      <a class="lamia-communaute-parcours-carte" href="/agence-matrimoniale/"><h2 id="tayri-agence-titre">L’agence matrimoniale</h2><p>Rendez-vous découverte offert : 20 minutes en visio. Dès 790 €.</p><span>Découvrir l’agence <span aria-hidden="true">›</span></span></a>
+    </nav>
+    ${liensChainesLamia({ accueil: true })}
+    <section class="lamia-communaute-apercus" aria-label="Les annonces anonymes de TAYRI">${apercus || '<p><a href="/rencontres/#profils-anonymes">Voir les annonces anonymes</a></p>'}</section>
+    <div class="lamia-communaute-informations">${compteUniqueHtml()}${tarifsParcoursHtml()}</div>
+    <nav class="lamia-communaute-secondaire" aria-label="Les autres espaces TAYRI"><a href="/espace-couple/">Déjà en couple ? Découvre votre espace à deux</a><a id="tayri-boutique-titre" href="/boutique/">La boutique</a><a href="/mon-espace/">J’ai déjà un compte</a></nav>
   </div>
 </section>`;
 }

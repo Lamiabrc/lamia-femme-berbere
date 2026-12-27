@@ -19,6 +19,13 @@ import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLan
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, FORMULES_COUPLE, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
 import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
+import { compteUniqueHtml, confidentialiteHtml, tarifsParcoursHtml } from '../content/parcours.mjs';
+import { FORMULES_TITRE, FORMULES_INTRO, tableauFormules, accompagnementFormules, faqFormules, OPTIONS_FORMULES_VISIBLES } from './formules.mjs';
+import { applyShareMetadata, SHARE_TEMPLATES } from '../lib/partage.mjs';
+import { generateProductOg } from './product-og.mjs';
+import { liensChainesLamia } from './chaines-lamia.mjs';
+import { CHAINES_LAMIA } from '../content/chaines-lamia.mjs';
+import { PORTRAIT_LAMIA, LOGO_TAYRI, remplacerVisuelsLamiaRetires } from '../lib/visuels-lamia.mjs';
 
 // Un seul menu illustré pour découvrir, suivre ses cœurs et discuter.
 function enTeteCelib(actif = '', espace = false) {
@@ -30,14 +37,15 @@ function enTeteCelib(actif = '', espace = false) {
     ['lives', 'lives', 'Lives', '/salon/'],
     ['profil', 'profil', 'Mon profil', lien('mon-profil')],
   ];
-  return `<header class="swipe-tete"><p class="tayri-hero"${espace ? ' data-vue-home' : ''}><img data-tayri-hero src="/images/celib/hero-femme.webp" width="817" height="400" alt="TAYRI · Mon espace célibataire · Trouver la bonne personne, en douceur"></p><nav class="tayri-onglets" aria-label="Mon espace célibataire">${items.map(([id, image, texte, href]) => `<a href="${href}" data-nav-celib="${id}"${actif === id ? ' aria-current="page"' : ''}><img data-tayri-img="${image}" src="/images/celib/onglet-${image}-femme.webp" width="96" height="96" alt=""><span>${texte}</span>${['coeurs', 'discussion', 'profil'].includes(id) && espace ? `<b class="app-badge" data-app-badge="${id}" hidden></b>` : ''}</a>`).join('')}</nav></header>`;
+  const icones = { decouvrir:'compass', coeurs:'heart', discussion:'message-circle', lives:'video', profil:'user' };
+  return `<header class="swipe-tete"><div class="tayri-hero"${espace ? ' data-vue-home' : ''}><p class="room-name">TAYRI · Les rencontres</p><h1>${espace ? 'Mon espace célibataire' : 'Découvrir les profils'}</h1><p>Trouver la bonne personne, en douceur.</p></div><nav class="tayri-onglets" aria-label="Mon espace célibataire">${items.map(([id, image, texte, href]) => `<a href="${href}" data-nav-celib="${id}"${actif === id ? ' aria-current="page"' : ''}><svg class="ico realisme-icone" aria-hidden="true"><use href="/icones.svg#${icones[id]}"/></svg><span>${texte}</span>${['coeurs', 'discussion', 'profil'].includes(id) && espace ? `<b class="app-badge" data-app-badge="${id}" hidden></b>` : ''}</a>`).join('')}</nav></header>`;
 }
 
 const CHOIX_RENCONTRES = `<section class="lamia-parcours" id="parcours" aria-label="Ta façon de rencontrer">
   <h2>Comment veux-tu rencontrer ?</h2>
   <div class="lamia-parcours-grille">
     <a class="lamia-parcours-carte" href="/rencontres/swipe/"><strong>Je découvre les profils</strong><span>Je choisis les personnes qui m’intéressent, à mon rythme.</span></a>
-    <a class="lamia-parcours-carte is-lamia" href="/profils-par-lamia/"><strong>Lamia me propose des profils</strong><span>Je préfère recevoir ses propositions, sans swiper.</span></a>
+    <a class="lamia-parcours-carte is-lamia" href="/profils-par-lamia/"><strong>Demander à Lamia</strong><span>Je valide mon questionnaire, puis je choisis une formule ou la liste d’attente gratuite.</span></a>
   </div>
 </section>`;
 
@@ -85,7 +93,7 @@ function guideTroisBoutons() {
   </div>`;
 }
 
-const placesLancement = (f) => (f.lancement ? `<p class="abo-places" data-prestige-places>${eurosAbo(f.lancement.prix)} pour les ${f.lancement.places} premiers abonnés, qui gardent ce prix. Ensuite, ${eurosAbo(f.mois)} par mois pour les nouvelles inscriptions.</p>` : '');
+const placesLancement = (f) => (f.lancement ? `<p class="abo-places" data-prestige-places>${eurosAbo(f.lancement.prix)} par mois pour les ${f.lancement.places} premiers abonnés, qui gardent ce prix tant que leur abonnement reste actif. Ensuite, ${eurosAbo(f.mois)} par mois pour les nouvelles inscriptions.</p>` : '');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -106,7 +114,7 @@ async function loadOverrides() {
     return (await r.json())[0]?.value?.values || {};
   } catch { return {}; }
 }
-const OVR = await loadOverrides();
+const OVR = Object.fromEntries(Object.entries(await loadOverrides()).map(([k,v])=>[k,typeof v==='string'?remplacerVisuelsLamiaRetires(v):v]));
 IMG = applyOverrides(OVR);
 // Tout texte ou image marqué avec T() / IMGT() devient modifiable depuis le tableau de bord (clés « site.* »).
 const REGISTRE = [];
@@ -184,8 +192,8 @@ const HOME_UNIVERSES = [
 ];
 
 // TAYRI, l'appli : pour se rencontrer, et aussi un lieu de couple virtuel (Lamia, 16 nov. 2026).
-const TAYRI_DESCRIPTION = 'TAYRI, l’appli de Lamia Femme Berbère : rencontre kabyle sérieuse en vue du mariage (profils vérifiés, swipe, speed dating, live), et un lieu de couple virtuel pour les amoureux : météo du cœur, mots doux, jeux d’amour à distance, la demande « Et si on se mariait ? » et tout le parcours jusqu’au mariage.';
-const TAYRI_LD = { '@type': 'MobileApplication', '@id': SITE_URL + '/#tayri', name: 'TAYRI', alternateName: 'TAYRI · Lamia Femme Berbère', description: TAYRI_DESCRIPTION, applicationCategory: 'LifestyleApplication', operatingSystem: 'Android, iOS, Web', url: SITE_URL + '/', image: SITE_URL + '/images/marque/tayri-icone-512.png', inLanguage: 'fr', publisher: { '@id': SITE_URL + '/#organisation' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } };
+const TAYRI_DESCRIPTION = 'TAYRI : des rencontres sérieuses à ton rythme, des échanges privés et un accompagnement humain. Un espace à deux accompagne aussi la vie de couple.';
+const TAYRI_LD = { '@type': 'MobileApplication', '@id': SITE_URL + '/#tayri', name: 'TAYRI', alternateName: 'TAYRI · Lamia Femme Berbère', description: TAYRI_DESCRIPTION, applicationCategory: 'LifestyleApplication', operatingSystem: 'Android, iOS, Web', url: SITE_URL + '/', image: SITE_URL + '/images/marque/tayri-icone-512.png', inLanguage: 'fr', creator: { '@type':'Person', '@id':SITE_URL + '/#lamia', name:'Lamia Bréchet Ighil', url:SITE_URL + '/lamia-brechet/' }, publisher: { '@id': SITE_URL + '/#organisation' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } };
 
 // ---------------------------------------------------------------- gabarit commun
 
@@ -196,8 +204,8 @@ function layout({ title, description, path, room, body, scripts = [], noindex = 
   const accent = room?.accent || 'rouge';
   const socialTitle = ogTitle || title;
   const socialDescription = ogDescription || description;
-  const socialImage = ogImage ? (ogImage.startsWith('http') ? ogImage : SITE_URL + ogImage) : SITE_URL + '/images/marque/lamia-logo-600.webp';
-  const socialImageAlt = ogImageAlt || 'Lamia Femme Berbère';
+  const socialImage = ogImage ? (ogImage.startsWith('http') ? ogImage : SITE_URL + ogImage) : SITE_URL + LOGO_TAYRI;
+  const socialImageAlt = ogImageAlt || 'TAYRI';
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -207,7 +215,7 @@ function layout({ title, description, path, room, body, scripts = [], noindex = 
 <meta name="description" content="${esc(description)}">
 <meta name="google-adsense-account" content="ca-pub-5154974143473189">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
-<meta property="og:site_name" content="La Maison Lamia Femme Berbère">
+<meta property="og:site_name" content="TAYRI">
 <meta property="og:title" content="${esc(socialTitle)}">
 <meta property="og:description" content="${esc(socialDescription)}">
 <meta property="og:type" content="website">
@@ -221,7 +229,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="twitter:description" content="${esc(socialDescription)}">
 <meta name="twitter:image" content="${esc(socialImage)}">
 <meta name="twitter:image:alt" content="${esc(socialImageAlt)}">
-<meta name="theme-color" content="#2F2B3D">
+<meta name="theme-color" content="#2448b7">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/images/marque/tayri-icone-32.png" type="image/png" sizes="32x32">
@@ -249,6 +257,7 @@ ${body}
 </main>
 ${footer()}
 <script type="module" src="/assets/maison.js?v=${VERSION}"></script>
+<script type="module" src="/assets/parcours.js?v=${VERSION}"></script>
 ${scripts.map((s) => `<script type="module" src="${s}?v=${VERSION}"></script>`).join('\n')}
 </body>
 </html>`;
@@ -257,18 +266,19 @@ ${scripts.map((s) => `<script type="module" src="${s}?v=${VERSION}"></script>`).
 function header(room, path) {
   return `<header class="site-header tayri-header">
   <a class="brand" href="/" aria-label="TAYRI, retour à l’accueil">
-    <img src="/images/marque/tayri-coeur.webp" width="52" height="52" alt="">
-    <span><strong>TAYRI</strong><small>par Lamia Femme Berbère</small></span>
+    <img class="tayri-logo" src="/images/marque/tayri-coeur.webp" width="48" height="48" alt="" decoding="async">
+    <span><strong>TAYRI</strong><small>Rencontres et accompagnement</small></span>
   </a>
   <nav class="site-nav" aria-label="Navigation principale">
-    ${navigationTayri(path)}
+    ${path === '/' ? `<a href="/#lamia-tayri"><span>Découvrir TAYRI</span></a><a href="/rencontres/"><span>Rencontres</span></a><a href="/salon/"><span>Le live mariage</span></a><a href="/agence-matrimoniale/"><span>L’agence</span></a><a href="/mon-espace/" class="account-link" data-account-link><span data-account-texte>Mon espace</span></a>` : navigationTayri(path)}
   </nav>
   <div class="header-actions">
+    <a class="parcours-annonces-mobile" href="/rencontres/#profils-anonymes">Annonces anonymes</a>
     <details class="maison-menu" data-maison-menu>
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
-        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Profils par Lamia</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
-        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Les profils</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Agence matrimoniale</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
+        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Accompagnement</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
+        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Agence matrimoniale</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
         <div class="maison-menu-etage maison-menu-application"><a href="/application/">Installer TAYRI</a></div>
@@ -286,13 +296,14 @@ function header(room, path) {
 function footer() {
   return `<div class="kabyle" aria-hidden="true"></div>
 <footer class="site-footer">
+  <details class="app-footer-plus"><summary>TAYRI · À propos et liens utiles</summary><div class="app-footer-contenu">
   <div class="footer-house">
-    <p class="footer-sign"><img src="/images/marque/lamia-logo-net-160.webp" width="48" height="48" alt="Logo officiel Lamia Femme Berbère"></p>
-    <p>Lamia Femme Berbère<br>Les rencontres sérieuses de Lamia, marieuse kabyle, au cœur de la culture amazighe.</p>
+    <p class="footer-sign">TAYRI</p>
+    <p>Des rencontres sérieuses, des échanges privés et un accompagnement humain pour avancer à ton rythme.</p>
   </div>
   <nav aria-label="Rencontres">
     <p class="footer-title">Rencontres</p>
-    <ul><li><a href="/rencontres/">Rencontres kabyles sérieuses</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live, du lundi au vendredi</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul>
+    <ul><li><a href="/rencontres/">Rencontres kabyles sérieuses</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live, généralement le soir</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul>
     <p class="footer-title">Guides</p>
     <ul>${GUIDES.map((g) => `<li><a href="${g.path}">${esc(g.lien[0])}</a></li>`).join('')}</ul>
     <p class="footer-title">Boutique</p>
@@ -304,13 +315,10 @@ function footer() {
       <li><a href="/lamia-brechet/">Qui est Lamia</a></li>
       <li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li>
       <li><a href="/application/">L’application de la Maison</a></li>
-      <li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok @lamiafemmeberbere</a></li>
-      <li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li>
-      <li><a href="https://www.facebook.com/femmeberberes/" rel="noopener" target="_blank">Facebook Femme Berbère</a></li>
-      <li data-social="youtube" hidden><a rel="noopener" target="_blank">YouTube</a></li>
+${CHAINES_LAMIA.map(c=>`      <li><a href="${esc(c.url)}" rel="noopener" target="_blank">${esc(c.nom)} · Lamia Femme Berbère</a></li>`).join('')}
     </ul>
-    <p class="footer-legal"><a href="/mentions-legales/">Mentions légales</a> · <a href="/cgv/">Conditions de vente</a> · <a href="/retours/">Livraison et retours</a> · <a href="/conditions-utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité et cookies</a> · <a href="/autorites/">Demandes des autorités</a> · <a href="#" data-gerer-cookies>Gérer les cookies</a></p>
-  </div>
+  </div></div></details>
+  <p class="footer-legal"><a href="/mentions-legales/">Mentions légales</a> · <a href="/cgv/">Conditions de vente</a> · <a href="/retours/">Livraison et retours</a> · <a href="/conditions-utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité et cookies</a> · <a href="/autorites/">Demandes des autorités</a> · <a href="#" data-gerer-cookies>Gérer les cookies</a></p>
 </footer>`;
 }
 
@@ -331,14 +339,14 @@ function cartDrawer() {
 
 // Image affichée dans l'arche de l'en-tête, quand la pièce en a une.
 const HEAD_IMAGES = {
-  ecrin: ['/images/collier/collier-mannequin-robe-kabyle-640.webp', 'Le collier kabyle émaillé porté avec une robe kabyle brodée'],
-  galerie: ['/images/collier/collier-mannequin-cou-640.webp', 'Le collier émaillé porté, médaillon et pampilles'],
-  bibliotheque: ['/images/marque/lamia-illu-ecrit-480.webp', 'Lamia assise en tailleur, écrivant dans un carnet', true],
-  salon: ['/images/lamia/lamia-portrait-tatouages-noir-480.webp', 'Lamia Femme Berbère, portrait réel'],
-  'speed-dating': ['/images/lamia/lamia-portrait-sourire-rose-480.webp', 'Lamia Femme Berbère, hôte du Boudoir des Rencontres'],
-  boutique: ['/images/collier/collier-mannequin-lanterne-640.webp', 'Le collier kabyle émaillé porté, à la lumière des lanternes'],
-  patio: ['/images/marque/lamia-illu-debout-480.webp', 'Lamia en robe kabyle brodée, debout, la main sur le cœur', true],
-  grenier: ['/images/marque/lamia-illu-pensive-480.webp', 'Lamia pensive, foulard kabyle et bracelets d’argent', true],
+  ecrin: ['/images/ecrin/alliances/alliance-kabyle-argent-triangles-turquoise-photo-1.webp', 'Photographie d’une alliance kabyle en argent émaillé turquoise'],
+  galerie: ['/images/ecrin/alliances/alliance-kabyle-argent-feuilles-jaune-vert-photo-1.webp', 'Photographie d’une alliance kabyle en argent émaillé jaune et vert'],
+  bibliotheque: ['/images/livres/occasion/auguste-valensin-textes-et-documents-inedits-aubier-1961-photo-1.webp', 'Photographie d’un livre ancien de la bibliothèque'],
+  salon: ['/images/lamia/lamia-live-choisie.png', 'Lamia Femme Berbère, portrait choisi pour ses lives'],
+  'speed-dating': ['/images/lamia/lamia-live-amour-421.webp', 'Lamia Femme Berbère pendant son live'],
+  boutique: ['/images/ecrin/alliances/alliance-kabyle-argent-triangles-turquoise-photo-1.webp', 'Photographie d’une alliance kabyle de la sélection de Lamia'],
+  patio: ['/images/tayri/photographies/djurdjura-1200.webp', 'Photographie du massif du Djurdjura, par Ghiles Allali'],
+  grenier: ['/images/grenier/disques/alan-stivell-renaissance-harpe-celtique-photo-1.webp', 'Photographie d’un disque du Grenier'],
 };
 function roomHead(room, extra = '') {
   const im = HEAD_IMAGES[room.slug];
@@ -391,10 +399,11 @@ const RUBRIQUES = `<nav class="lfb-rubriques" aria-label="Tout ce que Lamia prop
   <a href="/notre-couple/" data-menu-couple hidden><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg><strong>Notre couple</strong><small>Votre espace à deux</small></a>
 </nav>`;
 // Le swipe ouvert à tous (accueil et page Profils) : src/swipe-accueil.js le fait vivre.
-const SWIPE_INVITE = `<section class="swipe-page accueil-swipe" id="profils-anonymes" data-swipe-accueil aria-label="Les profils">
+const SWIPE_INVITE = `<section class="swipe-page accueil-swipe" id="profils-anonymes" data-swipe-accueil aria-label="Annonces anonymes">
+  <div class="parcours-annonces-intro"><h2>Découvre les annonces anonymes</h2><p>Tu peux regarder avant de créer ton compte. Les aperçus affichent seulement l’âge, le pays et une présentation générale pour protéger l’anonymat.</p><p>Une annonce anonyme présente un projet de rencontre sans afficher de nom, de photo identifiable ou de coordonnées. Avec ton accord, Lamia peut aussi présenter ton annonce pendant le live.</p><p><a href="/rencontres/swipe/">Découvrir les profils</a> · <a href="/salon/">Voir le live de Lamia</a></p></div>
   <div class="swipe-app">
     ${SWIPE_DEFS}
-    <p class="accueil-swipe-titre" data-inv-titre>Les profils vérifiés, un par un</p>
+    <p class="accueil-swipe-titre" data-inv-titre>Profils examinés par Lamia</p>
     <form class="swipe-cherche" data-cherche-profil role="search"><input name="ref" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="N° du profil" aria-label="N° du profil"><button type="submit">Chercher</button><p class="swipe-cherche-statut" role="status" data-cherche-statut></p></form>
     <div class="swipe-pile" data-inv-pile><p class="annonce-vide">Les profils arrivent…</p></div>
     <div class="swipe-boutons" data-inv-boutons hidden><button type="button" data-swipe-non aria-label="Pas pour moi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#croix"/></svg></button><button type="button" data-swipe-oui aria-label="Ce profil m’intéresse"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg></button></div>
@@ -407,40 +416,22 @@ ${RUBRIQUES}
   <details class="lfb-valeurs-plus"><summary>Un parcours qui suit l’éducation et les valeurs kabyles</summary><p class="lfb-valeurs-texte">On n’affiche pas les femmes, et on ne les cache pas non plus : on les respecte. On valorise thirougza et irgazen, avec le même respect. Chaque religion et chaque valeur a sa place, sans renier les nôtres.</p></details>
 </aside>
 <script>try { if (localStorage.getItem('lfb-charte')) document.currentScript.previousElementSibling.hidden = true; } catch {}</script>`;
+const APERCU_ACCUEIL = `<section class="app-apercus" id="profils-anonymes" data-swipe-accueil aria-label="Découvrir les annonces anonymes">
+  <fieldset class="apercu-choix" data-apercu-choix><legend>Qui souhaites-tu rencontrer ?</legend><button type="button" class="po-btn-verre" data-apercu-genre="femme" aria-pressed="false">Je cherche une femme</button><button type="button" class="po-btn-verre" data-apercu-genre="homme" aria-pressed="false">Je cherche un homme</button></fieldset>
+  <p class="apercu-compte" role="status" data-apercu-compte></p><p class="apercu-statut" role="status" data-apercu-statut></p>
+  <div class="apercus-grille" data-inv-pile><p class="apercu-vide">Choisis qui tu souhaites rencontrer.</p></div>
+  <p class="app-apercus-prive">Âge, pays et projet de rencontre. Aucun nom, photo personnelle ou contact public.</p>
+</section>`;
 page(
   '/',
   layout({
-    title: 'TAYRI · Rencontre kabyle et espace de couple · Lamia',
-    description: 'TAYRI, l’appli de Lamia : rencontre kabyle sérieuse en vue du mariage, puis votre espace de couple virtuel : jeux d’amour, fiançailles, mariage.',
+    title: 'TAYRI · Rencontres sérieuses et accompagnement',
+    description: TAYRI_DESCRIPTION,
     path: '/',
     room: roomBySlug.hall,
-    scripts: ['/assets/annonces.js', '/assets/swipe-accueil.js'],
-    body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', '@id': SITE_URL + '/#organisation', name: 'Lamia Femme Berbère', url: SITE_URL + '/', logo: SITE_URL + '/images/lamia/lamia-portrait-tatouages-rond-480.webp', founder: { '@type': 'Person', name: 'Lamia Bréchet Ighil', url: SITE_URL + '/lamia-brechet/' }, sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/femmeberberes/'] }, { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: 'Lamia Femme Berbère', alternateName: 'TAYRI', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organisation' }, inLanguage: ['fr', 'en'] }, TAYRI_LD] })}</script>
-${accueilTayri()}
-<!-- Accueil allégé (Lamia, 8 déc. 2026) : les deux portes, l'agence, la boutique et le live.
-     Le swipe, les rubriques, « Comment ça marche », les formules et le speed dating sont sur la page Rencontres. -->
-<div class="po-app accueil">
-<section class="po-corps accueil-corps">
-  <h2 class="annonces-titre">${esc(T('accueil.titre', 'Accueil', 'Grand titre', 'Trouve ton âme sœur kabyle et amazigh'))}</h2>
-  <p class="annonces-sous">${esc(T('accueil.sous-titre', 'Accueil', 'Phrase sous le titre', 'Profils vérifiés. En vue du mariage.'))}</p>
-  <div class="accueil-duo">
-    <a class="abo-carte accueil-carte" href="/salon/">
-      <h3>Le live, du lundi au vendredi à 20 h</h3>
-      <p>Débats, invités et annonces de mariage en direct, sur TikTok, YouTube, Facebook, Instagram et Twitch.</p>
-      <span class="po-btn-verre">Le live et mes outils</span>
-    </a>
-  </div>
-</section>
-</div>
-
-<section class="story story-lamia" aria-labelledby="story-title">
-  <figure class="story-lamia-portrait">${IMGT('image.hall.histoire', 'Le Hall', 'Portrait à côté de mon histoire', `<img src="/images/lamia/lamia-portrait-carnet-480.webp" width="480" height="600" loading="lazy" alt="Lamia Femme Berbère">`)}</figure>
-  <div>
-    <h2 id="story-title">${esc(P.hall.story.title)}</h2>
-    ${P.hall.story.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}
-    <p><a class="text-link" href="/lamia-brechet/">Mon histoire et ma démarche</a></p>
-  </div>
-</section>`,
+    scripts: ['/assets/swipe-accueil.js', '/assets/video-accueil.js'],
+    body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', '@id': SITE_URL + '/#organisation', name: 'Lamia Femme Berbère', url: SITE_URL + '/', logo: SITE_URL + '/images/lamia/lamia-portrait-tatouages-rond-480.webp', founder: { '@type': 'Person', name: 'Lamia Bréchet Ighil', url: SITE_URL + '/lamia-brechet/' }, sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere'] }, { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: 'Lamia Femme Berbère', alternateName: 'TAYRI', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organisation' }, inLanguage: ['fr', 'en'] }, TAYRI_LD] })}</script>
+${accueilTayri({ apercus: APERCU_ACCUEIL })}`,
   })
 );
 
@@ -449,11 +440,11 @@ page(
   '/salon/',
   layout({
     title: 'Le Salon de Lamia · Lives et débats',
-    description: 'Les lives de Lamia Femme Berbère : couple, célibat, engagement, humour et culture kabyle, du lundi au vendredi de 20 h à 22 h 30.',
+    description: 'Les lives de Lamia Femme Berbère : couple, célibat, engagement, humour et culture kabyle, généralement le soir sur toutes les plateformes.',
     path: '/salon/',
     room: roomBySlug.salon,
     scripts: ['/assets/live.js'],
-    body: `${roomHead(roomBySlug.salon, '<p class="patio-actions"><a class="ame-soeur-btn" href="#ce-soir">Ce soir en live</a><a class="salon-ancre" href="#coeur-direct">Les débats</a><a class="salon-ancre" href="#outil-live">Le matching en live</a><a class="salon-ancre" href="#replays">Les replays</a></p>')}
+    body: `${roomHead(roomBySlug.salon, '<p class="patio-actions"><a class="ame-soeur-btn" href="#ce-soir">Retrouver le live</a><a class="salon-ancre" href="#coeur-direct">Les débats</a><a class="salon-ancre" href="#outil-live">Le matching en live</a><a class="salon-ancre" href="#replays">Les replays</a></p>')}
 <section class="live-direct" id="en-direct" data-live-direct hidden aria-labelledby="live-direct-titre">
   <p class="live-badge"><span aria-hidden="true"></span> En direct</p>
   <h2 id="live-direct-titre">Lamia est en live<span data-live-titre></span></h2>
@@ -469,7 +460,7 @@ page(
     <p class="prose-lead">${esc(P.salon.intro)}</p>
     ${P.salon.lives
       .map(
-        (l) => `<article class="live-card">${cover('live', 'Couverture du Live Mariage Kabyle de Lamia', 'live-cover')}<h2>${esc(l.name)}</h2><p class="live-when">${esc(l.when)}</p><p>${esc(l.text)}</p><a class="btn btn-ink" href="#reseaux-titre">Choisir ma plateforme</a> <a class="btn btn-gold" href="#coeur-direct">Les débats et mes outils</a></article>`
+        (l) => `<article class="live-card"><figure class="live-cover ambiance-photo"><img src="/images/lamia/lamia-live-choisie.png" width="308" height="417" loading="lazy" alt="Lamia Femme Berbère, portrait choisi pour ses lives"></figure><h2>${esc(l.name)}</h2><p class="live-when">${esc(l.when)}</p><p>${esc(l.text)}</p><a class="btn btn-ink" href="#reseaux-titre">Choisir ma plateforme</a> <a class="btn btn-gold" href="#coeur-direct">Les débats et mes outils</a></article>`
       )
       .join('')}
   </div>
@@ -478,16 +469,12 @@ page(
     ${list(P.salon.rules)}
   </aside>
 </section>
-<section class="reseaux salon-plateformes" aria-labelledby="reseaux-titre">
-  <h2 id="reseaux-titre">Choisis ta plateforme</h2>
-  <p class="reseaux-intro">Le même live, au même moment, partout. Suis-moi là où tu es le plus à l’aise.</p>
-  <div class="reseaux-grille"><a class="reseau reseau-tiktok" data-social="tiktok" href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M16.6 5.8a4.3 4.3 0 0 1-3.4-3.8h-3v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V8.8a5.7 5.7 0 1 0 4.8 5.6V8.1a7.3 7.3 0 0 0 4.3 1.4v-3c-.3 0-.6-.1-.9-.7Z"/></svg><strong>TikTok</strong><span>Le live, avec mes invités en direct</span></a><a class="reseau reseau-facebook" data-social="facebook" href="https://www.facebook.com/femmeberberes/" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.3H7.7V14h2.7v8h3.1Z"/></svg><strong>Facebook</strong><span>La page Femme Berbère</span></a><a class="reseau reseau-instagram" data-social="instagram" hidden rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6Zm0 7.9a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Zm5-8.1a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0ZM12 3.6c2.7 0 3 0 4.1.1 2.7.1 4 1.4 4.1 4.1.1 1.1.1 1.4.1 4.1s0 3-.1 4.1c-.1 2.7-1.4 4-4.1 4.1-1.1.1-1.4.1-4.1.1s-3 0-4.1-.1c-2.7-.1-4-1.4-4.1-4.1C3.7 15 3.6 14.7 3.6 12s0-3 .1-4.1C3.8 5.2 5.1 3.8 7.9 3.7 9 3.6 9.3 3.6 12 3.6Z"/></svg><strong>Instagram</strong><span>Le live, les coulisses et les bijoux</span></a><a class="reseau reseau-youtube" data-social="youtube" hidden rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8ZM10 15V9l5.2 3L10 15Z"/></svg><strong>YouTube</strong><span>Mes vidéos et mes lives en replay</span></a><a class="reseau reseau-twitch" data-social="twitch" hidden rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.7l4.8-4.8V3H4.3Zm15.1 10.9-2.8 2.8h-4.5l-2.4 2.4v-2.4H5.9V4.7h13.5v9.2Zm-2.8-5.7v4.9h-1.7V8.2h1.7Zm-4.5 0v4.9h-1.7V8.2h1.7Z"/></svg><strong>Twitch</strong><span>Le live, aussi sur Twitch</span></a><a class="reseau reseau-snapchat" data-social="snapchat" hidden rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M12 3c2.9 0 4.9 2.1 4.9 5v2.1l1.3-.4c.6-.1 1 .6.5 1l-1.6 1c.6 1.9 2 3.2 3.6 3.6.4.1.4.6 0 .8-.7.3-1.5.5-2.2.6-.1.4-.2.9-.4 1.2-1.1-.2-2.2 0-3.1.7-.9.6-2 .9-3 .9s-2.1-.3-3-.9c-.9-.7-2-.9-3.1-.7-.2-.3-.3-.8-.4-1.2-.7-.1-1.5-.3-2.2-.6-.4-.2-.4-.7 0-.8 1.6-.4 3-1.7 3.6-3.6l-1.6-1c-.5-.4-.1-1.1.5-1l1.3.4V8c0-2.9 2-5 4.9-5Z"/></svg><strong>Snapchat</strong><span>Le quotidien, au plus près</span></a><a class="reseau reseau-whatsapp" data-social="whatsapp" hidden rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm4.9 12.6c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg><strong>WhatsApp</strong><span>La chaîne des nouvelles de la Maison</span></a></div>
-</section>
+${liensChainesLamia()}
 <section class="po-app outil-live" id="coeur-direct" aria-labelledby="coeur-direct-titre">
   <div class="outil-live-tete">
-    <img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="" width="120" height="120" loading="lazy">
+    <img src="/images/lamia/lamia-tatouages-480.webp" alt="" width="120" height="120" loading="lazy">
     <div>
-      <p class="po-eyebrow">Ma salle de rédaction · du lundi au vendredi</p>
+      <p class="po-eyebrow">Ma salle de rédaction · pour préparer les lives du soir</p>
       <h2 id="coeur-direct-titre">Le Cœur en Direct, mon outil pour préparer le live</h2>
       <p>Avant chaque live, je passe par ma salle de rédaction, Le Cœur en Direct. C’est là que je prépare l’émission du soir : le thème, les débats, les questions et les animations. L’amour, le couple, le mariage, la famille, et nos cultures kabyle, algérienne, française et maghrébine.</p>
     </div>
@@ -509,14 +496,14 @@ page(
       <li><strong>Les annonces de mariage</strong><span>Je présente à l’écran les annonces de mon outil de matching, sans nom ni contact.</span></li>
       <li><strong>Bientôt</strong><span>« Débats sans filtre », avec « Mariage sans filtre » et « Les questions qui dérangent », et le « Duel hommes / femmes ».</span></li>
     </ol>
-    <p class="po-actions"><a class="po-btn" href="#reseaux-titre">Choisir ma plateforme pour ce soir</a><a class="po-btn-verre" href="#outil-live">Mon outil de matching en live</a></p>
+    <p class="po-actions"><a class="po-btn" href="#reseaux-titre">Choisir ma plateforme</a><a class="po-btn-verre" href="#outil-live">Mon outil de matching en live</a></p>
   </div>
 </section>
 <section class="po-app outil-live" id="outil-live" aria-labelledby="outil-live-titre">
   <div class="outil-live-tete">
-    <img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère" width="120" height="120" loading="lazy">
+    <img src="/images/lamia/lamia-live-choisie.png" alt="Lamia Femme Berbère, portrait choisi pour ses lives" width="120" height="120" loading="lazy">
     <div>
-      <p class="po-eyebrow">En direct du lundi au vendredi · par Lamia, marieuse kabyle</p>
+      <p class="po-eyebrow">Généralement en direct le soir · par Lamia, marieuse kabyle</p>
       <h2 id="outil-live-titre">Mon outil de matching, en live</h2>
       <p>Pendant le live, mon outil de matching est affiché à l’écran, sur toutes les plateformes à la fois. C’est lui qui me sert à présenter les annonces de mariage, à chercher les profils compatibles et à suivre chaque rencontre. Voici comment il marche, et surtout comment naît un match.</p>
     </div>
@@ -525,7 +512,7 @@ page(
     <h2>Comment j’utilise l’outil</h2>
     <ol>
       <li><strong>Ta fiche est créée</strong><span>En live comme invité, en message privé ou sur le site, dans les Rencontres. Je note ce qui compte : âge, ville, village d’origine, situation, enfants, études, pratique, valeurs, et la personne que tu cherches.</span></li>
-      <li><strong>Je vérifie</strong><span>Caméra en direct, vidéo, photo ou vocal : un profil n’entre dans le matching qu’une fois vérifié. Les profils douteux sont bloqués.</span></li>
+      <li><strong>J’examine les profils</strong><span>Je relis ta fiche avant de la proposer dans le matching. Le badge « Identité vérifiée » indique un contrôle spécifique. Les profils douteux sont bloqués.</span></li>
       <li><strong>L’annonce passe en live</strong><span>Si tu es d’accord, je présente ton annonce à l’écran, sans ton nom ni tes contacts. Les personnes intéressées se signalent, en live ou dans les Rencontres du site.</span></li>
       <li><strong>Le suivi</strong><span>Chaque fiche a un statut : en attente de match, en match, en stand-by, en couple. Rien ne se perd, et personne n’est proposé à deux personnes en même temps.</span></li>
     </ol>
@@ -556,7 +543,7 @@ page(
     <div class="video-cadre is-tiktok" data-tiktok-cadre><button class="btn btn-gold" type="button" data-tiktok-charger><svg class="ico" aria-hidden="true"><use href="/icones.svg#play"/></svg> Afficher mes vidéos TikTok</button><p class="video-note">En affichant les vidéos, TikTok peut déposer ses propres cookies.</p></div>
   </div>
 </section>
-<figure class="banniere-salon">${IMGT('image.salon.banniere', 'Le Salon de Lamia', 'Grande bannière', `<img src="/images/lamia/banniere-lamia-berbere-1672.webp" srcset="/images/lamia/banniere-lamia-berbere-900.webp 900w, /images/lamia/banniere-lamia-berbere-1672.webp 1672w" sizes="(max-width: 1300px) 100vw, 1240px" width="1672" height="941" loading="lazy" alt="Lamia Berbère : humour, société, politique, contradictions du quotidien. Un regard berbère, kabyle, algérien, français et maghrébin.">`)}</figure>
+
 ${otherRooms('salon')}`,
   })
 );
@@ -699,6 +686,7 @@ page(
   <div class="bal-hero-copy">
     <p class="bal-kicker">Speed dating en ligne · animé par Lamia</p>
     <h1>${esc(T('speed.titre', 'Le Boudoir des Rencontres', 'Titre en haut (ligne 1)', 'Le Boudoir'))} <span>${esc(T('speed.titre2', 'Le Boudoir des Rencontres', 'Titre en haut (ligne 2)', 'des Rencontres'))}</span></h1>
+    <p class="bal-definition">Le Bal masqué est une soirée de rencontres en visio, organisée par Lamia.</p>
     <p class="bal-welcome">${esc(roomBySlug['speed-dating'].welcome)}</p>
     <p class="bal-lead">${esc(P.speedDating.intro)}</p>
     <p class="bal-actions"><a class="btn btn-gold" href="/speed-dating/inscription/">M’inscrire à un salon</a><a class="btn bal-btn-line" href="/speed-dating/salle/">Tester ma caméra</a></p>
@@ -804,7 +792,7 @@ page(
     noindex: true,
     scripts: ['/assets/couple.js'],
     body: `<section class="espace couple">
-  <h1 class="couple-hero"><img src="/images/couple/hero.webp" width="808" height="355" alt="TAYRI · Notre couple · Votre jardin à deux, jusqu’au grand jour"></h1>
+  <h1 class="couple-hero">Notre couple</h1>
   <p class="couple-devise"><span lang="kab">Tayri</span>, c’est l’amour en kabyle.</p>
   <div data-couple><p class="loading">Un instant…</p></div>
 </section>`,
@@ -823,10 +811,13 @@ page(
     noindex: true,
     scripts: ['/assets/espace.js'],
     body: `<section class="espace">
+  ${compteUniqueHtml()}
   <p class="room-name"><span class="pip" aria-hidden="true"></span>Mon espace</p>
 
   <div data-espace-out hidden>
-    <h1>Se connecter</h1>
+    <h1>Ton compte TAYRI</h1>
+    <p>Retrouve ici ton profil, tes messages, tes achats et ton espace de couple.</p>
+    ${confidentialiteHtml()}
     <div class="connexion-sociale" data-connexion-sociale hidden></div>
     <div class="espace-grid">
       <form class="espace-card espace-card-vedette" data-espace-reset>
@@ -845,16 +836,18 @@ page(
         <p class="form-status" role="status" data-espace-status></p>
       </form>
       <form class="espace-card" data-espace-signup>
-        <h2>Créer mon espace</h2>
-        <p>Pour suivre tes soirées et tes achats.</p>
+        <h2>Créer mon compte</h2>
+        <p>Un compte commun à tous tes parcours TAYRI.</p>
         <label>Prénom<input name="first_name" autocomplete="given-name" maxlength="60" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe (8 caractères minimum)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <button class="btn btn-line" type="submit">Créer mon espace</button>
+        <label class="annonce-case"><input type="checkbox" name="legal_accepted" required><span>J’ai 18 ans ou plus et j’accepte les <a href="/conditions-utilisation/">Conditions d’utilisation</a>. J’ai pris connaissance de la <a href="/confidentialite/">Politique de confidentialité</a>.</span></label>
+        <button class="btn btn-line" type="submit">Créer mon compte</button>
+        ${confidentialiteHtml()}
         <p class="form-status" role="status" data-signup-status></p>
       </form>
     </div>
-    <p class="espace-note">Pour entrer au Bal masqué, pas besoin de compte : <a class="text-link" href="/speed-dating/bal/">la porte du bal</a> te demande seulement ton email et ta date de naissance.</p>
+    ${confidentialiteHtml()}
   </div>
 
   <form class="espace-card espace-new" data-espace-newpass hidden>
@@ -1273,12 +1266,12 @@ page(
   <p class="conf-sur">Le petit salon</p>
   <h1>Les Confidences avec Lamia</h1>
   <p class="conf-sous">« Un mot, un doute, une histoire… je t’écoute. »</p>
-  <p class="conf-promesse">Lamia t’écrit ici quand elle a besoin de toi, et tu lui réponds.</p>
+  <p class="conf-promesse">Retrouve ici tes échanges privés avec Lamia.</p>
 </section>
 
 <section class="conf-choix" aria-label="Comment veux-tu te confier ?">
-  <button type="button" class="conf-carte" data-choix="conversation" aria-expanded="false"><span class="conf-icone" aria-hidden="true">❦</span><strong>Échanger avec Lamia</strong><small>Une conversation privée, que tu retrouves quand tu veux.</small></button>
-  <button type="button" class="conf-carte" data-choix="annonce" aria-expanded="false"><span class="conf-icone" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg></span><strong>Trouver mon âme sœur</strong><small>Ton profil, confié à Lamia et à son outil de matching.</small></button>
+  <button type="button" class="conf-carte" data-choix="conversation" aria-expanded="false"><span class="conf-icone" aria-hidden="true">❦</span><strong>Mes échanges avec Lamia</strong><small>Retrouver ma conversation privée et lui répondre.</small></button>
+  <a class="conf-carte" href="/profils-par-lamia/"><span class="conf-icone" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg></span><strong>Demander à Lamia</strong><small>Mon questionnaire, puis une formule ou la liste d’attente gratuite.</small></a>
 </section>
 
 <section class="conf-panneau" data-panneau="reserve" id="reserve" hidden>
@@ -1286,17 +1279,9 @@ page(
     <h2>Les Confidences sont fermées</h2>
     <p>Lamia t’écrit directement dans ta conversation quand elle a besoin de toi, et tu lui réponds là.</p>
     <p>Tu peux toujours la contacter sur ses réseaux sociaux. Mais là-bas, elle ne saura pas de quel profil tu parles.</p>
-    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/femmeberberes/" rel="noopener" target="_blank">Facebook</a></li></ul>
+    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere" rel="noopener" target="_blank">Facebook</a></li></ul>
     <p data-si-deconnecte><button type="button" class="conf-lien" data-choix="conversation">Me connecter pour voir ma conversation</button></p>
     <p><strong>Un faux profil ou un comportement inquiétant ?</strong> <a class="text-link" href="#signaler">Le signalement reste ouvert à tous les membres.</a></p>
-  </div>
-</section>
-
-<section class="conf-panneau" data-panneau="annonce" id="annonce" hidden>
-  <div class="conf-form">
-    <h2>Trouver mon âme sœur avec Lamia</h2>
-    <p>Tu cherches quelqu’un de sérieux pour construire ta vie ? Présente-toi avec ton cœur et dis qui tu aimerais rencontrer. Ton profil n’est jamais publié : Lamia le vérifie, le passe dans son outil de matching et te dit avec combien de personnes tu pourrais correspondre. Pour les découvrir, tu lui écris. Les matchs sont gratuits.</p>
-    <div data-annonce-box></div>
   </div>
 </section>
 
@@ -1332,7 +1317,7 @@ page(
   <div class="conf-form" data-conv-connexion>
     <h2>Échanger avec Lamia</h2>
     <p>Une conversation privée, rien qu’entre toi et Lamia : textes, vocaux et images. C’est Lamia elle-même qui te répond, jamais un robot.</p>
-    <p><strong>Réservée aux abonnés.</strong> Si tu as déjà écrit à Lamia ici, tu peux toujours relire tes anciens messages.</p>
+    <p>Connecte-toi pour retrouver tes échanges. Pour lui confier ta recherche, commence par <a href="/profils-par-lamia/">Demander à Lamia</a>.</p>
     <p>Pour retrouver ta conversation, pas de mot de passe : tu reçois un lien de connexion par email.</p>
     <form class="conf-ligne" data-conv-lien>
       <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
@@ -1347,7 +1332,7 @@ page(
       <h3>Lamia ne t’a pas encore écrit</h3>
       <p>Quand elle t’écrira, ta conversation s’ouvrira ici et tu pourras lui répondre.</p>
       <p>Tu peux toujours la contacter sur ses réseaux sociaux. Mais là-bas, elle ne saura pas de quel profil tu parles.</p>
-    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/femmeberberes/" rel="noopener" target="_blank">Facebook</a></li></ul>
+    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere" rel="noopener" target="_blank">Facebook</a></li></ul>
     </div>
     <form class="conf-composer" data-conv-form novalidate>
       <div data-conv-premier hidden>
@@ -1423,7 +1408,7 @@ page(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Confidences · Lamia</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#2F2B3D">
+<meta name="theme-color" content="#2448b7">
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="/confidences-lamia.webmanifest">
 <link rel="icon" href="/images/marque/confidences-icone-192.png" type="image/png">
@@ -1559,7 +1544,7 @@ page(
       <p class="cl-aide">Les produits mis en vente s’ajoutent tout seuls et partent en notification chaque soir à 18 h (regroupés). Pour un article, une actu ou un live, écris-le ici : il part tout de suite, avec sa couleur, chez les membres qui ont activé les notifications.</p>
       <form class="cl-nouv-form" data-nouv-form>
         <label>Type<select name="type"><option value="actu">Actu (vert)</option><option value="article">Article (bleu)</option><option value="live">Live (rouge)</option><option value="boutique">Boutique (doré)</option></select></label>
-        <label>Titre<input name="titre" maxlength="140" required placeholder="Ce soir à 20 h : live spécial mariage"></label>
+        <label>Titre<input name="titre" maxlength="140" required placeholder="Prochain live : spécial mariage"></label>
         <label>Texte <small>(facultatif)</small><textarea name="texte" maxlength="600" rows="2"></textarea></label>
         <label>Lien <small>(facultatif, ex. /salon/ ou /produit/…)</small><input name="lien" maxlength="300" placeholder="/salon/"></label>
         <label class="cl-case"><input type="checkbox" name="envoyer" checked> Envoyer la notification maintenant</label>
@@ -1615,8 +1600,8 @@ page(
 page(
   '/rencontres/',
   layout({
-    title: 'Profils kabyles vérifiés · Les Rencontres de Lamia',
-    description: 'Parcours les profils kabyles vérifiés par Lamia, de façon anonyme. France, Algérie, Maghreb, Canada, Europe. Deux oui font un match.',
+    title: 'Profils kabyles examinés par Lamia · Les Rencontres',
+    description: 'Découvre les annonces anonymes et crée ton profil pour un examen par Lamia avant publication. France, Algérie, diaspora.',
     path: '/rencontres/',
     room: roomBySlug.patio,
     scripts: ['/assets/annonces.js', '/assets/swipe-accueil.js'],
@@ -1626,12 +1611,13 @@ page(
   <div class="po-hero-grid">
     <div class="po-hero-texte">
       <p class="po-eyebrow">Les Rencontres de Lamia</p>
-      <h1 id="po-titre">Profils kabyles vérifiés : comment ça marche</h1>
+      <h1 id="po-titre">${esc(roomBySlug.patio.headline)}</h1>
+      ${compteUniqueHtml()}
       <p class="po-sub">Tu crées ton profil, puis tu choisis : découvrir les profils ou recevoir les propositions de Lamia.</p>
       <p class="po-actions"><button type="button" class="po-btn" data-annonce-ouvrir data-cta-profil aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="/icones.svg#lettre"/></svg> <span>Créer mon profil ou connexion</span></button><a class="po-btn-verre" href="#profils-anonymes">Voir les profils</a></p>
     </div>
     <figure class="po-lamia">
-      <img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère, marieuse kabyle" width="240" height="240">
+      <img src="/images/lamia/lamia-tatouages-480.webp" alt="Lamia Femme Berbère, marieuse kabyle" width="240" height="240">
       <figcaption>Lamia · ta marieuse</figcaption>
     </figure>
   </div>
@@ -1645,7 +1631,7 @@ ${SWIPE_INVITE}
     <summary><h2>Comment ça marche</h2></summary>
     <ol>
       <li><strong>Tu crées ton profil</strong><span>En 5 minutes : qui tu es, qui tu cherches, 2 photos. Ton identité n’est jamais publiée.</span></li>
-      <li><strong>Ton profil est vérifié</strong><span>Les faux profils n’entrent pas. Pièce d’identité facultative : elle donne le badge « vérifié ».</span></li>
+      <li><strong>Ton profil est examiné par Lamia</strong><span>Chaque nouveau profil est examiné avant publication. Le badge « Identité vérifiée » indique un contrôle spécifique.</span></li>
       <li><strong>Tu choisis ton parcours</strong><span>Découvre les profils avec le swipe, ou <a href="/profils-par-lamia/">demande les propositions de Lamia</a>. Tu restes libre de dire oui ou non.</span></li>
       <li><strong>Deux oui, c’est un match</strong><span>Une discussion privée s’ouvre. Ton numéro reste caché jusqu’à ce que tu le donnes. C’est gratuit.</span></li>
     </ol>
@@ -1657,7 +1643,7 @@ ${SWIPE_INVITE}
     <ol>
       <li><strong>Mon nom est-il visible ?</strong><span>Non. Sur les profils, on ne voit ni prénom, ni photo, ni contact : seulement un numéro de profil.</span></li>
       <li><strong>Pourquoi 2 photos ?</strong><span>Lamia en a besoin pour vérifier ton profil et écarter les faux profils. Tes photos ne s’affichent pas sur les profils publics.</span></li>
-      <li><strong>La pièce d’identité est-elle obligatoire ?</strong><span>Non, elle est facultative. Si tu la donnes, ton profil porte le badge renforcé.</span></li>
+      <li><strong>La pièce d’identité est-elle obligatoire ?</strong><span>Non, elle est facultative. Le badge « Identité vérifiée » apparaît uniquement après son contrôle spécifique, jamais au simple dépôt du fichier.</span></li>
       <li><strong>Que se passe-t-il quand nous sommes d’accord tous les deux ?</strong><span>C’est un match : une discussion privée de 14 jours s’ouvre dans votre espace. Vous échangez vos numéros ensuite.</span></li>
       <li><strong>Le site est-il réservé aux Kabyles ?</strong><span>Non. Lamia est marieuse kabyle, et les rencontres sont aussi ouvertes aux Chaouis, aux Touaregs, aux autres Amazighs et aux personnes d’autres origines. Chacun indique son origine sur son profil.</span></li>
       <li><strong>D’où viennent les profils ?</strong><span>De France, d’Algérie, du Canada, d’Europe et d’ailleurs. <a class="text-link" href="/rencontre-kabyle-canada/">Canada</a> · <a class="text-link" href="/rencontre-kabyle-algerie/">Algérie</a> · <a class="text-link" href="/rencontre-kabyle-europe/">Belgique et Europe</a></span></li>
@@ -1665,15 +1651,12 @@ ${SWIPE_INVITE}
       <li><strong>Comment soutenir Lamia ?</strong><span><a class="text-link" href="/salon/">Viens au live</a>, partage-le, et abonne-toi si tu peux. Depuis l’Algérie, le paiement en ligne n’est pas possible : ta présence au live compte autant.</span></li>
     </ol>
   </details>
-  <details class="po-replie po-replie-liste" id="profils-liste">
-  <summary><h2 class="annonces-titre">Les profils vérifiés, en liste</h2></summary>
-  <p class="annonces-sous">Ni prénom, ni photo, ni contact. Un profil te touche ? Clique sur « Ce profil m’intéresse » : Lamia regarde si vous pouvez correspondre. Ton identité reste secrète : on ne voit que des numéros de profil.</p>
-  <p class="po-actions btn-swipe"><a class="po-btn" href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Swiper les profils, un par un</a></p>
-  <div class="annonces-liste" data-annonces-liste><p class="annonce-vide">Les profils arrivent…</p></div>
-  </details>
+  <section class="po-replie-liste" id="profils-liste" aria-label="Accéder aux annonces anonymes">
+    <p><a class="po-btn-verre" href="#profils-anonymes">Voir les annonces anonymes</a></p>
+  </section>
   <div class="accueil-duo">
     <a class="abo-carte accueil-carte" href="/speed-dating/"><h3>Speed dating en ligne</h3><p>Des soirées en visio par tranche d’âge, caméra allumée, avec Lamia qui veille.</p><span class="po-btn-verre">Voir les prochaines soirées</span></a>
-    <a class="abo-carte accueil-carte" href="/salon/"><h3>Le live, du lundi au vendredi à 20 h</h3><p>Les annonces de mariage présentées en direct, sur toutes les plateformes.</p><span class="po-btn-verre">Le live et mes outils</span></a>
+    <a class="abo-carte accueil-carte" href="/salon/"><h3>Le live, généralement le soir</h3><p>Les annonces de mariage présentées en direct, sur toutes les plateformes.</p><span class="po-btn-verre">Le live et mes outils</span></a>
   </div>
 </section>
 </div>`,
@@ -1681,36 +1664,10 @@ ${SWIPE_INVITE}
 );
 
 // Abonnement « Trouve ton âme sœur »
-// Tableau récapitulatif : tout vient de content/abonnements.mjs, pour rester juste quand un prix ou un nombre change.
-const tableauFormules = () => {
-  const [d, pa, pr] = ['decouverte', 'passion', 'prestige'].map((id) => FORMULES.find((f) => f.id === id));
-  const oui = '<span class="abo-oui" aria-label="Oui">✓</span>', non = '<span class="abo-non" aria-label="Non">–</span>';
-  const v = (x) => (x ? oui : non);
-  const lignes = [
-    // La photo est la raison n° 1 de s'abonner (Lamia, 28 nov. 2026) : en tête du tableau.
-    ['Les photos de tes matchs, s’ils ou elles acceptent', `${eurosAbo(UNITES.find((u) => u.id === 'photo_match').prix)} la photo, pour 1 heure`, 'Incluses', 'Incluses'],
-    ['Matchs en cours en même temps', d.matchs, pa.matchs, pr.matchs],
-    ['Speed datings par mois, quand une soirée est organisée', '–', pa.speedDatings, pr.speedDatings],
-    ['Seconde chance après un cœur refusé', non, '2 fois par profil', '4 fois par profil'],
-    ['Revenir en arrière dans le swipe', 'Le dernier profil', '10 profils', 'Sans limite'],
-    ['Discussion avec ton match', '14 jours', '14 jours', '14 jours'],
-    ['Échange de numéros avec votre accord à tous les deux', 'Si ton match est abonné·e', 'Inclus, même si ton match ne l’est pas', 'Inclus, même si ton match ne l’est pas'],
-    ['Le profil de qui t’a choisi·e', 'Le nombre seulement', v(pa.quiMaChoisi), v(pr.quiMaChoisi)],
-    ['Profil prioritaire dans le matching', non, non, oui],
-    ['Profil mis en avant', '5 € pour 7 jours', '5 € pour 7 jours', `${pr.avantJours} jours chaque mois`],
-    ['Cœurs animés inclus', d.coeursMois ? `${d.coeursMois} chaque mois` : 'Aucun cœur offert', `${pa.coeursMois} chaque mois`, `${pr.coeursMois} chaque mois`],
-    ['Love coaching avec Lamia', 'À l’unité', 'À l’unité', '-20 %'],
-  ];
-  return `<details class="abo-comparer"><summary>Comparer les formules en détail</summary>
-  <div class="abo-tableau-cadre" tabindex="0" role="region" aria-label="Tableau récapitulatif des formules"><table class="abo-tableau">
-    <thead><tr><th scope="col"><span class="abo-cache">Ce qui est inclus</span></th>${[d, pa, pr].map((f) => `<th scope="col"${f.vedette ? ' class="is-vedette"' : ''}>${esc(f.nom)}</th>`).join('')}</tr></thead>
-    <tbody>${lignes.map(([titre, ...cases]) => `<tr><th scope="row">${esc(titre)}</th>${cases.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
-  </table></div></details>
-`;
-};
+// Comparatif et FAQ éditoriaux : formules.mjs ; droits : content/abonnements.mjs.
 // Page des formules allégée (Lamia, 8 déc. 2026) : 4 offres célibataires visibles. Les autres restent achetables
 // par leur lien direct (#unite-…) depuis l'endroit où elles servent : discussion, swipe, Notre couple, speed dating.
-const SUR_LA_PAGE = ['mini', 'match_lamia', 'profil_avant', 'coaching_30'];
+const SUR_LA_PAGE = OPTIONS_FORMULES_VISIBLES;
 // Refonte du 12 déc. 2026 (Lamia : « pas assez claires ni attrayantes ») : une promesse, le prix ramené au jour,
 // 4 points forts, un seul bouton ; la liste complète reste repliée sous « Tout ce qui est inclus ».
 const parJour = (c) => eurosAbo(Math.floor(c / 30));
@@ -1719,21 +1676,21 @@ const carteFormule = (f) => `<article class="abo-carte abo-v2${f.vedette ? ' is-
   ${f.vedette ? '<p class="abo-ruban">Le plus choisi</p>' : ''}
   <h3>${esc(f.nom)}</h3>
   <p class="abo-promesse">${esc(f.promesse || f.accroche)}</p>
-  <p class="abo-prix"><span data-prix-mois${f.lancement ? ' data-prestige-prix="mois"' : ''}>${eurosAbo(prixMensuel(f, 0))}<small> / mois</small></span><span data-prix-an hidden${f.lancement ? ' data-prestige-prix="an"' : ''}>${eurosAbo(prixAnnuel(f, 0))}<small> / an</small><em>2 mois offerts</em></span></p>
-  <p class="abo-jour" data-prix-mois>soit ${parJour(prixMensuel(f, 0))} par jour${f.couple ? ' pour vous deux' : ''}</p>
-  <p class="abo-jour" data-prix-an hidden>soit ${parMois(prixAnnuel(f, 0))} par mois</p>
+  <p class="abo-prix"><span data-prix-mois data-prix-centimes="${prixMensuel(f, 0)}"${f.lancement ? ' data-prestige-prix="mois"' : ''}>${eurosAbo(prixMensuel(f, 0))}<small> / mois</small></span><span data-prix-an data-prix-centimes="${prixAnnuel(f, 0)}" hidden${f.lancement ? ' data-prestige-prix="an"' : ''}>${eurosAbo(prixAnnuel(f, 0))}<small> / an</small><em>2 mois offerts</em></span></p>
+  <p class="abo-jour" data-prix-mois${f.lancement ? ' data-prestige-jour="mois"' : ''}>soit ${parJour(prixMensuel(f, 0))} par jour${f.couple ? ' pour vous deux' : ''}</p>
+  <p class="abo-jour" data-prix-an hidden${f.lancement ? ' data-prestige-jour="an"' : ''}>soit ${parMois(prixAnnuel(f, 0))} par mois</p>
   ${placesLancement(f)}
   ${f.fortsTitre ? `<p class="abo-forts-titre">${esc(f.fortsTitre)}</p>` : ''}
   <ul class="abo-forts">${(f.forts || f.avantages).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
-  <button type="button" class="po-btn" data-choisir="${f.id}">Je choisis ${esc(f.nom)}</button>
+  <button type="button" class="po-btn" data-choisir="${f.id}">Choisir ${esc(f.nom)}${f.id === 'passion' ? `<span data-prix-mois data-prix-centimes="${prixMensuel(f, 0)}"> — ${eurosAbo(prixMensuel(f, 0))} / mois</span><span data-prix-an data-prix-centimes="${prixAnnuel(f, 0)}" hidden> — ${eurosAbo(prixAnnuel(f, 0))} / an</span>` : ''}</button>
   <p class="abo-rassure">Sans engagement · résiliable en 1 clic</p>
   ${f.forts ? `<details class="abo-tout"><summary>Tout ce qui est inclus</summary><ul>${f.avantages.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></details>` : ''}
 </article>`;
-const carteGratuite = (f) => `<div class="abo-gratuit"><div><h3>${esc(f.nom)} · Gratuit</h3><p>${f.forts.map(esc).join(' · ')}</p></div><a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil</a></div>`;
+const carteGratuite = (f) => `<article class="abo-gratuit"><div><h3>${esc(f.nom)} · Gratuit</h3><p>${esc(f.promesse)}</p><ul>${f.forts.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div><a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil gratuitement</a></article>`;
 page(
   '/abonnement/',
   layout({
-    title: 'Tarifs des rencontres kabyles · Formules Lamia',
+    title: FORMULES_TITRE,
     description: 'Découverte gratuite, Passion à 9 €, Prestige à 22 € pour les 20 premiers abonnés, 29 € par mois pour les inscriptions suivantes. Sans engagement, résiliable en un clic.',
     path: '/abonnement/',
     room: roomBySlug.patio,
@@ -1743,8 +1700,8 @@ page(
   <div class="po-fond" aria-hidden="true"></div>
   <div class="po-hero-texte">
     <p class="po-eyebrow">TAYRI · par Lamia, marieuse kabyle</p>
-    <h1 id="abo-titre">Rencontre plus vite, avec plus de chances</h1>
-    <p class="po-sub">Le gratuit suffit pour commencer. Les formules t’ouvrent les photos, qui t’a choisi·e et plus de matchs en même temps.</p>
+    <h1 id="abo-titre">${esc(FORMULES_TITRE)}</h1>
+    <p class="po-sub">${esc(FORMULES_INTRO)}</p>
     <ul class="abo-confiance"><li>Sans engagement</li><li>Résiliable en 1 clic</li><li>Paiement sécurisé</li></ul>
   </div>
 </section>
@@ -1754,16 +1711,17 @@ page(
     <button type="button" role="radio" aria-checked="true" data-periode="mois">Au mois</button>
     <button type="button" role="radio" aria-checked="false" data-periode="an">À l’année <b>2 mois offerts</b></button>
   </div>
-  <div class="abo-grille abo-grille-v2">${FORMULES.filter((f) => f.mois).map(carteFormule).join('')}</div>
+  <div class="abo-grille abo-grille-v2" id="formules">${FORMULES.filter((f) => f.mois).map(carteFormule).join('')}</div>
   ${carteGratuite(FORMULES.find((f) => !f.mois))}
   ${tableauFormules()}
+  ${accompagnementFormules()}
   <h2 class="annonces-titre" id="unites">Un coup de pouce, sans abonnement</h2>
   <div class="abo-unites abo-unites-v2">${[...UNITES.filter((u) => !u.horsVente)].sort((a, b) => (SUR_LA_PAGE.indexOf(a.id) + 1 || 99) - (SUR_LA_PAGE.indexOf(b.id) + 1 || 99)).map((u) => `<article class="abo-carte abo-unite${FONDS_COACHING[u.id] ? ' abo-coaching' : ''}" id="unite-${u.id}"${SUR_LA_PAGE.includes(u.id) ? '' : ' hidden data-unite-ailleurs'}><h3>${esc(u.nom)}</h3><p class="abo-prix">${eurosAbo(u.prix)}</p><p>${esc(u.court || u.texte)}</p>${u.depuisEspace ? (u.lien ? `<a class="po-btn-verre" href="${u.lien}">Dans le swipe</a>` : '<a class="po-btn-verre" href="/mon-espace/">Mon espace</a>') : `<button type="button" class="po-btn-verre" data-unite="${u.id}">Acheter</button>`}</article>`).join('')}</div>
   <h2 class="annonces-titre" id="couple">Déjà en couple ?</h2>
   <p class="abo-intro">Votre espace <a class="text-link" href="/espace-couple/">Notre couple</a> est gratuit. Pour tout débloquer, un seul abonnement pour vous deux.</p>
   <div class="abo-grille abo-grille-v2 abo-grille-couple">${FORMULES_COUPLE.map((f) => carteFormule({ ...f, couple: true, forts: null })).join('')}</div>
   <h2 class="annonces-titre" id="agence">Être accompagné·e jusqu’au mariage</h2>
-  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente et t’accompagne à chaque rencontre. Rendez-vous découverte offert.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
+  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente et t’accompagne à chaque rencontre. Rendez-vous découverte offert : 20 minutes en visio avec Lamia, sans engagement.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
   <form class="abo-form annonce-form" data-abo-form hidden>
     <h2 data-abo-titre>Ta formule</h2>
     <p class="annonce-aide" data-abo-resume></p>
@@ -1776,18 +1734,7 @@ page(
     <p class="po-actions"><button class="po-btn" type="submit">Payer en toute sécurité</button><button class="po-btn-verre" type="button" data-abo-annuler>Annuler</button></p>
     <p class="form-status" role="status" data-abo-statut></p>
   </form>
-  <div class="patio-etapes">
-    <h2>Questions fréquentes</h2>
-    <ol>
-      <li><strong>C’est quoi, un match ?</strong><span>Vous vous êtes choisis tous les deux. Une discussion privée s’ouvre ; ton numéro reste caché jusqu’à ce que tu le donnes.</span></li>
-      <li><strong>Plusieurs matchs en même temps, ça veut dire quoi ?</strong><span>Tu peux avoir 1 match en cours avec Découverte, 3 avec Passion et 6 avec Prestige. Quand tu mets fin à un match, une place se libère.</span></li>
-      <li><strong>Comment se passe le coaching ?</strong><span>Dans ton espace, tu choisis un créneau parmi ceux ouverts par Lamia : un coaching de 30 minutes à 39 €, non enregistré, avec une recherche de match faite en direct par Lamia (−20 % avec Prestige), et « Sauver mon couple », 1 heure à deux ou seul·e, à 89 €. Tu peux annuler jusqu’à 24 heures avant et choisir un autre créneau.</span></li>
-      <li><strong>Et les speed datings inclus ?</strong><span>Ta place aux soirées de speed dating en ligne de ton salon, dans la limite indiquée chaque mois. Lamia la note quand tu t’inscris.</span></li>
-      <li><strong>Je peux arrêter quand je veux ?</strong><span>Oui. Dans ton espace, « Gérer mon abonnement » : tu résilies en un clic. Ton abonnement reste actif jusqu’à la fin de la période payée.</span></li>
-      <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
-      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage sur le sérieux : profils vérifiés, matching soigné, et un vrai suivi.</span></li>
-    </ol>
-  </div>
+  ${faqFormules()}
 </section>
 </div>`,
   })
@@ -1813,8 +1760,8 @@ page(
   '/profils-par-lamia/',
   layout({
     noindex: true,
-    title: 'Des profils proposés par Lamia · TAYRI',
-    description: 'Pas envie de swiper ? Demande à Lamia des propositions de profils et retrouve-les dans ton espace.',
+    title: 'Demander à Lamia · TAYRI',
+    description: 'Valide ton questionnaire, puis choisis une formule avec acceptation directe de l’accompagnement ou la liste d’attente gratuite. Ton profil publié et disponible reste dans le matching automatique.',
     path: '/profils-par-lamia/',
     room: roomBySlug.patio,
     scripts: ['/assets/accompagnement.js'],
@@ -1823,12 +1770,13 @@ page(
   <div class="po-fond" aria-hidden="true"></div>
   <div class="po-hero-grid"><div class="po-hero-texte">
     <p class="po-eyebrow">À ton rythme, avec Lamia</p>
-    <h1 id="accompagnement-titre">Lamia me propose des profils</h1>
-    <p class="po-sub">Tu préfères recevoir des propositions plutôt que swiper ? Confie tes critères à Lamia et garde le choix de chaque rencontre.</p>
-    <p>Pour les femmes et les hommes de 18 ans et plus, avec le même compte TAYRI.</p>
-  </div><figure class="po-lamia"><img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia, ta marieuse" width="240" height="240"><figcaption>Lamia · ta marieuse</figcaption></figure></div>
+    <h1 id="accompagnement-titre">Demander à Lamia</h1>
+    <p class="po-sub">Précise tes attentes dans le questionnaire, puis choisis comment me confier ta recherche.</p>
+    <p>Avec Passion ou Prestige actif, ton accompagnement est accepté directement. En gratuit, tu rejoins la liste d’attente : je consulte ta demande pendant mes lives ou selon mes disponibilités.</p>
+    <p class="accompagnement-repere">Dans les deux cas, ton profil reste pris en compte par le matching automatique s’il est publié et disponible, selon tes critères et ceux des autres membres. Sans rendez-vous individuel ni résultat amoureux garanti.</p>
+  </div><figure class="po-lamia"><img src="/images/lamia/lamia-live-choisie.png" alt="Lamia, ta marieuse" width="308" height="417"><figcaption>Lamia · ta marieuse</figcaption></figure></div>
 </section>
-<section class="accompagnement-lamia" data-accompagnement-lamia aria-label="Ma demande de profils"><p class="loading">Chargement de ta demande…</p></section>
+<section class="accompagnement-lamia" id="ma-demande" data-accompagnement-lamia aria-label="Ma demande de profils"><p class="loading">Chargement de ta demande…</p></section>
 <noscript><p>Active JavaScript pour enregistrer ta demande dans ton compte. <a href="/mon-espace/">Mon espace</a></p></noscript>
 </div>`,
   }),
@@ -1839,13 +1787,13 @@ page(
   '/rencontres/swipe/',
   layout({
     noindex: true,
-    title: 'Swipe · Les profils vérifiés',
-    description: 'Découvre les profils vérifiés un par un : à droite s’il t’intéresse, à gauche sinon. Si vous vous choisissez tous les deux, Lamia vous met en relation.',
+    title: 'Swipe · Les profils examinés par Lamia',
+    description: 'Découvre les profils examinés par Lamia un par un : à droite s’il t’intéresse, à gauche sinon. Si vous vous choisissez tous les deux, Lamia vous met en relation.',
     path: '/rencontres/swipe/',
     room: roomBySlug.patio,
     scripts: ['/assets/swipe.js'],
     body: `<div class="po-app swipe-page tayri-celib">${enTeteCelib('decouvrir')}
-<div class="swipe-app">
+<div class="swipe-app" data-swipe-connecte>
   <p class="lamia-sans-swipe"><a href="/profils-par-lamia/"><strong>Pas envie de swiper ?</strong> Je veux que Lamia me propose des profils →</a></p>
   <p class="swipe-antighost"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> <strong>Appli anti-ghosting</strong> : ici, on ne disparaît pas. Pour dématcher, on se dit au revoir.</p>
   <p class="swipe-abo" data-swipe-abo hidden></p>
@@ -1873,8 +1821,8 @@ page(
     body: `<div class="po-app"><section class="po-hero abo-hero"><div class="po-fond" aria-hidden="true"></div>
   <p class="po-eyebrow">Merci</p><h1>Bienvenue, ton cœur est entre de bonnes mains</h1>
   <p class="abo-alerte" data-abo-confirmation>Vérification du paiement…</p>
-  <p class="po-lead">Ton paiement est bien reçu. Tu reçois un reçu par email, et Lamia est prévenue. Si ce n’est pas encore fait, crée ton profil pour que Lamia puisse chercher la bonne personne.</p>
-  <p class="po-actions"><a class="po-btn" href="/rencontres/#confier"><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> Créer mon profil</a><a class="po-btn-verre" href="/mon-espace/">Mon espace</a></p>
+    <p class="po-lead">TAYRI vérifie l’état de ton paiement. Ta formule et les droits associés sont confirmés par le serveur. Si tu as déjà validé ton questionnaire pour Lamia, reprends ta demande sans recréer de profil.</p>
+    <p class="po-actions"><a class="po-btn" href="/profils-par-lamia/">Reprendre ma demande à Lamia</a><a class="po-btn-verre" href="/mon-espace/">Mon espace</a></p>
 </section></div>`,
   })
 );
@@ -1921,12 +1869,12 @@ ${otherRooms(r.slug)}`,
 }
 
 // Qui est Lamia ? (URL conservée) — page éditoriale, texte de Lamia
-const LIVE_PHOTO = existsSync(join(ROOT, 'public/images/lamia/lamia-live-900.webp'));
+const LIVE_PHOTO = existsSync(join(ROOT, 'public/images/lamia/lamia-live-amour-421.webp'));
 page(
   '/lamia-brechet/',
   layout({
-    title: 'Lamia Bréchet Ighil, marieuse kabyle · Lamia Femme Berbère',
-    description: 'Lamia Bréchet Ighil, marieuse kabyle derrière Lamia Femme Berbère : lives, rencontres en vue du mariage, culture kabyle et amazighe, bijoux d’Ath Yenni.',
+    title: 'Lamia, créatrice de TAYRI · Lamia Femme Berbère',
+    description: P.tayriCommunaute.description,
     path: '/lamia-brechet/',
     room: roomBySlug.hall,
     body: `<article class="lamia-page">
@@ -1934,15 +1882,17 @@ page(
     <div class="lamia-open-text">
       <p class="lamia-kicker">Qui est Lamia ?</p>
       <h1><span class="lamia-prenom">Lamia</span><span class="lamia-nom">Bréchet Ighil</span></h1>
-      <p class="lamia-derriere">derrière « Lamia Femme Berbère »</p>
+      <p class="lamia-derriere">Lamia Femme Berbère · Créatrice de TAYRI</p>
     </div>
     <figure class="lamia-portrait">
-      ${IMG['lamia-portrait'] ? `<img src="${esc(IMG['lamia-portrait'])}"` : '<img src="/images/lamia/lamia-salon-900.webp" srcset="/images/lamia/lamia-salon-560.webp 560w, /images/lamia/lamia-salon-900.webp 900w, /images/lamia/lamia-salon-1122.webp 1122w"'} sizes="(max-width: 900px) 92vw, 46vw" width="1122" height="1402" fetchpriority="high" alt="Lamia Bréchet Ighil dans son salon, en robe kabyle brodée, lunettes, collier et bracelet d’argent émaillé, au coucher du soleil">
+      <img src="${PORTRAIT_LAMIA}" width="421" height="627" fetchpriority="high" alt="Lamia, créatrice de TAYRI, pendant un live">
     </figure>
   </header>
 
   <section class="lamia-intro">
-    <p class="lamia-lettrine">Je m’appelle Lamia Bréchet Ighil.</p>
+    <p class="lamia-lettrine">Je suis Lamia Bréchet Ighil, entrepreneuse et pédagogue, connue ici sous le nom de Lamia Femme Berbère.</p>
+    <p>Mon fil conducteur : rendre les sujets complexes accessibles et créer des liens utiles. Il se retrouve dans mes projets de rencontres, d’apprentissage et d’accompagnement des entreprises.</p>
+    <p class="lamia-fort">${esc(P.tayriCommunaute.intro)}</p>
     <p>Si tu me connais déjà, il y a de fortes chances que nous nous soyons rencontrés sur un écran : dans un live, une vidéo, un débat sur le couple, le mariage, le célibat… ou au détour d’une de ces discussions où l’on commence très sérieusement et où, cinq minutes plus tard, tout le monde éclate de rire.</p>
     <p>Lamia Femme Berbère, c’est moi, mais ce n’est pas seulement mon nom sur les réseaux.</p>
     <p class="lamia-fort">C’est un regard, une voix, une communauté et désormais une Maison.</p>
@@ -2000,11 +1950,11 @@ page(
   </section>
 
   <section class="lamia-live${LIVE_PHOTO ? ' has-photo' : ''}">
-    ${LIVE_PHOTO ? `<figure><img src="/images/lamia/lamia-live-900.webp" width="900" height="1125" loading="lazy" alt="Lamia en live, casque sur les oreilles, motifs kabyles dessinés sur le visage"></figure>` : ''}
+    ${LIVE_PHOTO ? `<figure><img src="/images/lamia/lamia-live-amour-421.webp" width="421" height="627" loading="lazy" alt="Lamia pendant son live"></figure>` : ''}
     <div>
       <h2>Et oui… c’est aussi moi en live</h2>
-      <p>Pas de studio, pas de personnage figé : c’est aussi comme ça que beaucoup d’entre vous me connaissent. En direct, avec mes lunettes, mes idées, mes coups de gueule, mes fous rires… et parfois quelques thichrad supplémentaires.</p>
-      <p><a class="text-link" href="/salon/">Du lundi au vendredi au Salon, de 20 h à 22 h 30</a></p>
+      <p>Pas de studio, pas de personnage figé : c’est aussi comme ça que beaucoup d’entre vous me connaissent. En direct, avec mes lunettes, mes idées, mes coups de gueule, mes fous rires.</p>
+      <p><a class="text-link" href="/salon/">Retrouve-moi au Salon, généralement le soir sur toutes les plateformes</a></p>
     </div>
   </section>
 
@@ -2024,13 +1974,24 @@ page(
     <p>Parce que cette Maison n’a pas été pensée comme une boutique dans laquelle on vient seulement acheter quelque chose. <strong>Elle a été pensée comme un endroit où l’on vient retrouver Lamia.</strong></p>
   </section>
 
+  <section class="lamia-chapitre" id="mes-projets">
+    <h2>Mes projets, un même fil conducteur</h2>
+    <p>Chaque projet répond à un besoin précis. Ce qui les relie, c’est mon envie de transmettre des repères, de faciliter les échanges et d’aider chacun à avancer.</p>
+    <ul class="lamia-pieces">
+      <li><a href="/rencontres/"><strong>TAYRI</strong> pour faire des rencontres sérieuses, avec Lamia Femme Berbère.</a></li>
+      <li><a href="https://bimkids.fr/" rel="noopener" target="_blank"><strong>BIMKIDS</strong> pour accompagner les apprentissages et relier les familles aux professeurs.</a></li>
+      <li><a href="https://www.exportfrancefacile.com/" rel="noopener" target="_blank"><strong>MPL Export Conseil</strong> pour accompagner les PME dans leur développement export et leurs usages de l’IA.</a></li>
+    </ul>
+    <p><a class="text-link" href="https://www.linkedin.com/in/lamia-brechet/" rel="noopener" target="_blank">Retrouver mon parcours professionnel sur LinkedIn</a></p>
+  </section>
+
   <footer class="lamia-fin">
     <blockquote>« Tu peux être profondément attachée à ce que l’on t’a transmis et rester totalement libre de décider de ce que tu veux en faire. »</blockquote>
     <p class="lamia-bienvenue">Bienvenue chez moi. Bienvenue à la Maison.</p>
     <p class="lamia-boutons"><a class="btn btn-ink" href="/rencontres/">Les Rencontres de Lamia</a><a class="btn btn-line" href="/werdi-ouvre-les-yeux/">Découvrir Werdi</a><a class="btn btn-line" href="/salon/">Retrouver mes lives</a></p>
   </footer>
 </article>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/femmeberberes/'] })}</script>`,
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere', 'https://www.instagram.com/lamia_femme_berbere/', 'https://www.youtube.com/@lamiafemmeberbere', 'https://www.linkedin.com/in/lamia-brechet/'] })}</script>`,
   })
 );
 
@@ -2150,7 +2111,7 @@ page(
   '/agence-matrimoniale/',
   layout({
     title: 'Agence matrimoniale kabyle · Lamia, marieuse',
-    description: `L’agence matrimoniale de Lamia pour la diaspora kabyle : présentations choisies à la main, profils vérifiés, coaching. Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rendez-vous découverte offert.`,
+    description: `L’agence matrimoniale de Lamia pour la diaspora kabyle : présentations choisies à la main, profils examinés par Lamia, coaching. Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rendez-vous découverte offert.`,
     path: '/agence-matrimoniale/',
     room: roomBySlug.patio,
     scripts: ['/assets/agence.js'],
@@ -2164,15 +2125,17 @@ page(
       <p class="po-sub">Tu ne swipes plus : c’est Lamia qui cherche pour toi.</p>
       <p class="po-lead">Elle t’écoute, choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne jusqu’à la rencontre des familles. En France, en Algérie, au Canada, partout où vit la diaspora.</p>
     </div>
-    <figure class="po-lamia"><img src="/images/lamia/lamia-portrait-tatouages-rond-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure>
+    <figure class="po-lamia"><img src="/images/lamia/lamia-tatouages-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure>
   </div>
 </section>
 <section class="po-corps abo-corps">
+  <p class="parcours-compte">Rendez-vous découverte offert : 20 minutes en visio avec Lamia, sans engagement.</p>
   <div class="abo-grille">${FORMULES_AGENCE.map(carteAgence).join('')}</div>
   <p class="annonce-aide">Paiement en une fois ou en 3 fois sans frais. Aucun renouvellement automatique.</p>
   <form class="abo-form annonce-form" data-agence-form hidden>
     <h2>Ton rendez-vous découverte, offert</h2>
-    <p class="annonce-aide">20 minutes en visio avec Lamia, sans engagement. Elle te recontacte pour fixer l’heure.</p>
+    <p class="annonce-aide">20 minutes en visio avec Lamia, sans engagement. Elle te recontacte pour confirmer l’horaire.</p>
+${confidentialiteHtml()}
     <div class="annonce-grille">
       <label>Ton prénom<input name="prenom" autocomplete="given-name" required minlength="2"></label>
       <label>Ton email<input name="email" type="email" autocomplete="email" required></label>
@@ -2180,10 +2143,12 @@ page(
       <label>La formule qui t’intéresse<select name="formule">${FORMULES_AGENCE.map((f) => `<option value="${f.id}">${esc(f.nom)} · ${eurosAgence(f.prix)}</option>`).join('')}</select></label>
     </div>
     <label>En quelques mots, qui es-tu et qui cherches-tu ? <small>(facultatif)</small><textarea name="message" rows="4" maxlength="1500"></textarea></label>
+    <label>Mes disponibilités <small>(facultatif, créneau à confirmer)</small><textarea name="disponibilites" rows="2" maxlength="300" placeholder="Tes jours, horaires et ton fuseau horaire"></textarea></label>
     <label class="annonce-case"><input type="checkbox" name="majeur" required> <span>J’ai 18 ans ou plus et je cherche une union sérieuse et durable.</span></label>
     <input name="website" tabindex="-1" autocomplete="off" hidden>
-    <p class="po-actions"><button class="po-btn" type="submit">Demander mon rendez-vous</button><button class="po-btn-verre" type="button" data-agence-annuler>Annuler</button></p>
+    <p class="po-actions"><button class="po-btn" type="submit">Demander mon rendez-vous découverte</button><button class="po-btn-verre" type="button" data-agence-annuler>Annuler</button></p>
     <p class="form-status" role="status" data-agence-statut></p>
+    ${confidentialiteHtml()}
   </form>
   <div class="patio-etapes">
     <h2>Comment ça se passe</h2>
@@ -2191,7 +2156,7 @@ page(
       <li><strong>Le rendez-vous découverte</strong><span>Une visio offerte avec Lamia, pour parler de toi, de ta famille et de la personne que tu cherches.</span></li>
       <li><strong>Ton contrat, en ligne</strong><span>Lamia t’envoie un contrat écrit et clair : la formule, la durée, le prix. Tu le lis tranquillement et tu le signes depuis ton téléphone.</span></li>
       <li><strong>${RETRACTATION_JOURS} jours pour changer d’avis</strong><span>Sans rien payer et sans te justifier : un bouton suffit. Le paiement ne s’ouvre que le ${RETRACTATION_JOURS + 1}e jour.</span></li>
-      <li><strong>Les présentations</strong><span>Lamia te présente des personnes vérifiées, compatibles avec toi, et fait le point avec toi après chaque rencontre.</span></li>
+      <li><strong>Les présentations</strong><span>Les profils sont examinés par Lamia. Elle te présente les personnes qui peuvent te correspondre et fait le point avec toi après chaque rencontre.</span></li>
     </ol>
   </div>
   <div class="patio-etapes">
@@ -2201,7 +2166,7 @@ page(
       <li><strong>Mes photos et mes informations sont-elles publiées ?</strong><span>Jamais. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord.</span></li>
       <li><strong>Le contrat se renouvelle-t-il tout seul ?</strong><span>Non, jamais. Il dure ${FORMULES_AGENCE[0].mois} ou ${FORMULES_AGENCE[1].mois} mois au plus. Pour continuer, il faut un nouveau contrat signé.</span></li>
       <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
-      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage à tout mettre en œuvre : profils vérifiés, présentations choisies à la main, un vrai suivi.</span></li>
+      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage à tout mettre en œuvre : profils examinés par Lamia, présentations choisies à la main, un vrai suivi.</span></li>
     </ol>
   </div>
 </section></div>`,
@@ -2262,9 +2227,11 @@ page(
       room: roomBySlug.hall,
       body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'TAYRI pour les couples', description: 'Un lieu de couple virtuel : jeux d’amour à distance, mots doux, demande en mariage et parcours jusqu’au mariage.', url: SITE_URL + '/espace-couple/', about: { '@id': SITE_URL + '/#tayri' } })}</script>
 <section class="room-head couple-landing-tete"><p class="room-name"><span class="pip" aria-hidden="true"></span>TAYRI · pour les couples</p>
-<h1>Votre lieu de couple, même à distance</h1>
+<h1>Votre espace à deux, avec ton compte TAYRI</h1>
+${compteUniqueHtml()}
+<p>Connecte-toi avec ton compte habituel pour créer votre espace ou rejoindre la personne que tu aimes. Chaque partenaire garde son compte personnel ; votre espace de couple vous réunit.</p>
 <p class="lead"><span lang="kab">Tayri</span>, c’est l’amour en kabyle. Vous vous êtes trouvés ? TAYRI continue avec vous : un espace rien qu’à vous deux, pour vous aimer au quotidien et préparer votre mariage.</p>
-<p class="bal-actions"><a class="btn btn-ink" href="/notre-couple/?demo=1">Voir l’espace en un clic, sans compte</a> <a class="btn btn-line" href="/mon-espace/?retour=${encodeURIComponent('/notre-couple/?inviter=1')}">Créer notre espace 💞</a></p></section>
+<p class="bal-actions"><a class="btn btn-ink" href="/notre-couple/?demo=1">Voir l’espace en un clic, sans compte</a> <a class="btn btn-line" href="/mon-espace/?retour=${encodeURIComponent('/notre-couple/?inviter=1')}">Ouvrir notre espace à deux</a></p></section>
 <section class="couple-landing-grille">${BLOCS.map(([id, t, d]) => `<article class="couple-landing-bloc"><img src="${U(id, 700)}" alt="" loading="lazy" decoding="async" width="700" height="438"><h2>${t}</h2><p>${d}</p></article>`).join('')}</section>
 <section class="article couple-landing-fin"><h2>Gratuit à deux</h2><p>L’espace de couple est gratuit. L’abonnement Amour, 9,90 € par mois pour vous deux, débloque tous les jeux, les mots doux animés et les soirées à distance. <a class="text-link" href="/abonnement/#couple">Voir Amour et Union</a></p>
 <p class="bal-actions"><a class="btn btn-ink" href="/notre-couple/?demo=1">Découvrir l’espace de Sara et Amine</a></p>
@@ -2277,12 +2244,12 @@ page(
 page(
   '/application/',
   layout({
-    title: 'TAYRI, l’application de Lamia : rencontre et couple',
+    title: 'TAYRI · L’application de rencontres et d’accompagnement',
     ogImage: '/images/marque/tayri-partage-1200.jpg', ogImageAlt: 'TAYRI, le logo : un cœur bijou kabyle', ogImageWidth: 1200, ogImageHeight: 630,
-    description: 'Installe TAYRI : profils kabyles vérifiés, swipe, live et speed dating pour te rencontrer, puis votre espace de couple virtuel jusqu’au mariage.',
+    description: 'Installe TAYRI pour faire des rencontres sérieuses, retrouver tes échanges privés et choisir un accompagnement humain, avec un seul compte.',
     path: '/application/',
     room: roomBySlug.boutique,
-    body: `<section class="room-head"><p class="room-name"><span class="pip" aria-hidden="true"></span>L’application</p><h1>TAYRI, l’application de Lamia</h1><p class="lead">Retrouve les rencontres, tes messages et <a class="text-link" href="/espace-couple/">votre espace de couple</a> avec le même compte, sur le site et dans TAYRI.</p>
+    body: `<section class="room-head"><p class="room-name"><span class="pip" aria-hidden="true"></span>L’application</p><h1>TAYRI, rencontres et accompagnement</h1><p class="lead">Retrouve les rencontres, tes messages et <a class="text-link" href="/espace-couple/">votre espace de couple</a> avec le même compte, sur le site et dans TAYRI.</p>
 <p>Tu peux installer la version web sur ton écran d’accueil, depuis ton navigateur.</p><p class="bal-actions"><button type="button" class="btn btn-ink btn-installer" data-installer-bouton><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Installer la version web</button><span data-installee hidden>✓ La version web est déjà installée sur cet appareil.</span></p></section>
 <section class="article"><h2>Sur Android, depuis Chrome</h2><ol><li>Ouvre lamia-femme-berbere.com dans Chrome.</li><li>Touche le bouton « Installer la version web » ci-dessus, ou le menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li><li>Confirme : l’icône TAYRI apparaît sur ton écran d’accueil.</li></ol>
 <h2>Sur iPhone</h2><ol><li>Ouvre lamia-femme-berbere.com dans Safari.</li><li>Touche le bouton Partager (le carré avec une flèche vers le haut).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li></ol>
@@ -2342,6 +2309,9 @@ async function loadCatalogue() {
   } catch { return []; }
 }
 const CATALOGUE = await loadCatalogue();
+const PRODUCT_OG_DIR = join(ROOT, '.og-products');
+await rm(PRODUCT_OG_DIR, { recursive: true, force: true });
+const PRODUCT_OG = await generateProductOg(CATALOGUE, PRODUCT_OG_DIR);
 const roomDeCategorie = (cat) => rooms.find((r) => r.slug !== 'boutique' && (r.productCategories || []).includes(cat)) || roomBySlug.boutique;
 const resume = (t, n = 158) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length <= n ? x : x.slice(0, x.lastIndexOf(' ', n - 1)).replace(/[,;:·.\s]+$/, '') + '…'; };
 const paragraphes = (t) => String(t || '').split(/\n\s*\n/).map((b) => `<p>${b.split('\n').map(esc).join('<br>')}</p>`).join('');
@@ -2412,22 +2382,32 @@ pages.push(...pagesEn, ...pagesLangues);
 // ---------------------------------------------------------------- écriture
 
 await rm(DIST, { recursive: true, force: true });
+const availableImages = new Set(['accueil', 'annonce', 'live', 'inscription', 'agence', 'boutique', 'couple', 'demande', 'histoire', '404', 'tayri'].filter((name) => existsSync(join(ROOT, 'public', 'og', `${name}.jpg`))));
+for (const name of PRODUCT_OG.values()) availableImages.add(name);
+if (!availableImages.has('tayri')) throw new Error('Image de secours TAYRI manquante : public/og/tayri.jpg');
+const shareTemplates = {};
 for (const p of pages) {
   const file = p.path.endsWith('.html') ? join(DIST, p.path) : join(DIST, p.path, 'index.html');
   await mkdir(dirname(file), { recursive: true });
-  const html = /<body[^>]*class="[^"]*\btayri-shell\b/.test(p.html) ? p.html : habillerPageStatique(p.html, { version: VERSION });
-  await writeFile(file, html);
+  let html = remplacerVisuelsLamiaRetires(/<body[^>]*class="[^"]*\btayri-shell\b/.test(p.html) ? p.html : habillerPageStatique(p.html, { version: VERSION }));
+  if (/^(?:\/(?:en|ar|kab))?\/salon\/$/.test(p.path)) html = html.replaceAll(PORTRAIT_LAMIA, '/images/lamia/lamia-live-choisie.png');
+  const withMetadata = applyShareMetadata(html, { path: p.path, availableImages });
+  await writeFile(file, withMetadata);
+  if (SHARE_TEMPLATES.includes(p.path.replace(/^\/(en|ar|kab)(?=\/)/, ''))) shareTemplates[p.path] = withMetadata;
 }
+// Inclus dans la fonction Vercel : squelette public uniquement, jamais de données de membre.
+await writeFile(join(ROOT, 'lib', 'share-pages.generated.json'), JSON.stringify({ pages: shareTemplates, images: [...availableImages] }));
 await cp(join(ROOT, 'public'), DIST, { recursive: true });
+if (existsSync(PRODUCT_OG_DIR)) await cp(PRODUCT_OG_DIR, join(DIST, 'og'), { recursive: true });
 // Les documents autonomes reçoivent le même socle, sans remplacer leurs scripts métier.
 for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilotage.html', 'tableau-de-bord.html', 'salle-coaching.html', 'salle-soiree.html', 'securite-enfants/index.html']) {
   const target = join(DIST, file);
-  await writeFile(target, habillerPageStatique(await readFile(target, 'utf8'), { version: VERSION }));
+  await writeFile(target, remplacerVisuelsLamiaRetires(habillerPageStatique(await readFile(target, 'utf8'), { version: VERSION })));
 }
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
-await writeFile(join(DIST, 'assets', 'editable.json'), JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS }));
-for (const f of ['lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await cp(join(ROOT, 'src', f), join(DIST, 'assets', f));
+await writeFile(join(DIST, 'assets', 'editable.json'), remplacerVisuelsLamiaRetires(JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS })));
+for (const f of ['video-accueil.js', 'lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'parcours.js', 'apercus-profils.mjs', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await writeFile(join(DIST,'assets',f),remplacerVisuelsLamiaRetires(await readFile(join(ROOT,'src',f),'utf8')));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));
@@ -2437,7 +2417,7 @@ await cp(join(ROOT, 'content', 'liens-reseaux.mjs'), join(DIST, 'assets', 'liens
 await cp(join(ROOT, 'content', 'signalement.mjs'), join(DIST, 'assets', 'signalement.mjs'));
 await cp(join(ROOT, 'content', 'mots-amour.mjs'), join(DIST, 'assets', 'mots-amour.mjs'));
 await cp(join(ROOT, 'src', 'i18n.js'), join(DIST, 'assets', 'i18n.js'));
-await writeFile(join(DIST, 'assets', 'tayri.css'), `${await readFile(join(ROOT, 'src', 'tayri.css'), 'utf8')}\n${await readFile(join(ROOT, 'src', 'tayri-phase1.css'), 'utf8')}`);
+await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-immersif.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
 await mkdir(join(DIST, 'assets', 'i18n'), { recursive: true });
 await cp(join(ROOT, 'content', 'en', 'products.json'), join(DIST, 'assets', 'i18n', 'products-en.json'));

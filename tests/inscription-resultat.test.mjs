@@ -13,13 +13,13 @@ const navigateur = vm.createContext({ esc: (v) => String(v ?? '').replace(/[&<>"
 vm.runInContext(source.slice(debut, fin).replace('export function', 'function'), navigateur);
 const html = (r, session) => navigateur.resultatInscriptionHtml(r, { prenom: 'Nina', session });
 
-test('le résultat distingue publication confirmée, éléments déclarés et vérification en attente', () => {
+test('le résultat distingue publication confirmée, éléments déclarés et examen en attente', () => {
   assert.match(html({ en_ligne: true, statut: 'publiee', a_completer: [] }), /Découvrir les profils/);
   const incomplet = html({ en_ligne: false, statut: 'a_verifier', a_completer: ['religion', 'études'] });
   assert.match(incomplet, /<li>religion<\/li><li>études<\/li>/);
   assert.match(incomplet, /Compléter mon profil/);
   const attente = html({ en_ligne: false, statut: 'a_verifier', a_completer: [] });
-  assert.match(attente, /attend maintenant la vérification de Lamia/);
+  assert.match(attente, /attend maintenant l’examen de Lamia avant sa publication/);
   assert.doesNotMatch(attente, /manque|à compléter|Compléter mon profil/);
 });
 
@@ -71,8 +71,9 @@ function finaliser({ statut = 'brouillon', incomplet = false, erreurValidation =
 }
 
 test('le serveur expose le statut et les vrais éléments calculés lors de la finalisation', async () => {
-  const complet = await finaliser().reponse();
-  assert.equal(complet.en_ligne, true); assert.equal(complet.statut, 'publiee'); assert.deepEqual(complet.a_completer, []);
+  const dossierComplet = finaliser(), complet = await dossierComplet.reponse();
+  assert.equal(complet.en_ligne, false); assert.equal(complet.statut, 'a_verifier'); assert.deepEqual(complet.a_completer, []);
+  assert.ok(!dossierComplet.mutations.some(m=>m.status==='publiee'));
   const incomplet = await finaliser({ incomplet: true }).reponse();
   assert.equal(incomplet.en_ligne, false); assert.equal(incomplet.statut, 'a_verifier');
   assert.deepEqual(incomplet.a_completer, ['religion', 'études', 'situation']);

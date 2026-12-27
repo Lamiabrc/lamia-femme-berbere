@@ -34,8 +34,10 @@ const ERREURS = {
 const codeErreur = (code) => Object.assign(new Error(code), { code });
 export function confirmationPhotosConfirmee(d, ref) {
   const p = d?.photos;
+  const active = d?.profil_valide === true && p?.etat === 'validees';
+  const attente = d?.profil_valide === false && d.examen_en_attente === true && p?.etat === 'a_verifier';
   if (d?.ok !== true || Number(d.fiche?.ref) !== Number(ref) || d.confirme !== true || d.infos_confirmees !== true || d.complet !== true
-    || d.profil_valide !== true || p?.nombre !== 2 || p.requises !== 2 || p.etat !== 'validees'
+    || (!active && !attente) || p?.nombre !== 2 || p.requises !== 2
     || d.retire === true || d.efface === true || d.supprimee === true) throw codeErreur('confirmation_non_confirmee');
   return d;
 }
@@ -88,7 +90,7 @@ export function creerFinalisationFiche({ auth, appeler = api, chargerOutils = ()
         await verifierSession(g);
         if (envoye !== true) throw codeErreur('upload_incomplet');
       }
-      progression('Activation de ton annonce…');
+      progression('Envoi de ton profil pour examen…');
       return confirmationPhotosConfirmee(await demande({ action: 'annonce_confirmer_outil' }), n);
     } catch (e) { if (!valide(g)) return null; throw e; }
     finally { if (valide(g)) occupe = false; }
@@ -153,7 +155,7 @@ function choisie(d) {
 let arreterParcours = () => {};
 function afficher(d) {
   arreterParcours(); arreterParcours = () => {};
-  if (d.profil_valide === true) { try { confirmationPhotosConfirmee(d, n); } catch { d = { ...d, profil_valide: false }; } }
+  if (d.profil_valide === true || d.examen_en_attente === true) { try { confirmationPhotosConfirmee(d, n); } catch { d = { ...d, profil_valide: false, examen_en_attente: false }; } }
   afficherFiche(d);
   if (d.corrige && !d.retire && !d.efface) zone.insertAdjacentHTML('afterbegin', '<p class="confirmer-etat" role="status"><strong>✓ Ta fiche est à jour.</strong></p>');
   if (!d.retire && !d.efface) zone.insertAdjacentHTML('afterbegin', choisie(d));
@@ -186,6 +188,11 @@ function afficherFiche(d) {
     zone.innerHTML = `${fiche(f)}<div class="confirmer-etat"><p><strong>Ta fiche n’apparaît plus sur le site.</strong> C’est noté, et Lamia est prévenue. Si tu changes d’avis, écris-lui, ou crée ton profil toi-même.</p><p class="confirmer-actions"><a class="po-btn-verre" href="/confidences/">Écrire à Lamia</a><a class="po-btn-verre" href="/rencontres/#confier">Créer mon profil</a></p></div>`;
     return;
   }
+  if (d.examen_en_attente === true) {
+    entete('Ton profil attend l’examen de Lamia', 'Tes informations et tes photos sont reçues. Lamia examine ton profil avant sa publication.');
+    zone.innerHTML = `${fiche(f)}<div class="confirmer-etat" role="status"><p><strong>Ton profil est bien arrivé. Il reste en attente de l’examen de Lamia.</strong></p><p>Tu peux suivre son état dans Mon espace. Tes photos et tes coordonnées restent privées.</p><p class="confirmer-actions"><a class="po-btn" href="/mon-espace/">Suivre mon profil</a></p></div>`;
+    return;
+  }
   if (d.profil_valide) {
     entete('Ton annonce est activée', 'Tes 2 photos sont reçues et ton annonce est active. Retrouve les rencontres dans ton espace.');
     zone.innerHTML = `${fiche(f)}<div class="confirmer-etat" role="status"><p><strong>Ton annonce est activée. Tes 2 photos sont bien reçues.</strong></p>
@@ -203,7 +210,7 @@ function afficherFiche(d) {
   monterSimple(d);
 }
 
-const htmlChoixPhotos = `<p>Ajoute <strong>2 photos réelles de toi, avec ton visage visible</strong>. Elles restent privées et ne sont pas publiées dans les profils. Ton annonce sera activée après leur réception.</p><label class="annonce-depot">＋ Choisir mes 2 photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p>`;
+const htmlChoixPhotos = `<p>Ajoute <strong>2 photos réelles de toi, avec ton visage visible</strong>. Elles restent privées et ne sont pas publiées dans les profils. Lamia examine ton profil avant sa publication.</p><label class="annonce-depot">＋ Choisir mes 2 photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p>`;
 async function installerChoixPhotos(z, etat, { minimum = 2, bouton, suite, chargerOutils = () => import('/assets/annonces.js') }) {
   const ul = z.querySelector('[data-e3-liste]'), msg = z.querySelector('[data-e3-msg]'), input = z.querySelector('[data-e3-fichiers]');
   const courant = () => z.isConnected !== false && z.querySelector('[data-e3-liste]') === ul;
@@ -251,7 +258,7 @@ async function monterSimple(d) {
       const resultat = await finalisation.finaliser({ photos, compteAttendu: s?.user?.id });
       if (!resultat || zone.querySelector('[data-simple]') !== z) return;
       finalisation.detruire(); afficher(resultat);
-      location.assign('/rencontres/swipe/?bienvenue=1');
+      if (resultat.profil_valide === true) location.assign('/rencontres/swipe/?bienvenue=1');
     } catch (e) {
       if (zone.querySelector('[data-simple]') === z) dire(ERREURS[e.code] || 'L’activation n’a pas abouti. Ta sélection est conservée : réessaie dans un instant.');
     }
@@ -328,7 +335,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
     4: () => {
       if (!etat.session) { aller(2); return; }
       const minimum = Math.max(0, 2 - (options.photosNombre || 0)), r = revision;
-      z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Leur réception sera contrôlée avant l’activation.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos et activer mon annonce' : 'Activer mon annonce'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
+      z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Lamia les examine avant la publication de ton profil.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos pour examen' : 'Envoyer mon profil pour examen'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
       const bouton = z.querySelector('[data-photos-ok]'), msg = z.querySelector('[data-final-msg]');
       bouton.addEventListener('click', async () => {
         if (bouton.disabled) return;

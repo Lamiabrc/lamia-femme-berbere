@@ -1,0 +1,304 @@
+/* Arrivée dans la scène : vidéo de fond et titre superposé.
+   Cette feuille ne s'applique qu'à l'accueil qui porte la classe immersive. */
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) {
+  --imm-entete: 64px;
+  --imm-barre: 0px;
+  --imm-recette: 0px;
+  --imm-hauteur: calc(100svh - var(--imm-barre) - var(--imm-recette));
+}
+body.tayri-shell[data-tayri-univers]:has(> .recette-bandeau):has(.lamia-communaute-hero-immersive) { --imm-recette: 32px; }
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) > main {
+  inline-size: 100%;
+  max-inline-size: none !important;
+  width: 100%;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute:has(.lamia-communaute-hero-immersive) {
+  inline-size: 100%;
+  padding: 0 0 32px !important;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute:has(.lamia-communaute-hero-immersive) .tayri-accueil-contenu {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  padding: 0;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  min-block-size: calc(100vh - var(--imm-barre) - var(--imm-recette));
+  min-block-size: var(--imm-hauteur);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0c193c;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Le poster prolonge la scène derrière la vidéo lorsqu'elle est contenue. */
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive::before,
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive::before {
+  z-index: 0;
+  background: url('/videos/tayri-terrasse-paris-v4-poster.jpg') center / cover no-repeat;
+  filter: blur(18px);
+  transform: scale(1.08);
+  opacity: .7;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive::after {
+  z-index: 2;
+  background:
+    linear-gradient(90deg, rgb(7 20 53 / 88%), rgb(7 20 53 / 60%) 24%, rgb(7 20 53 / 13%) 43%, rgb(7 20 53 / 3%) 65%, transparent),
+    linear-gradient(0deg, rgb(7 20 53 / 45%), transparent 22%);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  order: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  width: 100%;
+  block-size: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film :is(video, img) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: none;
+  width: 100%;
+  block-size: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: inherit;
+  padding: calc(var(--imm-entete) + 32px) clamp(28px, 5vw, 96px) 88px;
+  color: #fff;
+  pointer-events: none;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte > * { order: initial; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-marque {
+  margin: 0 0 14px !important;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: .07em;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive h1 {
+  max-inline-size: 13ch;
+  margin: 0 0 18px !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-size: clamp(42px, 4.1vw, 68px) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgb(3 12 33 / 25%);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-repere {
+  max-inline-size: 35ch;
+  margin: 0 0 24px !important;
+  color: #fff;
+  border-inline-start: 3px solid var(--tayri-rouge, #bb273b);
+  padding-inline-start: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  max-inline-size: 510px;
+  margin: 0;
+  pointer-events: auto;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions .tayri-action {
+  min-block-size: 50px;
+  border-color: var(--tayri-royal, #2448b7) !important;
+  background: var(--tayri-royal, #2448b7) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-decouvrir { color: #fff; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-video-pause {
+  inset-inline-start: clamp(20px, 5vw, 96px);
+  inset-inline-end: auto;
+  inset-block-start: auto;
+  inset-block-end: 22px;
+  z-index: 4;
+  min-inline-size: 72px;
+  min-block-size: 44px;
+  padding: 10px 15px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  background: rgb(9 26 65 / 90%);
+  color: #fff;
+  border-radius: 999px;
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film figcaption {
+  position: absolute;
+  inset-inline-end: 24px;
+  inset-block-end: 22px;
+  z-index: 4;
+  max-inline-size: 45%;
+  margin: 0;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: end;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: rgb(7 20 53 / 80%);
+}
+
+/* Le bandeau reste lisible lors du défilement, uniquement sur cet accueil. */
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) header.site-header.tayri-header {
+  margin-block-end: calc(-1 * var(--imm-entete));
+  background: rgb(8 23 60 / 90%) !important;
+  border-bottom-color: rgb(255 255 255 / 18%) !important;
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) .tayri-header :is(.brand, .brand strong, .brand small, .site-nav a, .maison-menu > summary, .cloche, .parcours-annonces-mobile, .header-actions > a) {
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) .tayri-header .site-nav a[aria-current] {
+  background: transparent !important;
+  border-block-end-color: #fff;
+}
+body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) .tayri-header :is(.site-nav a:hover, .maison-menu > summary) { background-color: rgb(255 255 255 / 9%); }
+
+/* Le récit et la signature prennent place sous la scène, dans la palette argent. */
+body.tayri-shell[data-tayri-univers] .lamia-communaute:has(.lamia-communaute-hero-immersive) .tayri-accueil-contenu > :not(.lamia-communaute-hero-immersive):not(.lamia-communaute-origine) {
+  box-sizing: border-box;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-origine {
+  box-sizing: border-box;
+  max-inline-size: 980px;
+  margin: 0 auto;
+  padding: 38px clamp(20px, 4vw, 48px) 14px;
+  color: var(--tayri-encre, #1e2d4d);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-origine .lamia-communaute-recit {
+  max-inline-size: 76ch;
+  margin: 0 0 22px !important;
+  color: var(--tayri-doux, #51617b);
+}
+body.tayri-shell[data-tayri-univers] .lamia-communaute-origine .lamia-communaute-signature { margin: 0 !important; color: var(--tayri-royal, #2448b7); }
+body.tayri-shell[data-tayri-univers] .lamia-communaute:has(.lamia-communaute-hero-immersive) #decouvrir-tayri { scroll-margin-block-start: calc(var(--imm-entete) + 16px); }
+
+/* Les deux visages et le téléphone restent complets sur les écrans très larges. */
+@media (min-aspect-ratio: 2/1) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film :is(video, img) { object-fit: contain; }
+}
+@media (max-width: 1100px) {
+  body.tayri-shell[data-tayri-univers]:has(.lamia-communaute-hero-immersive) {
+    --imm-entete: 60px;
+    --imm-barre: calc(67px + env(safe-area-inset-bottom, 0px));
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film :is(video, img) { object-fit: contain; object-position: center 55%; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive::after {
+    background: linear-gradient(180deg, rgb(7 20 53 / 95%) 0%, rgb(7 20 53 / 76%) 24%, rgb(7 20 53 / 9%) 42%, rgb(7 20 53 / 5%) 66%, rgb(7 20 53 / 91%) 86%, #071435 100%);
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte {
+    align-items: center;
+    justify-content: flex-start;
+    padding: calc(var(--imm-entete) + 22px) 22px 24px;
+    text-align: center;
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-marque { font-size: 10px; margin-block-end: 12px !important; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte > :is(.lamia-communaute-marque, h1, .lamia-communaute-repere) { align-self: center; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive h1 {
+    max-inline-size: 19ch;
+    font-size: clamp(30px, 8.5vw, 42px) !important;
+    line-height: 1.05 !important;
+    margin-block-end: 12px !important;
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-repere { max-inline-size: 34ch; padding: 0; border: 0; margin-block-end: 18px !important; font-size: 14px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    inline-size: 100%;
+    max-inline-size: 380px;
+    margin-block-start: auto;
+    gap: 7px;
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions .tayri-action { min-block-size: 48px; inline-size: 100%; box-sizing: border-box; text-align: center; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-decouvrir { min-block-size: 36px; font-size: 13px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-video-pause {
+    inset-inline-start: 20px;
+    inset-block-start: calc(55% + 25.7143vw + 12px);
+    inset-block-end: auto;
+  }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film figcaption {
+    inset-inline-end: 20px;
+    inset-block-start: calc(55% + 25.7143vw + 25px);
+    inset-block-end: auto;
+  }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte { padding-block-start: calc(var(--imm-entete) + 14px); padding-block-end: 14px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive h1 { font-size: 30px !important; margin-block-end: 8px !important; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-repere { font-size: 12px; margin-block-end: 10px !important; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-video-pause { inset-block-start: calc(55% + 25.7143vw + 4px); }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film figcaption { inset-block-start: calc(55% + 25.7143vw + 17px); }
+}
+@media (max-width: 700px) and (max-height: 600px) and (orientation: portrait) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive { min-block-size: 640px; }
+}
+@media (max-width: 1100px) and (orientation: landscape) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-texte { align-items: flex-start; justify-content: flex-end; text-align: start; padding: calc(var(--imm-entete) + 24px) 28px 72px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive h1 { max-inline-size: 14ch; font-size: 32px !important; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-repere { max-inline-size: 30ch; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions { align-items: flex-start; inline-size: auto; margin-block-start: 0; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-video-pause { inset-block-start: auto; inset-block-end: 14px; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-film figcaption { inset-block-start: auto; inset-block-end: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive * { animation: none !important; transition: none !important; }
+}

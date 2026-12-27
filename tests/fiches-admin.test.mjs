@@ -1,16 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { handleAnnonces, jetonAnnonce, empreinteLien } from '../lib/annonces.mjs';
 import {lireFiches} from './fake-fiches.mjs';
 import {pseudoDepuisTikTok} from '../content/liens-tiktok.mjs';
+import {identiteReseau} from '../content/liens-reseaux.mjs';
+import {PREFIXE_FICHE_SITE} from '../lib/fiches-admin.mjs';
 
 const ADMIN = {id:'admin-test',app_metadata:{role:'admin'}}, MEMBRE = {id:'membre-test',email:'membre@example.com',email_confirmed_at:'2026-11-19',app_metadata:{}};
 const profil = () => ({genre:'femme',age:34,pays:'France',ville:'Lyon',profil:'Calme et attachée aux liens familiaux.',recherche:'Une relation sérieuse et respectueuse.',age_min:30,age_max:42,origine:[]});
 const creation = (extra={}) => ({requete_id:randomUUID(),profil:profil(),...extra});
 const lire = async (r) => ({status:r.status,...await r.json()});
 function base() {
-  const fiches=[],contacts=[],empreintes=[],annonces=[], ecritures=[], appels=[]; let sequence=5001;
+  const fiches=[],contacts=[],empreintes=[],annonces=[], ecritures=[], appels=[], appelsAuth=[], comptes=new Map(); let sequence=5001;
+  // Preuve serveur préparée par la recette : ce compte existe déjà dans Auth,
+  // et son annonce lie le même outil_id. L'endpoint ne crée jamais le compte.
+  const avecCompteExistant = (body, membre=MEMBRE) => {
+    const identite=identiteReseau(body.profil.lien_reseau);
+    const outil_id=PREFIXE_FICHE_SITE+(identite?createHash('sha256').update(identite).digest('hex'):body.requete_id.toLowerCase());
+    comptes.set(membre.id,structuredClone(membre));
+    if(!annonces.some(a=>a.outil_id===outil_id&&a.user_id===membre.id))annonces.push({id:`annonce-compte-${annonces.length+1}`,ref:1000+annonces.length,outil_id,user_id:membre.id,email:membre.email,prenom:'Membre',genre:'femme',status:'a_verifier'});
+    return body;
+  };
   const read = async (path) => {
     appels.push(path);return lireFiches(path,{fiches,contacts,empreintes,annonces});
   };
@@ -24,12 +35,17 @@ function base() {
     return {ok:true};
   };
   const contexte = (user=ADMIN) => ({env:{SUPABASE_SERVICE_ROLE_KEY:'recette-seulement'},user,admin:user?.app_metadata?.role==='admin',read,insert,patch,
-    now:()=>new Date('2026-11-19T16:00:00Z'),call:async()=>{throw new Error('Aucun appel Auth ou envoi autorisé dans cette recette');},alerter:async()=>{},email:async()=>true});
+    now:()=>new Date('2026-11-19T16:00:00Z'),call:async(path,options)=>{
+      assert.ok(!options?.method||options.method==='GET','aucune création ni modification de compte Auth');
+      assert.ok(path.startsWith('/auth/v1/admin/users/'),'seule une lecture Auth est autorisée');
+      appelsAuth.push(path);const compte=comptes.get(decodeURIComponent(path.slice('/auth/v1/admin/users/'.length)));
+      return Response.json(compte||{error:'not_found'},{status:compte?200:404});
+    },alerter:async()=>{},email:async()=>true});
   const envoyer = (action,body={},user=ADMIN,dep={})=>handleAnnonces(action,body,{...contexte(user),...dep}).then(lire);
-  return {fiches,contacts,empreintes,annonces,ecritures,appels,envoyer,contexte,insert};
+  return {fiches,contacts,empreintes,annonces,ecritures,appels,appelsAuth,comptes,avecCompteExistant,envoyer,contexte,insert};
 }
 function photosPourConfirmation(b, ref, nombre=2) {
-  let a=b.annonces.find(a=>a.id==='annonce-photos');if(!a){a={id:'annonce-photos',ref:200,user_id:MEMBRE.id,email:MEMBRE.email,prenom:'Membre',genre:'femme',status:'a_verifier',fiche_ref:ref};b.annonces.push(a);}
+  let a=b.annonces.find(a=>a.user_id===MEMBRE.id&&a.outil_id===b.fiches.find(f=>f.ref===ref)?.outil_id);if(!a){a={id:'annonce-photos',ref:200,user_id:MEMBRE.id,email:MEMBRE.email,prenom:'Membre',genre:'femme',status:'a_verifier'};b.annonces.push(a);}a.fiche_ref=ref;
   const fichiers=[1,2].slice(0,nombre).map(n=>({id:`photo-${n}`,annonce_id:a.id,kind:'photo',storage_path:`${a.id}/photo-${n}.jpg`,mime:'image/jpeg'}));
   a.photos_moderation={reception_photos:{ids:fichiers.map(f=>f.id),verifie_at:'2026-11-19T16:00:00Z'}};
   const lire0=b.contexte().read;
@@ -53,20 +69,20 @@ test('nouvelle tentative avec un lien déjà connu : pas de doublon ni de modifi
   if(origine==='site')b.fiches[0].lien_reseau='https://www.tiktok.com/@RECETTE.test?lang=fr';
   if(origine==='empreinte')b.empreintes.push({h:empreinteLien('tiktok:recette.test'),outil_id:'ancien'});
   if(origine==='profil')b.annonces.push({ref:232,matching:{tiktokLive:'@recette.test'}});
-  const r=await b.envoyer('annonce_fiche_admin_creer',creation({profil:{...profil(),lien_reseau:'https://www.tiktok.com/@recette.test/'}}));
+  const r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation({profil:{...profil(),lien_reseau:'https://www.tiktok.com/@recette.test/'}})));
   assert.equal(r.status,409,origine);assert.equal(r.error,'profil_existant');assert.equal(r.existants[0].ref,origine==='profil'?232:8366);assert.equal(b.ecritures.length,0);
  }
 });
 
 test('deux créations concurrentes, liens équivalents et tentatives différentes : une seule fiche',async()=>{
  const b=base(),p={...profil(),lien_reseau:'https://www.tiktok.com/@recette.unique'};
- const r=await Promise.all([b.envoyer('annonce_fiche_admin_creer',creation({profil:p})),b.envoyer('annonce_fiche_admin_creer',creation({profil:{...p,lien_reseau:'https://www.tiktok.com/@RECETTE.unique?lang=fr'}}))]);
+ const r=await Promise.all([b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation({profil:p}))),b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation({profil:{...p,lien_reseau:'https://www.tiktok.com/@RECETTE.unique?lang=fr'}})))]);
  assert.equal(b.fiches.length,1);assert.ok(r.some(x=>x.status===200));assert.ok(r.every(x=>[200,409].includes(x.status)));
 });
 
 test('vérification des doublons en panne : ne pas créer à l’aveugle',async()=>{
  const b=base(),lire=b.contexte().read;
- const r=await b.envoyer('annonce_fiche_admin_creer',creation({profil:{...profil(),lien_reseau:'@recette.unique'}}),ADMIN,{read:async p=>{if(p.includes('contacts_lamia'))throw Error('panne');return lire(p);}});
+ const r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation({profil:{...profil(),lien_reseau:'@recette.unique'}})),ADMIN,{read:async p=>{if(p.includes('contacts_lamia'))throw Error('panne');return lire(p);}});
  assert.equal(r.status,503);assert.equal(r.error,'recherche_indisponible');assert.equal(b.fiches.length,0);
 });
 
@@ -89,18 +105,46 @@ test('création, liste et lien : refus avant lecture pour un visiteur, membre ou
   }
   assert.equal(b.appels.length,0);assert.equal(b.ecritures.length,0);
 });
-test('une fiche préparée reste invisible et son lien signé reprend le parcours existant, sans créer de compte',async()=>{
-  const b=base(), body=creation();body.profil.profil+=' Contact : hello@example.com 0612345678';
+test('créer sans lien serveur vers un vrai compte est refusé, même avec user_id et ref forgés',async()=>{
+  for(const comptePresent of [false,true]){
+    const b=base();if(comptePresent)b.comptes.set(MEMBRE.id,structuredClone(MEMBRE));
+    const body=creation({user_id:MEMBRE.id,ref:5001,profil:{...profil(),user_id:MEMBRE.id,ref:5001,outil_id:'fiche-client'}});
+    const r=await b.envoyer('annonce_fiche_admin_creer',body);
+    assert.equal(r.status,409);assert.equal(r.error,'compte_requis');assert.equal(b.fiches.length,0);assert.deepEqual(b.ecritures,[]);assert.deepEqual(b.appelsAuth,[]);
+  }
+});
+test('un lien serveur ne suffit pas si le compte Auth a disparu, et chaque tentative le revérifie',async()=>{
+  const b=base(),body=b.avecCompteExistant(creation());
+  assert.equal((await b.envoyer('annonce_fiche_admin_creer',body)).status,200);
+  b.comptes.delete(MEMBRE.id);
+  const r=await b.envoyer('annonce_fiche_admin_creer',body);
+  assert.equal(r.status,409);assert.equal(r.error,'compte_requis');assert.equal(b.fiches.length,1);assert.equal(b.ecritures.length,1);
+  assert.deepEqual(b.appelsAuth,[`/auth/v1/admin/users/${MEMBRE.id}`,`/auth/v1/admin/users/${MEMBRE.id}`]);
+});
+test('la preuve de compte après 500 annonces reste trouvée grâce à la pagination serveur',async()=>{
+  const b=base();
+  for(let i=0;i<500;i++){
+    b.fiches.push({ref:9000+i,outil_id:`ancienne-${i}`});
+    b.annonces.push({id:`ancienne-annonce-${i}`,ref:i+1,outil_id:`ancien-outil-${i}`,user_id:`ancien-compte-${i}`,status:'a_verifier'});
+  }
+  const body=b.avecCompteExistant(creation()),r=await b.envoyer('annonce_fiche_admin_creer',body);
+  assert.equal(r.status,200);assert.equal(r.fiche.compte,true);assert.equal(b.ecritures.length,1);
+  for(const table of ['profils_outil','annonces'])assert.ok(b.appels.some(path=>{const u=new URL(path,'https://fixture.invalid');return u.pathname===`/rest/v1/${table}`&&u.searchParams.get('offset')==='500';}),table);
+  assert.deepEqual(b.appelsAuth,[`/auth/v1/admin/users/${MEMBRE.id}`]);
+});
+test('une fiche liée à un compte préexistant reste invisible et reprend le parcours signé, sans créer de compte',async()=>{
+  const b=base(), body=b.avecCompteExistant(creation());body.profil.profil+=' Contact : hello@example.com 0612345678';
   body.profil.email='adresse-privee@recette.invalid';body.profil.password='secret-interdit';
   const r=await b.envoyer('annonce_fiche_admin_creer',body);
   assert.equal(r.status,200);assert.equal(r.fiche.confirmation,'en_attente');assert.equal(r.fiche.visible,false);
-  assert.equal(b.fiches[0].user_id,null);assert.deepEqual(b.fiches[0].origine,[]);
+  assert.equal(b.fiches[0].user_id,MEMBRE.id);assert.equal(r.fiche.compte,true);assert.deepEqual(b.fiches[0].origine,[]);
+  assert.deepEqual(b.appelsAuth,[`/auth/v1/admin/users/${MEMBRE.id}`]);assert.equal(b.comptes.size,1);
   const url=new URL(r.fiche.lien);assert.equal(url.pathname,'/rencontres/confirmer/');assert.equal(url.searchParams.get('n'),'5001');
   assert.equal(url.searchParams.get('t'),jetonAnnonce(b.contexte().env,'outil-5001','confirmer'));
   assert.doesNotMatch(JSON.stringify(b.ecritures),/hello@example|0612345678|adresse-privee|secret-interdit/);
 });
 test('Lamia peut demander explicitement la publication immédiate de l’annonce anonyme',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation({publier:true}));
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation({publier:true})));
   assert.equal(r.fiche.visible,true);assert.equal(r.fiche.confirmation,'en_attente');
 });
 test('les âges, le genre, le pays et les textes sont contrôlés côté serveur',async()=>{
@@ -109,23 +153,23 @@ test('les âges, le genre, le pays et les textes sont contrôlés côté serveur
   }
 });
 test('réponse perdue après insertion : un nouvel essai récupère la fiche, sans doublon',async()=>{
-  const b=base(),body=creation();
+  const b=base(),body=b.avecCompteExistant(creation());
   const r=await b.envoyer('annonce_fiche_admin_creer',body,ADMIN,{insert:async(...args)=>{await b.insert(...args);throw new Error('accusé perdu');}});
   assert.equal(r.rejoue,true);const autre=await b.envoyer('annonce_fiche_admin_creer',body);
   assert.equal(autre.fiche.lien,r.fiche.lien);assert.equal(b.fiches.length,1);
 });
 test('deux créations concurrentes avec la même tentative gardent un seul numéro',async()=>{
-  const b=base(),body=creation(),r=await Promise.all([b.envoyer('annonce_fiche_admin_creer',body),b.envoyer('annonce_fiche_admin_creer',body)]);
+  const b=base(),body=b.avecCompteExistant(creation()),r=await Promise.all([b.envoyer('annonce_fiche_admin_creer',body),b.envoyer('annonce_fiche_admin_creer',body)]);
   assert.ok(r.every((x)=>x.ok));assert.equal(r[0].fiche.ref,r[1].fiche.ref);assert.equal(b.fiches.length,1);
 });
 test('une relance ne peut ni écraser un autre texte, ni réactiver une fiche retirée',async()=>{
-  const b=base(),body=creation();await b.envoyer('annonce_fiche_admin_creer',body);
+  const b=base(),body=b.avecCompteExistant(creation());await b.envoyer('annonce_fiche_admin_creer',body);
   const r=await b.envoyer('annonce_fiche_admin_creer',{...body,profil:{...body.profil,profil:'Autre portrait'}});assert.equal(r.status,409);
   b.fiches[0].retire_at='2026-11-19';const rejoue=await b.envoyer('annonce_fiche_admin_creer',body);
   assert.equal(rejoue.fiche.lien,null);assert.equal(rejoue.fiche.visible,false);assert.equal(rejoue.fiche.confirmation,'retiree');
 });
 test('la liste est paginée et le lien peut être retrouvé par numéro, y compris pour une ancienne fiche',async()=>{
-  const b=base();for(let i=0;i<23;i++)await b.envoyer('annonce_fiche_admin_creer',creation());
+  const b=base();for(let i=0;i<23;i++)await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation()));
   b.fiches.push({ref:6000,outil_id:'ancienne-fiche',age:40,genre:'homme'});
   const r=await b.envoyer('annonce_fiches_admin');assert.equal(r.fiches.length,20);assert.equal(r.suivant,5005);assert.equal(r.fiches[0].ref,6000);assert.equal(r.fiches[0].source_creation,'live');
   const suite=await b.envoyer('annonce_fiches_admin',{avant:r.suivant});assert.equal(suite.fiches.length,4);assert.equal(suite.suivant,null);
@@ -135,7 +179,7 @@ test('la liste est paginée et le lien peut être retrouvé par numéro, y compr
 });
 
 test('anciennes fiches, sans identifiant d’outil et nouveau formulaire : toutes accessibles, sources filtrables',async()=>{
- const b=base();await b.envoyer('annonce_fiche_admin_creer',creation());
+ const b=base();await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation()));
  b.fiches.push({ref:8366,outil_id:'ancien-live',genre:'femme',confirme_at:'2026-11-01',visible:true},{ref:8367,outil_id:null,genre:'homme'});
  const ecritures=b.ecritures.length;
  const toutes=await b.envoyer('annonce_fiches_admin');assert.deepEqual(toutes.fiches.map(f=>f.ref),[8367,8366,5001]);
@@ -188,27 +232,30 @@ test('récupérer une fiche retirée ou en pause ne réactive rien et ne recrée
  const avant=structuredClone(b.fiches);const r=await b.envoyer('annonce_fiches_admin');assert.equal(r.fiches.length,3);assert.ok(r.fiches.every(f=>!f.visible));assert.equal(r.fiches.find(f=>f.ref===8366).lien,null);assert.equal(r.fiches.find(f=>f.ref===8368).lien,null);assert.equal(r.fiches.find(f=>f.ref===8367).en_pause,true);
  assert.deepEqual((await b.envoyer('annonce_fiches_admin',{actives_seulement:true})).fiches.map(f=>f.ref),[8367]);assert.deepEqual(b.fiches,avant);assert.equal(b.ecritures.length,0);
 });
-test('la personne ouvre son lien, le relie à son compte puis confirme et publie sa fiche',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),u=new URL(r.fiche.lien),body={n:r.fiche.ref,t:u.searchParams.get('t')};
+test('la personne confirme sa fiche liée, puis Lamia seule peut la publier après examen',async()=>{
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation())),u=new URL(r.fiche.lien),body={n:r.fiche.ref,t:u.searchParams.get('t')};
   assert.equal((await b.envoyer('annonce_fiche_outil',body,null)).status,200);
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,null)).status,401);
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE)).status,409);
   assert.equal((await b.envoyer('annonce_lier_fiche_outil',body,MEMBRE)).status,200);
   const sansPhotos=await b.envoyer('annonce_confirmer_outil',body,MEMBRE,photosPourConfirmation(b,r.fiche.ref,0));assert.equal(sansPhotos.error,'photos_requises');assert.equal(b.fiches[0].confirme_at,null);
-  const avecPhotos=await b.envoyer('annonce_confirmer_outil',body,MEMBRE,photosPourConfirmation(b,r.fiche.ref));assert.equal(avecPhotos.status,200);assert.equal(avecPhotos.profil_valide,true);assert.equal(b.fiches[0].visible,true);assert.ok(b.fiches[0].confirme_at);
+  const deps=photosPourConfirmation(b,r.fiche.ref),avecPhotos=await b.envoyer('annonce_confirmer_outil',body,MEMBRE,deps);
+  assert.equal(avecPhotos.status,200);assert.equal(avecPhotos.profil_valide,false);assert.equal(avecPhotos.examen_en_attente,true);assert.equal(b.fiches[0].visible,false);assert.ok(b.fiches[0].confirme_at);
+  const a=b.annonces[0];assert.equal(a.status,'a_verifier');assert.equal(a.photos_moderation.examen_profil,undefined);
+  const validation=await b.envoyer('annonce_admin_valider',{ref:a.ref,forcer:true},ADMIN,{...deps,patch:async(table,filtre,row)=>{if(table==='annonces'){Object.assign(a,row);return {ok:true};}return b.contexte().patch(table,filtre,row);}});
+  assert.equal(validation.ok,true);assert.equal(a.status,'publiee');assert.equal(b.fiches[0].visible,true);assert.equal(a.photos_moderation.examen_profil.par,'lamia');assert.equal(a.identite_verifiee_at,null);
   assert.equal((await b.envoyer('annonce_lier_fiche_outil',body,{...MEMBRE,id:'autre'})).status,409);
   assert.equal((await b.envoyer('annonce_fiche_outil',{...body,t:'faux'},MEMBRE)).status,403);
 });
 test('le retrait est conservé et une confirmation échouée n’est pas annoncée comme réussie',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
-  b.fiches[0].user_id=MEMBRE.id;
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation())),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
   const deps=photosPourConfirmation(b,r.fiche.ref),call=deps.call;
   assert.equal((await b.envoyer('annonce_confirmer_outil',body,MEMBRE,{...deps,call:async(p,o)=>p.startsWith('/rest/v1/profils_outil?')?Response.json({}, {status:503}):call(p,o)})).status,502);assert.equal(b.fiches[0].confirme_at,null);
   await b.envoyer('annonce_retirer_outil',body,MEMBRE);await b.envoyer('annonce_confirmer_outil',body,MEMBRE);
   assert.equal(b.fiches[0].visible,false);assert.equal(b.fiches[0].confirme_at,null);
 });
 test('deux personnes qui ouvrent le même lien en même temps ne peuvent pas écraser son propriétaire',async()=>{
-  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',creation()),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
+  const b=base(),r=await b.envoyer('annonce_fiche_admin_creer',b.avecCompteExistant(creation())),body={n:r.fiche.ref,t:new URL(r.fiche.lien).searchParams.get('t')};
   const resultats=await Promise.all([b.envoyer('annonce_lier_fiche_outil',body,MEMBRE),b.envoyer('annonce_lier_fiche_outil',body,{...MEMBRE,id:'autre-membre'})]);
   assert.deepEqual(resultats.map((x)=>x.status).sort(),[200,409]);assert.equal(b.fiches[0].user_id,MEMBRE.id);
 });

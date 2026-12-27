@@ -2,18 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { handleAnnonces } from '../lib/annonces.mjs';
-import { ACTIONS_ACCOMPAGNEMENT, CLE_ACCOMPAGNEMENT, etatAccompagnement, ENGAGEMENT_VERSION } from '../lib/accompagnement-lamia.mjs';
+import { ACTIONS_ACCOMPAGNEMENT, CLE_ACCOMPAGNEMENT, etatAccompagnement, decisionAccompagnement, ENGAGEMENT_VERSION, QUESTIONNAIRE_VERSION } from '../lib/accompagnement-lamia.mjs';
 
 const uid = '10000000-0000-4000-8000-000000000001';
 const aid = '20000000-0000-4000-8000-000000000001';
 const date = '2026-12-18T12:00:00.000Z';
 const MEMBRE = { id: uid, email: 'membre@example.test', email_confirmed_at: date, app_metadata: {} };
 const ADMIN = { id: '10000000-0000-4000-8000-000000000002', email: 'lamia@example.test', app_metadata: { role: 'admin' } };
+const questionnaire = { version: QUESTIONNAIRE_VERSION, besoins: 'Une recherche sérieuse.', criteres: 'Des valeurs communes.', pourquoi_lamia: 'Un avis humain.', contexte: '' };
+const questionnaireValide = () => ({ questionnaire: { ...questionnaire }, questionnaire_valide_at: date });
 const demande = (extra = {}) => ({ actif: true, demande_at: date, statut: 'a_voir', ...extra });
-const annonce = (extra = {}) => ({ id: aid, ref: 21, user_id: uid, email: MEMBRE.email, prenom: 'Nina', genre: 'femme', birth_date: '1994-01-01', ville: 'Rennes', pays: 'France', status: 'publiee', submitted_at: date, pause_at: null, bloque_at: null, test: false, matching: { origineTags: ['Kabyle (Algerie)'], religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire', zoneGeo: 'France' }, profil: 'Un profil sérieux.', recherche: 'Une belle rencontre.', age_min: 25, age_max: 40, ...extra });
+const acceptee = (extra = {}) => demande({ decision: 'accepte', decision_origine: 'lamia', decision_at: date, demande_version: 1, decision_demande_version: 1, engagement_version: ENGAGEMENT_VERSION, engagement_at: date, ...extra });
+const suiviSimple = v => etatAccompagnement({ [CLE_ACCOMPAGNEMENT]: v });
+const annonce = (extra = {}) => ({ id: aid, ref: 21, user_id: uid, email: MEMBRE.email, prenom: 'Nina', genre: 'femme', birth_date: '1994-01-01', ville: 'Rennes', pays: 'France', status: 'publiee', submitted_at: date, pause_at: null, bloque_at: null, test: false, matching: { origineTags: ['Kabyle (Algerie)'], religion: 'islam', niveauEtudeCategorie: 'bac', situation: 'celibataire', zoneGeo: 'France', [CLE_ACCOMPAGNEMENT]: questionnaireValide() }, profil: 'Un profil sérieux.', recherche: 'Une belle rencontre.', age_min: 25, age_max: 40, ...extra });
 
-function monde(rows = [annonce()]) {
-  const db = { annonces: structuredClone(rows), profils_outil: [], propositions: [], annonce_interets: [], achats_unite: [], confidence_threads: [], confidence_messages: [] };
+function monde(rows = [annonce(), annonce({ id: '20000000-0000-4000-8000-000000000022', ref: 22, user_id: ADMIN.id })]) {
+  const db = { annonces: structuredClone(rows), profils_outil: [], propositions: [], annonce_interets: [], achats_unite: [], confidence_threads: [], confidence_messages: [], confidence_questionnaires: [] };
   const lectures = [], ecritures = [], notifications = [];
   let echec = null, avantEcriture = null, panneLecture = false, temps = date;
   const valeur = (r, cle) => cle.split(/->>?/).reduce((v, k) => v?.[k], r);
@@ -42,14 +46,18 @@ function monde(rows = [annonce()]) {
   };
   const read = async (p) => { lectures.push(p); if (panneLecture === true || typeof panneLecture === 'function' && panneLecture(p)) throw new Error('lecture'); return structuredClone(filtrer(p).rows); };
   const call = async (p, o = {}) => {
+    if (!o.method || o.method === 'GET') {
+      if (p.startsWith('/auth/v1/admin/users/')) return Response.json(p.endsWith(uid) ? MEMBRE : ADMIN);
+      return Response.json(await read(p));
+    }
     ecritures.push([p, o]);
     if (avantEcriture) { const f = avantEcriture; avantEcriture = null; f(); }
     if (echec === 'reseau') throw new Error('réseau');
     if (echec === 'http') return Response.json({}, { status: 503 });
-    if (echec === 'vide') return Response.json([]);
+    if (echec === 'vide' && p.startsWith('/rest/v1/annonces?') && o.method === 'PATCH') return Response.json([]);
     if (o.method === 'PATCH') { const { rows } = filtrer(p); for (const r of rows) Object.assign(r, JSON.parse(o.body)); return Response.json(rows); }
     if (o.method === 'POST' && p.includes('/propositions?')) { const row = { id: 'proposition-test', reponse: null, live: false, ...JSON.parse(o.body) }; if (db.propositions.some((r) => r.pour_ref === row.pour_ref && r.cible_ref === row.cible_ref)) return Response.json([]); db.propositions.push(row); return Response.json([row]); }
-    if (o.method === 'POST' && /\/confidence_(threads|messages)\?/.test(p)) { const table = p.includes('/confidence_threads?') ? 'confidence_threads' : 'confidence_messages', row = JSON.parse(o.body); if (db[table].some((r) => r.id === row.id)) return Response.json([]); db[table].push(row); return Response.json([row]); }
+    if (o.method === 'POST' && /\/confidence_(threads|messages|questionnaires)\?/.test(p)) { const table = p.includes('/confidence_threads?') ? 'confidence_threads' : p.includes('/confidence_questionnaires?') ? 'confidence_questionnaires' : 'confidence_messages', row = JSON.parse(o.body); if (db[table].some((r) => r.id === row.id)) return Response.json([]); db[table].push(row); return Response.json([row]); }
     return Response.json({});
   };
   const ctx = (user = MEMBRE, admin = false) => ({
@@ -59,7 +67,7 @@ function monde(rows = [annonce()]) {
     now: () => new Date(temps), email: async () => { notifications.push('email'); return true; }, alerter: async () => {},
     formuleDe: async () => 'decouverte', abonnementDe: async () => ({ unites: {}, abonnement: null }),
   });
-  const agir = async (action, b = {}, user = MEMBRE, admin = false) => { if (action === 'annonce_accompagnement' && b.actif === true) b = { engagement: true, engagement_version: ENGAGEMENT_VERSION, ...b }; if (action === 'annonce_accompagnement_suivi' || b.demande_id) b = { demande_at: date, ...b }; const r = await handleAnnonces(action, b, ctx(user, admin)); return { status: r.status, ...await r.json() }; };
+  const agir = async (action, b = {}, user = MEMBRE, admin = false) => { if (action === 'annonce_accompagnement' && b.actif === true) b = { voie: 'attente', engagement: true, engagement_version: ENGAGEMENT_VERSION, ...b }; if (['annonce_accompagnement_suivi', 'annonce_accompagnement_decider'].includes(action) || b.demande_id) b = { demande_at: date, demande_version: decisionAccompagnement(db.annonces.find(a => a.id === (b.id || b.demande_id))?.matching).demande_version, ...b }; const r = await handleAnnonces(action, b, ctx(user, admin)); return { status: r.status, ...await r.json() }; };
   return { db, ctx, agir, lectures, ecritures, notifications, temps: (t) => { temps = t; }, avant: (f) => { avantEcriture = f; }, echec: (v) => { echec = v; }, panne: (v = true) => { panneLecture = v; } };
 }
 
@@ -77,7 +85,7 @@ test('préférence : routes compatibles avec la limite HTTP et authentification 
 test('préférence : seul le profil du compte est lu et les données de suivi du client sont ignorées', async () => {
   const m = monde();
   const r = await m.agir('annonce_accompagnement', { actif: true, id: 'autre', user_id: 'autre', demande_at: '1900-01-01', statut: 'traite', matching: { [CLE_ACCOMPAGNEMENT]: demande({ statut: 'traite' }) } });
-  assert.equal(r.status, 200); assert.equal(r.ref, 21); assert.deepEqual(r.accompagnement_lamia, demande());
+  assert.equal(r.status, 200); assert.equal(r.ref, 21); assert.deepEqual(suiviSimple(r.accompagnement_lamia), demande());
   assert.ok(m.lectures[0].includes(`user_id=eq.${uid}`));
   assert.equal(m.db.annonces[0].matching.zoneGeo, 'France');
   assert.equal(m.notifications.length, 0);
@@ -95,24 +103,30 @@ test('préférence : strict booléen, majorité réelle, sans restriction suppl�
 
 test('préférence : idempotence, suivi admin indépendant, retrait et réactivation datés par le serveur', async () => {
   const m = monde();
-  assert.deepEqual((await m.agir('annonce_accompagnement_etat')).accompagnement_lamia, { actif: false, demande_at: null, statut: null });
+  assert.deepEqual(suiviSimple((await m.agir('annonce_accompagnement_etat')).accompagnement_lamia), { actif: false, demande_at: null, statut: null });
   await m.agir('annonce_accompagnement', { actif: true });
   m.temps('2026-12-19T12:00:00.000Z');
   await m.agir('annonce_accompagnement', { actif: true }); assert.equal(m.ecritures.filter(([p]) => p.startsWith('/rest/v1/annonces?')).length, 1);
-  assert.equal(m.db.confidence_threads.length, 1); assert.equal(m.db.confidence_messages.length, 1);
-  assert.equal((await m.agir('annonce_accompagnement_suivi', { id: aid, statut: 'en_cours' }, ADMIN, true)).accompagnement_lamia.statut, 'en_cours');
+  assert.equal(m.db.confidence_threads.length, 1); assert.equal(m.db.confidence_messages.length, 2);
+  assert.equal(m.db.confidence_messages.filter(x => x.author === 'lamia' && x.body?.startsWith('Accueil automatique')).length, 1);
+  assert.equal(m.db.confidence_messages.filter(x => x.author === 'visiteur' && x.body?.startsWith('Mes réponses pour préparer')).length, 1);
+  assert.equal((await m.agir('annonce_accompagnement_decider', { id: aid, decision: 'accepte' }, ADMIN, true)).accompagnement_lamia.statut, 'en_cours');
   assert.equal((await m.agir('annonce_accompagnement', { actif: true })).accompagnement_lamia.statut, 'en_cours');
   const retrait = await m.agir('annonce_accompagnement', { actif: false });
-  assert.deepEqual(retrait.accompagnement_lamia, demande({ actif: false, statut: 'en_cours' }));
+  assert.deepEqual(suiviSimple(retrait.accompagnement_lamia), demande({ actif: false, statut: 'en_cours' }));
   assert.equal((await m.agir('annonce_accompagnement_suivi', { id: aid, statut: 'traite' }, ADMIN, true)).error, 'demande_retiree');
-  assert.deepEqual((await m.agir('annonce_accompagnement', { actif: true })).accompagnement_lamia, demande({ demande_at: '2026-12-19T12:00:00.000Z' }));
+  assert.deepEqual(suiviSimple((await m.agir('annonce_accompagnement', { actif: true })).accompagnement_lamia), demande({ demande_at: '2026-12-19T12:00:00.000Z' }));
+  assert.equal((await m.agir('annonce_accompagnement_decider', { id: aid, decision: 'accepte', demande_at: '2026-12-19T12:00:00.000Z' }, ADMIN, true)).status, 200);
   for (const statut of ['propose', 'traite', 'a_voir']) assert.equal((await m.agir('annonce_accompagnement_suivi', { id: aid, statut, demande_at: '2026-12-19T12:00:00.000Z' }, ADMIN, true)).accompagnement_lamia.statut, statut);
 });
 
-test('préférence : une ancienne valeur null se sauvegarde sans faux conflit', async () => {
+test('questionnaire préalable : une ancienne valeur matching null se sauvegarde sans faux conflit', async () => {
   const m = monde([annonce({ matching: null })]);
-  assert.equal((await m.agir('annonce_accompagnement', { actif: true })).status, 200);
-  assert.ok(m.ecritures[0][0].includes('matching=is.null'));
+  const valide = await m.agir('annonce_lamia_questionnaire', { questionnaire, engagement: true, engagement_version: ENGAGEMENT_VERSION });
+  assert.equal(valide.status, 200); assert.equal(valide.questionnaire.valide, true);
+  assert.ok(m.ecritures.some(([p]) => p.startsWith('/rest/v1/annonces?') && p.includes('matching=is.null')));
+  assert.equal(etatAccompagnement(m.db.annonces[0].matching).actif, false);
+  assert.equal(m.db.confidence_threads.length, 0); assert.equal(m.db.confidence_messages.length, 0);
 });
 
 test('préférence : lecture ou écriture en panne, suppression concurrente et réponse vide ne sont jamais confirmées', async () => {
@@ -167,25 +181,25 @@ test('la proposition reste non-live et un refus d’écriture ne provoque aucune
 test('la file ancienne ne peut plus envoyer de proposition après retrait, pause ou changement de propriétaire', async () => {
   const cible = annonce({ id: '20000000-0000-4000-8000-000000000022', ref: 22, user_id: ADMIN.id });
   for (const extra of [{ matching: {} }, { pause_at: date }, { status: 'a_verifier' }, { birth_date: '2010-01-01' }]) {
-    const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande() }, ...extra }), cible]);
+    const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: acceptee() }, ...extra }), cible]);
     const r = await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: aid }, ADMIN, true);
     assert.equal(r.error, 'demande_retiree'); assert.equal(m.db.propositions.length, 0); assert.equal(m.notifications.length, 0);
   }
-  const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande() } }), cible]);
+  const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: acceptee() } }), cible]);
   assert.equal((await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: cible.id }, ADMIN, true)).error, 'demande_retiree');
   assert.equal((await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: aid }, ADMIN, true)).status, 200);
 });
 
 test('la proposition issue de cette file refuse une cible absente, mineure, de test ou retirée', async () => {
   for (const cible of [null, annonce({ ref: 22, birth_date: '2010-01-01' }), annonce({ ref: 22, test: true }), annonce({ ref: 22, status: 'retiree' })]) {
-    const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande() } }), ...(cible ? [cible] : [])]);
-    assert.equal((await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: aid }, ADMIN, true)).error, 'profil_indisponible');
+    const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: acceptee() } }), ...(cible ? [cible] : [])]);
+    assert.equal((await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: aid }, ADMIN, true)).error, !cible || cible.status === 'retiree' ? 'pas_de_compte' : 'profil_indisponible');
     assert.equal(m.db.propositions.length, 0); assert.equal(m.notifications.length, 0);
   }
 });
 
 test('une nouvelle demande ne peut pas être traitée ou notifiée depuis une ancienne carte admin', async () => {
-  const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande({ demande_at: '2026-12-19T12:00:00.000Z' }) } })]);
+  const m = monde([annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande({ demande_at: '2026-12-19T12:00:00.000Z' }) } }), annonce({ id: '20000000-0000-4000-8000-000000000022', ref: 22, user_id: ADMIN.id })]);
   assert.equal((await m.agir('annonce_accompagnement_suivi', { id: aid, statut: 'traite' }, ADMIN, true)).error, 'preference_concurrente');
   assert.equal((await m.agir('annonce_proposer', { pour: 21, cible: 22, demande_id: aid }, ADMIN, true)).error, 'preference_concurrente');
   assert.equal(m.ecritures.length, 0); assert.equal(m.notifications.length, 0);
@@ -202,7 +216,7 @@ test('une proposition déjà répondue ne devient pas un faux envoi ; une attent
 });
 
 test('une cible bloquée, dématchée ou une exclusion illisible n’entraîne aucun envoi depuis la file', async () => {
-  const rows = [annonce({ matching: { [CLE_ACCOMPAGNEMENT]: demande() } }), annonce({ id: 'cible', user_id: ADMIN.id, ref: 22 })];
+  const rows = [annonce({ matching: { [CLE_ACCOMPAGNEMENT]: acceptee() } }), annonce({ id: 'cible', user_id: ADMIN.id, ref: 22 })];
   for (const origine of ['blocage', 'dematch', 'panne']) {
     const m = monde(rows);
     if (origine === 'blocage') m.db.blocages = [{ auteur_ref: 21, cible_ref: 22 }];

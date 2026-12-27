@@ -25,6 +25,10 @@
 .tdb-message { min-height: 1.4em; margin: 0 0 8px; font-weight: 600; color: #2f6b34; }
 .tdb-message.is-error { color: var(--rouge); }
 .aide { color: var(--qvt-taupe); font-size: 14px; }
+.tdb-definitions { margin: 0 0 20px; color: var(--qvt-taupe); font-size: 14px; line-height: 1.6; }
+.tdb-definitions summary { cursor: pointer; }
+.tdb-definitions ul { padding-inline-start: 22px; }
+.tdb-definitions li + li { margin-top: 6px; }
 
 .tdb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; margin-bottom: 16px; }
 .kpi { display: grid; gap: 4px; padding: 18px 20px; border-radius: 18px; background: var(--qvt-nuit); color: var(--qvt-sable-fonce); text-decoration: none; cursor: pointer; transition: transform .2s; }
@@ -769,3 +773,75 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .profils-lamia-proposition .btn { justify-self: start; }
 .profils-lamia-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-block: 24px; }
 .profils-lamia-carte button, .profils-lamia-carte a { min-height: 44px; }
+.profils-lamia-decision { font-weight: 600; }
+.profils-lamia-prochaine { padding: 12px 14px; border-left: 3px solid var(--qvt-bronze); background: var(--qvt-champagne-clair); line-height: 1.55; }
+.profils-lamia-questionnaire, .profils-lamia-outils { margin-block: 16px; }
+.profils-lamia-questionnaire summary, .profils-lamia-outils summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+.profils-lamia-questionnaire dl { margin: 8px 0; }
+.profils-lamia-questionnaire dl > div { padding-block: 10px; border-bottom: 1px solid var(--qvt-sable); }
+.profils-lamia-questionnaire dt { font-weight: 600; }
+.profils-lamia-questionnaire dd { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.profils-lamia-decision-form { display: grid; gap: 12px; margin-block: 18px; }
+.photos-controle[data-photos-zone] { scroll-margin-block: 24px; }
+.photos-controle[data-photos-zone]:focus { outline: 2px solid var(--qvt-bronze); outline-offset: 6px; }
+.compte-fiche[data-vue="photos"] > :is(.fiche-actions, details, [data-compte-fiche-correction]) { display: none; }
+.compte-fiche[data-vue="photos"] :is([data-compte-annexes], [data-compte-prec], [data-compte-suiv]) { display: none; }
+
+/* Les photos privées se chargent progressivement, avec un état lisible. */
+.membre-carte .membre-photo[data-mini] {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: #1e2d4d;
+  background: #edf1f8;
+}
+.membre-carte .membre-photo[data-mini] > img,
+.membre-carte .membre-photo[data-mini] > .membre-photo-etat { grid-area: 1 / 1; }
+.membre-carte .membre-photo[data-mini] > img { min-width: 0; min-height: 0; }
+.membre-carte .membre-photo[data-mini] > img[hidden] { display: none; }
+.membre-photo-etat {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  z-index: 1;
+  color: #1e2d4d;
+  background: #edf1f8;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.membre-photo-etat .btn {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  color: #2448b7;
+  border-color: #2448b7;
+  background: #fff;
+  font-size: 13px;
+}
+.membre-photo-etat .btn:focus-visible { outline: 3px solid #2448b7; outline-offset: 3px; }
+.membre-carte .membre-photo[data-mini].membre-photo-vide::after { content: none; }
+.membre-carte .membre-photo-vide:not(:empty)::after { content: none; }
+.membre-carte .membre-ouvrir {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.membre-carte .membre-ouvrir strong { display: block; }
+.membre-carte .membre-ouvrir:hover { text-decoration: underline; }
+.membre-carte .membre-ouvrir:focus-visible { outline: 3px solid #2448b7; outline-offset: 3px; }

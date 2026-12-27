@@ -7,7 +7,7 @@ const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC
 const zone = document.querySelector('[data-live-direct]');
 const ERREURS = {
   login_required: 'Ta connexion a expiré : reconnecte-toi pour poser ta question.',
-  live_ferme: 'Le live vient de se terminer. Reviens au prochain, du lundi au vendredi à 20 h.',
+  live_ferme: 'Le live vient de se terminer. Le prochain a généralement lieu le soir, sur toutes les plateformes.',
   question_vide: 'Écris ta question en quelques mots au moins.',
   trop_de_questions: 'Tu as déjà posé 3 questions ce soir : Lamia les a reçues.',
 };

@@ -1,0 +1,84 @@
+/* Photographies naturelles, surfaces crème et mise en page calme. */
+body.tayri-shell[data-tayri-univers] { --app-fond:#faf7f1; --app-surface:#fffdf9; --app-encre:#493d36; --app-doux:#776960; --app-ligne:#e5ddd2; --app-rose:#f0e9df; --ty-ivoire:#faf7f1; --ty-encre:#493d36; --ty-doux:#776960; --ty-ligne:#e5ddd2; --ty-teinte:#f1ebe2; --chaux:#faf7f1; --blanc:#fffdf9; background:#faf7f1!important; color:#493d36; }
+body.tayri-shell[data-tayri-univers] :is(main,.po-app,.po-corps,.tayri-accueil,.lamia-communaute) { background:#faf7f1!important; }
+body.tayri-shell[data-tayri-univers] :is(h1,h2,h3) { color:#503d35; letter-spacing:-.02em; }
+body.tayri-shell[data-tayri-univers] h1 { font-family:Georgia,'Times New Roman',serif!important; font-weight:400!important; font-size:clamp(30px,3vw,42px)!important; line-height:1.18!important; }
+body.tayri-shell[data-tayri-univers] h2 { font-family:Georgia,'Times New Roman',serif; font-weight:400; }
+body.tayri-shell[data-tayri-univers] :is(.room-head,.po-hero,.conf-hero,.tayri-celib .tayri-hero) { background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; padding:24px 12px!important; }
+body.tayri-shell[data-tayri-univers] :is(.room-head .lead,.po-hero .po-lead,.po-hero .po-sub) { font-size:16px; line-height:1.8; color:#706158; }
+body.tayri-shell[data-tayri-univers] .accompagnement-page .po-hero-texte>p:not(.po-eyebrow) { color:#655e58!important; }
+body.tayri-shell[data-tayri-univers] .accompagnement-page .po-hero .accompagnement-repere { font-size:14px; line-height:1.65; }
+body.tayri-shell[data-tayri-univers] .accompagnement-suivi { background:#fffdf9; border-color:#e5ddd2; box-shadow:none; }
+body.tayri-shell[data-tayri-univers] :is(.article,.espace-card,.couple-carte,.abo-carte,.event-card,.now-card,.live-card,.po-panel,.annonce-form,.conf-carte,.apercu-carte,.product-page) { background:#fffdf9!important; border-color:#e5ddd2!important; border-radius:10px!important; box-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] :is(.po-steps li,.po-faq li) { background:transparent!important; border:0!important; box-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] :is(.btn,.po-btn,.tayri-action,.conf-btn,.bal-btn,.cl-plein) { box-shadow:none!important; font-weight:600; }
+body.tayri-shell[data-tayri-univers] :is(input,textarea,select) { background-color:#fffdf9; border-color:#d8cabd; border-radius:8px; }
+body.tayri-shell[data-tayri-univers] header.site-header.tayri-header { background:#faf7f1!important; border-bottom-color:#e5ddd2!important; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand strong { font-family:Georgia,serif; font-size:28px!important; font-weight:400; letter-spacing:.08em; color:#674039; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand small { color:#87766b; }
+body.tayri-shell[data-tayri-univers] :is(.site-nav,.barre-appli,.tayri-onglets,.couple-onglets) { box-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] .site-nav a[aria-current] { background:#eee5da!important; }
+body.tayri-shell[data-tayri-univers] :is(.head-arch,.head-illu) { border:0!important; box-shadow:none!important; background:transparent!important; }
+body.tayri-shell[data-tayri-univers] .head-arch img.is-lamia-photo { object-fit:contain; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute { padding:42px clamp(22px,5vw,70px) 38px; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute h1 { max-inline-size:17ch; font:400 clamp(40px,4.6vw,64px)/1.1 Georgia,serif!important; color:#563e34; letter-spacing:-.035em; }
+.lamia-communaute-hero { grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr); gap:clamp(30px,6vw,90px); }
+.lamia-communaute .lamia-communaute-marque { color:#92715d; font-weight:500; letter-spacing:.08em; }
+.lamia-communaute .lamia-communaute-repere { padding:0; border:0; color:#8a6253; font-weight:500; font-size:15px; }
+.lamia-communaute .lamia-communaute-recit { color:#716056; font-size:16px; line-height:1.85; }
+.lamia-communaute .lamia-communaute-signature { display:flex; align-items:center; gap:12px; color:#6b4c3f; }
+.lamia-communaute-signature .lamia-signature-photo { width:48px; height:48px; object-fit:cover; object-position:50% 65%; border-radius:50%; flex:none; }
+.lamia-communaute-signature strong { font:400 20px/1.3 Georgia,serif; }
+.lamia-communaute-signature span { font-size:12px; color:#857468; }
+.lamia-communaute .lamia-communaute-portrait { max-inline-size:420px; width:100%; }
+.lamia-communaute-portrait video,.lamia-communaute-portrait img { max-inline-size:none; width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; border:0; border-radius:7px; box-shadow:none!important; }
+.lamia-communaute-portrait figcaption { margin-top:9px; color:#968174; font-size:10px; text-align:right; }
+.lamia-communaute-portrait figcaption a { color:inherit; }
+.lamia-communaute-hero:has(.lamia-communaute-film) { grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr); gap:40px; }
+.lamia-communaute .lamia-communaute-film { max-inline-size:640px; }
+.lamia-communaute .lamia-communaute-film video,.lamia-communaute .lamia-communaute-film img { aspect-ratio:7/4; width:100%; height:auto; object-fit:contain; }
+.lamia-video-pause { bottom:40px; background:#fff9efed; border:0; border-radius:50px; color:#6a4b3b; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-actions .tayri-action { border-radius:999px!important; background:#805044!important; border-color:#805044!important; font-weight:500; padding-inline:24px; }
+.lamia-communaute-decouvrir { color:#8b6a58; font-weight:400; }
+.lamia-communaute-parcours { gap:28px; margin-block:44px 24px; padding-block:24px; border-block:1px solid #e4d9cc; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute .lamia-communaute-parcours-carte { min-height:0; padding:0; gap:10px; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute-parcours-carte h2 { font:400 25px/1.25 Georgia,serif; color:#674b3c; }
+.lamia-communaute-parcours-carte p { color:#867366; font-size:14px; }
+.lamia-communaute-parcours-carte>span { font-size:13px; font-weight:500; color:#805044; }
+body.tayri-shell[data-tayri-univers] .lamia-chaines { padding:20px 0; border:0; border-radius:0; background:transparent; }
+body.tayri-shell[data-tayri-univers] .lamia-chaines h2 { font:400 25px/1.3 Georgia,serif; color:#674b3c; }
+.lamia-chaines-liens a { border:0; border-bottom:1px solid #cfbca9; border-radius:0; padding:8px 0; min-height:44px; background:transparent; font-weight:400; }
+.lamia-chaines-liens strong { font-weight:500; }
+.lamia-chaines-liens { gap:24px; }
+.lamia-chaines-liens a:hover { background:transparent; border-color:#805044; }
+body.tayri-shell[data-tayri-univers] .lamia-communaute [data-swipe-accueil] { border-radius:8px!important; border-color:#e5ddd2!important; background:#fffdf9!important; box-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] .apercu-carte .apercu-avatar { background:#eee8df; border-radius:50%; }
+.swipe-bijou { filter:grayscale(1); opacity:.65; }
+.couple-meteo-photo,.couple-coeur-trait,.couple-magie>.couple-photo { display:none!important; }
+body.tayri-shell[data-tayri-univers] .lamia-page .lamia-open-photo img { max-height:330px; object-fit:cover; object-position:50% 65%; border-radius:6px; }
+body.tayri-shell[data-tayri-univers] .live-cover img { max-height:390px; width:100%; object-fit:contain; border:0; border-radius:0; box-shadow:none; }
+body.tayri-shell[data-tayri-univers] main .salon-ce-soir .salon-live .live-card figure.live-cover { float:none!important; width:100%!important; max-width:260px!important; margin:0 auto 28px!important; }
+body.tayri-shell[data-tayri-univers] main .po-app .patio-etapes ol>li:nth-child(n),
+body.tayri-shell[data-tayri-univers] main .patio-etapes ol>li:nth-child(n) { background:transparent!important; border:0!important; border-top:1px solid #e5ddd2!important; border-radius:0!important; box-shadow:none!important; }
+@media(min-width:1101px) { body.tayri-shell[data-tayri-univers]:not(.tayri-autonome) .tayri-header .site-nav { background:transparent; border:0; border-radius:0; } }
+@media(max-width:700px) {
+  body.tayri-shell[data-tayri-univers] .accompagnement-page .po-hero-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  body.tayri-shell[data-tayri-univers] .accompagnement-page .po-lamia { display:flex; align-items:center; gap:12px; width:auto; justify-self:start; margin:0; }
+  body.tayri-shell[data-tayri-univers] .accompagnement-page .po-lamia img { width:48px; height:64px; object-fit:contain; flex:none; }
+  body.tayri-shell[data-tayri-univers] .accompagnement-page .po-lamia figcaption { margin:0; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute { padding:28px 22px; }
+  .lamia-communaute-hero { display:flex; flex-direction:column; gap:20px; }
+  .lamia-communaute-texte { display:contents; }
+  .lamia-communaute-marque { order:0; align-self:flex-start; margin:0!important; }
+  body.tayri-shell[data-tayri-univers] .lamia-communaute h1 { order:1; align-self:flex-start; font-size:43px!important; max-inline-size:18ch; margin:0; }
+  .lamia-communaute-repere { order:2; align-self:flex-start; margin:0!important; }
+  .lamia-communaute .lamia-communaute-portrait { order:3; max-inline-size:none; width:100%; }
+  .lamia-communaute-portrait video,.lamia-communaute-portrait img { width:100%; height:230px; aspect-ratio:auto; object-fit:cover; object-position:50% 52%; }
+  .lamia-communaute-actions { order:4; align-self:flex-start; }
+  .lamia-communaute-recit { order:5; margin:0!important; }
+  .lamia-communaute-signature { order:6; align-self:flex-start; margin:0!important; }
+  .lamia-communaute-parcours { grid-template-columns:1fr; gap:26px; margin-top:30px; }
+  .lamia-chaines-liens { gap:10px 24px; }
+  .lamia-chaines-liens a { gap:8px; }
+  body.tayri-shell[data-tayri-univers] .po-hero[aria-labelledby='agence-titre'] .po-hero-grid { grid-template-columns:1fr; }
+}

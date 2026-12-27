@@ -4,3 +4,31 @@ node_modules/
 .vercel/
 dist/
 supabase/.temp/
+lib/share-pages.generated.json
+.og-products/
+
+# Les preuves locales peuvent contenir des informations de membres.
+# Seules les données publiques nécessaires aux tests sont versionnées.
+docs/*
+!docs/partage/
+docs/partage/*
+!docs/partage/visuels.json
+!docs/partage/sources-visuels/
+!docs/livraison-1/
+docs/livraison-1/*
+!docs/livraison-1/apercus-publics-isoles/
+
+# Préparations locales et anciennes vidéos remplacées par la version v4.
+build/review-*.mjs
+build/composer-*
+build/telecharger-*.mjs
+build/upload-*.mjs
+build/lecture-source-livraison.mjs
+build/preparer-branche-livraison.mjs
+build/preparer-mise-en-ligne.mjs
+build/preparer-sauvegarde-github.mjs
+build/preparer-photos-*.mjs
+build/preparer-video-*.mjs
+public/videos/tayri-accueil-douceur.mp4
+public/videos/tayri-lamia-accueil.mp4
+public/videos/tayri-terrasse-paris-v[123]*

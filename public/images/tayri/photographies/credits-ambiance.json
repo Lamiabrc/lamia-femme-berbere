@@ -1,0 +1,20 @@
+{
+  "licence": "Unsplash License",
+  "licenceUrl": "https://unsplash.com/license",
+  "photos": [
+    {
+      "id": "mains-lumiere",
+      "auteur": "aranprime",
+      "source": "https://unsplash.com/photos/man-and-woman-hands-holding-XRzUf1SGWEI",
+      "url": "https://images.unsplash.com/photo-1561287495-a3fe1fd28504?auto=format&fit=crop&fm=jpg&q=86&w=1600",
+      "description": "Deux personnes se tenant la main dans une lumière naturelle. Photographie d’ambiance, sans lien avec les membres de TAYRI."
+    },
+    {
+      "id": "cafe-lumiere",
+      "auteur": "Simon Maage",
+      "source": "https://unsplash.com/photos/two-chairs-sitting-next-to-each-other-in-front-of-a-window-29LCTXSGg6A",
+      "url": "https://images.unsplash.com/photo-1691044892876-b128d353e128?auto=format&fit=crop&fm=jpg&q=86&w=1600",
+      "description": "Deux places près d’une fenêtre dans un café. Photographie d’ambiance."
+    }
+  ]
+}

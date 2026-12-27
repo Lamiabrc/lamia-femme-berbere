@@ -110,14 +110,16 @@ test('annulation serveur : formule, quota et état indisponibles refusent sans m
   assert.equal((await panneFormule.annuler(31, { ...panneFormule.ctx, formuleDe: async () => { throw new Error('panne formule'); } })).status, 503);
   assert.equal(panneFormule.ecritures.length, 0);
   for (const panne of [
-    (p) => p.includes('/annonces?or='),
+    (p) => p.startsWith(`/rest/v1/annonces?user_id=eq.${uid}&`),
     (p) => p.includes('/profils_outil?'),
     (p) => p.includes('/annonce_passes?') && p.includes('order='),
     (p) => p.includes('/annonce_interets?') && p.includes('order='),
     (p) => p.includes('/discussions?'),
   ]) {
-    const m = monde(); m.panneLecture(panne);
+    const m = monde(); let interceptee = false;
+    m.panneLecture(p => { const refusee = panne(p); interceptee ||= refusee; return refusee; });
     assert.equal((await m.annuler()).status, 503); assert.equal(m.ecritures.length, 0); assert.equal(m.db.annonce_passes.length, 1);
+    assert.equal(interceptee, true, 'la panne doit intercepter une lecture réellement exécutée');
   }
   for (const table of ['abonnements', 'formules_offertes']) {
     const m = monde(); m.panneLecture((p) => p.includes(`/${table}?`));

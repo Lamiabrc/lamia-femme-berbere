@@ -1,0 +1,127 @@
+/* Interface d'application : navigation persistante, cartes et actions compactes. */
+body.tayri-shell[data-tayri-univers] {
+  --app-fond:#fbf6f7; --app-surface:#fff; --app-encre:#30262c; --app-doux:#76636d;
+  --app-ligne:#ecdee4; --app-rose:#f7e9ef; --app-bordeaux:#74273c; --app-top:64px;
+  --ty-ivoire:var(--app-fond); --ty-encre:var(--app-encre); --ty-ligne:var(--app-ligne);
+  --ty-teinte:var(--app-rose); --chaux:var(--app-fond); --blanc:#fff;
+  background:var(--app-fond)!important; color:var(--app-encre);
+}
+body.tayri-shell[data-tayri-univers]:has(>.recette-bandeau) { --app-top:96px; }
+body.tayri-shell[data-tayri-univers] :is(main,.po-app,.po-corps,.tayri-accueil) { background-color:var(--app-fond)!important; }
+body.tayri-shell[data-tayri-univers] h1 { font-size:clamp(25px,2.4vw,32px)!important; line-height:1.2!important; letter-spacing:-.025em; }
+body.tayri-shell[data-tayri-univers] :where(h2) { font-size:23px; line-height:1.3; }
+body.tayri-shell[data-tayri-univers] header.site-header.tayri-header {
+  min-height:64px!important; padding:8px 24px!important; gap:16px; border-top:0; border-bottom:1px solid var(--app-ligne)!important;
+  background:#fff!important; backdrop-filter:none; box-shadow:none; z-index:70;
+}
+body.tayri-shell[data-tayri-univers] .tayri-header .brand { margin-inline-end:auto; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand img { width:36px!important; height:36px!important; min-width:36px!important; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand strong { font-size:21px!important; letter-spacing:.025em; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand small { font-size:10px; }
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu>summary { border-radius:12px; padding:8px 12px; }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a { font-size:14px; border-radius:12px; }
+body.tayri-shell[data-tayri-univers]>.kabyle { display:none; }
+body.tayri-shell[data-tayri-univers] .tayri-reperes { padding:0!important; margin:0 0 16px; }
+body.tayri-shell[data-tayri-univers] .tayri-fil { display:none; }
+body.tayri-shell[data-tayri-univers] .tayri-rubriques { margin:0; gap:6px; }
+body.tayri-shell[data-tayri-univers] .tayri-rubriques a { padding:8px 13px; font-size:12px; border-radius:10px; min-height:38px; }
+body.tayri-shell[data-tayri-univers] :is(.room-head,.po-hero,.conf-hero,.boudoir-immersif .bal-hero-rich) {
+  margin:0 0 20px; padding:22px!important; border:1px solid var(--app-ligne); border-radius:18px;
+  box-shadow:none; min-height:0!important; width:100%; max-inline-size:100%;
+}
+body.tayri-shell[data-tayri-univers] :is(.room-head h1,.po-app .po-hero h1,.conf-hero h1) { margin:0 0 12px; max-inline-size:30ch; }
+body.tayri-shell[data-tayri-univers] :is(.room-head .lead,.po-hero .po-lead,.po-hero .po-sub) { font-size:15px; line-height:1.6; margin-bottom:12px; }
+body.tayri-shell[data-tayri-univers] :is(.room-name,.po-eyebrow) { font-size:10px!important; letter-spacing:.04em; margin-bottom:10px; }
+body.tayri-shell[data-tayri-univers] .room-head.with-image { grid-template-columns:minmax(0,1fr) 120px; gap:20px; }
+body.tayri-shell[data-tayri-univers] :is(.head-arch.has-image,.head-illu) { width:120px!important; inline-size:120px; block-size:150px; border-radius:14px; }
+body.tayri-shell[data-tayri-univers] .po-hero-grid { grid-template-columns:minmax(0,1fr) auto; gap:24px; }
+body.tayri-shell[data-tayri-univers] .po-lamia img { width:86px; height:100px; inline-size:86px; block-size:100px; border-radius:16px; }
+body.tayri-shell[data-tayri-univers] .po-lamia figcaption { font-size:11px; }
+body.tayri-shell[data-tayri-univers] :is(.article,.espace-card,.couple-carte,.abo-carte,.event-card,.now-card,.live-card,.po-panel,.annonce-form,.conf-carte,.apercu-carte,.product-page) {
+  border-color:var(--app-ligne)!important; border-radius:18px!important; box-shadow:0 3px 12px #74273c05!important;
+}
+body.tayri-shell[data-tayri-univers] :is(.btn-ink,.btn-gold,.po-app .po-btn,.po-corps .po-btn,.annonce-form .btn,.tayri-action,.conf-btn,.bal-btn,.cl-plein) { border-radius:12px!important; }
+body.tayri-shell[data-tayri-univers] :is(.btn-line,.po-app .po-btn-verre,.po-corps .po-btn-verre,.tayri-action-secondaire) { border-radius:12px!important; }
+body.tayri-shell[data-tayri-univers] :is(.parcours-compte,.parcours-tarifs,.parcours-confiance,.parcours-etapes) { border-color:var(--app-ligne); border-radius:14px; padding:12px 14px; font-size:13px; line-height:1.55; }
+body.tayri-shell[data-tayri-univers] .espace { margin-top:0; }
+body.tayri-shell[data-tayri-univers] .espace h1 { font-size:clamp(26px,2.4vw,32px)!important; }
+body.tayri-shell[data-tayri-univers] .couple .couple-hero { margin:0 0 8px!important; font-size:30px!important; }
+body.tayri-shell[data-tayri-univers] :is(.couple .couple-tete,.couple-demo-bandeau) { border-color:var(--app-ligne); border-radius:18px; }
+body.tayri-shell[data-tayri-univers] .couple-demo-bandeau { font-size:13px; }
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets { border-radius:16px; top:72px; }
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets button[aria-current] { background:var(--app-rose)!important; }
+body.tayri-shell[data-tayri-univers] .couple .couple-tete { padding:16px; }
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-hero h1 { font-size:30px!important; }
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-hero { padding:18px 20px; background:#fff!important; border-radius:18px; }
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-onglets { border-radius:14px; padding:5px; }
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-onglets a[aria-current] { background:var(--app-rose)!important; }
+body.tayri-shell[data-tayri-univers] .apercu-carte { gap:8px; padding:18px; background:#fff!important; }
+body.tayri-shell[data-tayri-univers] .apercu-carte .apercu-avatar { width:82px; height:82px; border-radius:24px; background:var(--app-rose); margin-bottom:6px; }
+body.tayri-shell[data-tayri-univers] .apercu-carte h3 { font-size:20px; letter-spacing:-.02em; }
+body.tayri-shell[data-tayri-univers] .apercu-carte .apercu-pays { color:var(--app-doux); font-size:13px; }
+body.tayri-shell[data-tayri-univers] .apercu-carte .apercu-presentation { font-size:13px; color:#65505d; line-height:1.5; }
+body.tayri-shell[data-tayri-univers] .apercu-carte .apercu-examen { font-size:11px; line-height:1.5; padding:7px 9px; border-radius:9px; color:#624a57; background:#faf4f6; }
+body.tayri-shell[data-tayri-univers] .apercu-reference { font-size:11px; color:var(--app-doux); }
+body.tayri-shell[data-tayri-univers] .apercu-actions { gap:8px; }
+body.tayri-shell[data-tayri-univers] .apercu-actions button { min-height:44px; padding:10px 12px; font-size:12px; border-radius:12px; }
+body.tayri-shell[data-tayri-univers] .apercu-compte { font-size:12px; color:var(--app-doux); }
+body.tayri-shell[data-tayri-univers] .apercu-choix { gap:8px; }
+body.tayri-shell[data-tayri-univers] .apercu-choix legend { font-size:14px; font-weight:600; padding-bottom:10px; }
+body.tayri-shell[data-tayri-univers] .apercu-choix button { border-radius:12px!important; font-size:13px; }
+/* Les liens éditoriaux restent disponibles dans un panneau secondaire. */
+body.tayri-shell[data-tayri-univers] .site-footer { display:block; padding:20px 24px 32px; border:0; background:transparent!important; color:var(--app-doux); }
+.app-footer-plus { border-top:1px solid var(--app-ligne); padding-top:12px; }
+.app-footer-plus>summary { cursor:pointer; padding:8px 0; font-size:12px; }
+.app-footer-contenu { display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; padding:20px 0; }
+body.tayri-shell[data-tayri-univers] .site-footer .footer-legal { font-size:11px; line-height:2; margin:10px 0 0; }
+body.tayri-shell[data-tayri-univers]:has(.inscription-courte,.inscription-resultat)>.site-footer { display:none; }
+body.tayri-shell[data-tayri-univers] .app-apercus-prive { font-size:12px; line-height:1.5; color:var(--app-doux); margin:14px 0 0; }
+body.tayri-shell[data-tayri-univers] .apercu-dialogue { border-radius:20px; }
+body.tayri-shell[data-tayri-univers] .apercu-dialogue .po-btn { background:#74273c!important; color:#fff; border-radius:14px; box-shadow:none; }
+@media(min-width:1101px) {
+  body.tayri-shell[data-tayri-univers]:not(.tayri-autonome) .tayri-header .site-nav {
+    position:fixed; inset-inline-start:16px; top:calc(var(--app-top) + 16px); bottom:24px; width:192px;
+    display:flex!important; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:7px;
+    padding:14px 10px; background:#fff; border:1px solid var(--app-ligne); border-radius:20px; overflow-y:auto;
+  }
+  body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a { justify-content:flex-start; gap:11px; min-height:46px; padding:11px 12px; white-space:normal; line-height:1.4; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .site-nav .ico { width:20px; height:20px; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a[aria-current='page'] { background:var(--app-rose)!important; color:#74273c!important; font-weight:700; }
+  body.tayri-shell[data-tayri-univers]:not(.tayri-autonome)>main { margin-inline:232px 24px!important; width:auto; max-width:1200px; padding:24px 0 12px!important; }
+  body.tayri-shell[data-tayri-univers]:not(.tayri-autonome)>.site-footer { margin-inline:232px 24px; max-width:1200px; padding-inline:0; }
+  body.tayri-shell[data-tayri-univers] .po-app { padding-inline:0!important; }
+  body.tayri-shell[data-tayri-univers] :is(.room-body,.room-shelf,.events,.book-feature,.gallery-feature,.next-rooms,.conf-page,.couple-landing-grille) { padding-inline:0!important; }
+  body.tayri-shell[data-tayri-univers] .espace:not(.couple) { max-inline-size:none; padding:0 0 24px; }
+  body.tayri-shell[data-tayri-univers] .espace.couple { margin-inline:0; max-width:none; }
+}
+@media(max-width:1100px) {
+  body.tayri-shell[data-tayri-univers] .tayri-header .site-nav { display:none!important; }
+  body.tayri-shell[data-tayri-univers] header.site-header.tayri-header { padding:8px 16px!important; min-height:60px!important; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .brand img { width:30px!important; height:30px!important; min-width:30px!important; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .brand small { display:none; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .brand strong { font-size:20px!important; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .parcours-annonces-mobile { min-height:38px; padding:6px 9px; border-radius:11px; max-width:92px; font-size:11px; }
+  body.tayri-shell[data-tayri-univers]:not(.tayri-autonome)>main { padding:16px 0 20px!important; }
+  body.tayri-shell[data-tayri-univers] .tayri-reperes { margin:0 16px 14px; }
+  body.tayri-shell[data-tayri-univers] :is(.room-head,.po-hero,.conf-hero) { width:calc(100% - 32px); margin:0 16px 18px; padding:20px!important; }
+  body.tayri-shell[data-tayri-univers] .po-app :is(.po-hero,.room-head) { width:100%; margin-inline:0; }
+  body.tayri-shell[data-tayri-univers] :is(.room-head h1,.po-app .po-hero h1,.espace h1) { font-size:25px!important; }
+  body.tayri-shell[data-tayri-univers] .room-head.with-image { grid-template-columns:minmax(0,1fr) 68px; gap:12px; }
+  body.tayri-shell[data-tayri-univers] .room-head.with-image :is(.head-arch,.head-illu) { grid-column:2; grid-row:1 / span 4; width:68px!important; inline-size:68px; block-size:86px; margin:0; }
+  body.tayri-shell[data-tayri-univers] .po-lamia img { width:52px; height:58px; inline-size:52px; block-size:58px; }
+  body.tayri-shell[data-tayri-univers] .po-lamia { gap:9px; }
+  body.tayri-shell[data-tayri-univers] .barre-app.tayri-barre { grid-template-columns:repeat(4,minmax(0,1fr)); padding-top:6px; background:#fff!important; border-color:var(--app-ligne); box-shadow:0 -4px 20px #74273c06; }
+  body.tayri-shell[data-tayri-univers] .tayri-barre a { border-radius:14px; min-height:50px; font-size:11px; }
+  body.tayri-shell[data-tayri-univers] .tayri-barre a[aria-current='page'] { background:var(--app-rose)!important; }
+  .app-footer-contenu { grid-template-columns:1fr; }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte {
+    display:grid; grid-template-columns:52px minmax(0,1fr); align-content:start; gap:7px 12px; padding:16px;
+  }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte .apercu-avatar {
+    grid-column:1; grid-row:1 / span 2; width:52px; height:52px; margin:0; border-radius:18px;
+  }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte h3 { grid-column:2; grid-row:1; align-self:end; font-size:18px; }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte .apercu-pays { grid-column:2; grid-row:2; align-self:start; }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-carte :is(.apercu-presentation,.apercu-examen,.apercu-reference,.apercu-actions) { grid-column:1 / -1; }
+  body.tayri-shell[data-tayri-univers] .app-accueil .apercu-actions { display:grid; grid-template-columns:1fr 1fr; margin:0; padding-top:5px; }
+}

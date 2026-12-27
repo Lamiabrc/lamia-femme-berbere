@@ -1,0 +1,30 @@
+# Only application sources and approved public assets belong in a release.
+.git/
+.vercel/
+node_modules/
+dist/
+.env
+.env.*
+.og-products/
+docs/
+tests/
+supabase/
+README.md
+*.log
+
+# Local media preparation and review tools are not part of the build.
+build/review-*.mjs
+build/preparer-*.mjs
+build/composer-*
+build/telecharger-*.mjs
+build/upload-*.mjs
+build/validate-*.mjs
+build/verifier-*.mjs
+build/lecture-*.mjs
+
+# Superseded welcome films; the application uses the approved v4 only.
+public/videos/tayri-accueil-douceur.mp4
+public/videos/tayri-lamia-accueil.mp4
+public/videos/tayri-terrasse-paris-v1*
+public/videos/tayri-terrasse-paris-v2*
+public/videos/tayri-terrasse-paris-v3*

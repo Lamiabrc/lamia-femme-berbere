@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-26T18:20:08.284Z",
+  "scope": "Galerie et métadonnées des images uniquement. Aucun site applicatif, compte, formulaire, secret, base de données ou email.",
+  "imageVersion": "4",
+  "metadataSource": "lib/partage.mjs — ACTIONS",
+  "metadataSha256": "8d33e25f3b44cd6a581dcc5c56987a0190f47878e98a5bc165b93de667e0f471",
+  "selfHashExcluded": true,
+  "files": [
+    {
+      "file": "api/apercu.js",
+      "bytes": 6511,
+      "sha256": "0162d0505720223e563460462fbe0d4cad077ff90e051d6faf17f75d44ef1036"
+    },
+    {
+      "file": "index.html",
+      "bytes": 3179,
+      "sha256": "2fcd68682bb186b8ceffd7e01ff3623a37fd9edd5940e5b2b8129634cc479eb9"
+    },
+    {
+      "file": "og/404.jpg",
+      "bytes": 70357,
+      "sha256": "77e36acad5ebd0650b43c599962ffca5abc76a6310d00043355ae1a107377c72",
+      "source": "public/og/404.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/accueil.jpg",
+      "bytes": 66553,
+      "sha256": "380320d62d03da5a522d9477a8db018289d3a864fab99bab054277ac2dfe5186",
+      "source": "public/og/accueil.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/agence.jpg",
+      "bytes": 68169,
+      "sha256": "994ca4fa4971d68896bf57ba8c5beada49b1c4fa7026be6c8bd788269dbc3f0d",
+      "source": "public/og/agence.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/annonce.jpg",
+      "bytes": 64572,
+      "sha256": "84e11601350d53d28c4ee52a68afea8b8a3c67dbf5bdae034908e6fcc8537d03",
+      "source": "public/og/annonce.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/boutique.jpg",
+      "bytes": 67432,
+      "sha256": "f000ab61549afdddc40ff50804b4cef98df8ca75d56eae8d9b9717ed427bf310",
+      "source": "public/og/boutique.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/couple.jpg",
+      "bytes": 63897,
+      "sha256": "344778b88d16324d9ff36772e20c51ccee26900c6cb46f4a3b7ac9e19d4ac238",
+      "source": "public/og/couple.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/demande.jpg",
+      "bytes": 59656,
+      "sha256": "bcfeb737b3d74acecb7c8c1bcb25ebf342267c4407ce362f2653feea0c7bdd0b",
+      "source": "public/og/demande.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/histoire.jpg",
+      "bytes": 76061,
+      "sha256": "798cecc806eed080dc1b1c9917eb38599554618b0b50d26d4a9c3b4455d48023",
+      "source": "public/og/histoire.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/inscription.jpg",
+      "bytes": 71416,
+      "sha256": "993520ac4f2fdb35e43687f24c345c35f843b4c8552d391f9b0fa9b23933cd1a",
+      "source": "public/og/inscription.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/live.jpg",
+      "bytes": 66275,
+      "sha256": "a88f3346ab5c9486351c9f4130f7ebbda29f0bc49e03f378bd107b50af5e79cb",
+      "source": "public/og/live.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "og/tayri.jpg",
+      "bytes": 58273,
+      "sha256": "e3c25d9739f94b7728e6df36e1e5c6047891905573c3aa91330ec8477163ff9d",
+      "source": "public/og/tayri.jpg",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "package.json",
+      "bytes": 164,
+      "sha256": "748787d3dc3e16db3fbf8288a2ff203383138f250f094f96663b409b6adfc7cc"
+    },
+    {
+      "file": "robots.txt",
+      "bytes": 23,
+      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
+    },
+    {
+      "file": "vercel.json",
+      "bytes": 19,
+      "sha256": "4b05a6021d8d518264e43cb798678e4e513c9a2d24ebc27b73f710bd6e9de82c"
+    }
+  ],
+  "upload": {
+    "schema": [
+      {
+        "file": "chemin/relatif",
+        "data": "base64",
+        "encoding": "base64"
+      }
+    ],
+    "fileCount": 17,
+    "files": [
+      "api/apercu.js",
+      "index.html",
+      "manifest-integrite.json",
+      "og/404.jpg",
+      "og/accueil.jpg",
+      "og/agence.jpg",
+      "og/annonce.jpg",
+      "og/boutique.jpg",
+      "og/couple.jpg",
+      "og/demande.jpg",
+      "og/histoire.jpg",
+      "og/inscription.jpg",
+      "og/live.jpg",
+      "og/tayri.jpg",
+      "package.json",
+      "robots.txt",
+      "vercel.json"
+    ]
+  }
+}

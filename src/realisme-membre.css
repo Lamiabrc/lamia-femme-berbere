@@ -1,0 +1,498 @@
+/* Espaces membres : surfaces naturelles, même charte pour chaque personne.
+   Chargée après realisme.css. Les vues, photos privées et gestes du swipe restent
+   pilotés par leurs composants ; cette feuille ne change que leur présentation. */
+body.tayri-shell[data-tayri-univers] {
+  --rm-fond: #f7f4ef;
+  --rm-surface: #fff;
+  --rm-encre: #302c29;
+  --rm-doux: #6b635b;
+  --rm-ligne: #ded8ce;
+  --rm-bordeaux: #74273c;
+  --rm-or: #b08a50;
+  --rm-teinte: #f4ecec;
+  --rm-ombre: 0 3px 14px rgb(48 44 41 / 5%);
+  --tc-fond: #f7f4ef;
+  --tc-texte: #302c29;
+  --tc-doux: #6b635b;
+  --tc-verre: #fff;
+  --tc-verre-fort: #fff;
+  --tc-titre: #74273c;
+  --tc-or: #ded8ce;
+  --tc-or-clair: #f7f4ef;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.tayri-celib, .espace, .couple) {
+  background: var(--rm-fond) !important;
+  background-image: none !important;
+  color: var(--rm-encre) !important;
+}
+
+body.tayri-shell[data-tayri-univers]:has(.espace, .tayri-celib) main {
+  background: var(--rm-fond) !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.espace, .tayri-celib, .couple)
+  :is(h1, h2, h3, h4, label, legend, input, select, textarea, button, summary) {
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif) !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.espace, .tayri-celib, .couple)
+  :is(h1, h2, h3, h4) {
+  color: var(--rm-encre) !important;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none !important;
+}
+
+/* Les remplacements texte et SVG sont fournis par les gabarits. */
+body.tayri-shell[data-tayri-univers] .tayri-hero img,
+body.tayri-shell[data-tayri-univers] .tayri-onglets img,
+body.tayri-shell[data-tayri-univers] .couple-onglet-photo {
+  display: none !important;
+}
+
+body.tayri-shell[data-tayri-univers] .realisme-icone {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+  vertical-align: middle;
+  color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-tete {
+  color: var(--rm-encre);
+  text-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-hero {
+  background: transparent !important;
+  border: 0 !important;
+  line-height: 1.3;
+  color: var(--rm-bordeaux) !important;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-onglets,
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets {
+  background: var(--rm-surface) !important;
+  border-color: var(--rm-ligne) !important;
+  border-radius: 12px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-onglets a,
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets button {
+  background: var(--rm-surface) !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  color: var(--rm-doux) !important;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-tete .tayri-onglets span,
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets button span {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor;
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif) !important;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .tayri-onglets a[aria-current],
+body.tayri-shell[data-tayri-univers] .couple .couple-onglets button[aria-current] {
+  background: var(--rm-teinte) !important;
+  border-color: var(--rm-ligne) !important;
+  color: var(--rm-bordeaux) !important;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: inset 0 -2px 0 var(--rm-bordeaux) !important;
+}
+
+/* Cartes : pas de verre, de halos ni d'alternance de couleurs décoratives. */
+body.tayri-shell[data-tayri-univers] :is(
+  .espace-card, .espace-suivi, .espace-achat, .interet-recu, .disc,
+  .couple-carte, .couple-abo, .couple-offre, .couple-paquet, .couple-cadeau,
+  .couple-idee, .couple-jourj, .couple-programme, .couple-bocal,
+  .couple-demo-bandeau, .couple-theme-choix, .coeur-reinvitation,
+  .swipe-lamia, .fiche-avancer-option, .app-ligne
+) {
+  background: var(--rm-surface) !important;
+  background-image: none !important;
+  color: var(--rm-encre);
+  border: 1px solid var(--rm-ligne) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--rm-ombre) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(
+  .espace-photos, .coeurs-solde, .couple-meteo-mot,
+  .couple-question, .couple-defi, .couple-conversion
+) {
+  background: var(--rm-fond) !important;
+  background-image: none !important;
+  color: var(--rm-encre);
+  border-color: var(--rm-ligne) !important;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(
+  .couple-code-valeur, .couple-jourj-chiffre, .couple-titre-chic,
+  .couple-noms, .couple-sous, .couple-offre span, .couple-theme-choix strong,
+  .app-retour a, .couple-devise
+) {
+  color: var(--rm-bordeaux) !important;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(
+  .espace-card .aide, .espace-achat .event-date, .app-ligne-texte small,
+  .couple-liste small, .couple-offre small, .couple-paquet small,
+  .couple-kab-ligne, .couple-tete-meteo, .coeurs-detail, .disc-tete > span,
+  .disc-msg > small, .disc-aide
+) {
+  color: var(--rm-doux);
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .app-choix {
+  background: var(--rm-bordeaux);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] .app-choix-bouton {
+  background: #fff;
+  color: var(--rm-bordeaux);
+  border-radius: 10px;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .app-ico {
+  background: var(--rm-teinte) !important;
+  color: var(--rm-bordeaux) !important;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .app-ico :is(.ico, svg) {
+  color: var(--rm-bordeaux) !important;
+  stroke: currentColor !important;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .app-ligne::after {
+  color: var(--rm-doux);
+}
+
+/* Actions principales et secondaires ; aucun changement aux boutons de danger. */
+body.tayri-shell[data-tayri-univers] :is(.espace, .tayri-celib, .couple,
+  .swipe-fenetre, .espace-profil-boite, .couple-demande-ecran)
+  :is(.btn-ink, .btn-gold, .po-btn, .couple-bouton-magique) {
+  background: var(--rm-bordeaux) !important;
+  background-image: none !important;
+  border-color: var(--rm-bordeaux) !important;
+  border-radius: 10px;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.espace, .tayri-celib, .couple,
+  .swipe-fenetre, .espace-profil-boite, .couple-demande-ecran)
+  :is(.btn-line, .po-btn-verre, .swipe-voir) {
+  background: var(--rm-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rm-ligne) !important;
+  border-radius: 10px;
+  color: var(--rm-bordeaux) !important;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.espace, .couple)
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  border-radius: 10px !important;
+  box-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] .couple :is(
+  .couple-offre:has(input:checked), .couple-humeurs label:has(input:checked),
+  .couple-besoins label:has(input:checked), .couple-theme-choix:has(input:checked),
+  .couple-paquet.is-choisi, .couple-cadeau.is-choisi
+) {
+  background: var(--rm-teinte) !important;
+  border-color: var(--rm-bordeaux) !important;
+  box-shadow: 0 0 0 1px var(--rm-bordeaux) !important;
+}
+
+body.tayri-shell[data-tayri-univers] .couple :is(.couple-humeurs label, .couple-besoins label) {
+  background: var(--rm-surface);
+  border-color: var(--rm-ligne);
+  border-radius: 10px;
+  color: var(--rm-encre);
+}
+
+body.tayri-shell[data-tayri-univers] .couple :is(.couple-coche input, .couple-offre input) {
+  accent-color: var(--rm-bordeaux);
+}
+
+/* Le jeu garde ses photos et son verrou de contenu ; seule la carte s'apaise. */
+body.tayri-shell[data-tayri-univers] .couple .couple-carte-jeu {
+  background: var(--rm-surface) !important;
+  color: var(--rm-encre);
+  border: 1px solid var(--rm-ligne);
+  border-radius: 14px;
+  box-shadow: var(--rm-ombre) !important;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-carte-jeu.is-doree {
+  border-color: var(--rm-or);
+}
+
+body.tayri-shell[data-tayri-univers] .couple :is(.couple-doree, .couple-cadenas) {
+  color: #765d36;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-paquet-badge {
+  background: #efe7d9;
+  color: #66512f;
+  border-radius: 8px;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-mots-boutons .couple-mot {
+  background: var(--rm-surface) !important;
+  border-color: var(--rm-ligne) !important;
+  border-radius: 10px;
+  color: var(--rm-bordeaux);
+  box-shadow: none;
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif);
+  font-style: normal;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-fil li {
+  background: var(--rm-fond);
+  color: var(--rm-encre);
+  border-radius: 12px 12px 12px 4px;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-fil li.is-moi {
+  background: var(--rm-bordeaux);
+  color: #fff;
+  border-radius: 12px 12px 4px 12px;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.couple-jauge, .tayri-jauge) {
+  background: #ece6dc;
+  box-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.couple-jauge > span, .tayri-jauge > i) {
+  background: var(--rm-bordeaux);
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-etapes::before {
+  background: var(--rm-ligne);
+}
+
+/* Swipe : ni les dimensions de la pile, ni ses transformations ne sont modifiées. */
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-carte {
+  background: var(--rm-surface) !important;
+  border: 1px solid var(--rm-ligne) !important;
+  border-radius: 14px !important;
+  color: var(--rm-encre);
+  box-shadow: 0 5px 20px rgb(48 44 41 / 8%) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-carte::before,
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-carte::after {
+  content: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-carte .swipe-texte {
+  background: var(--rm-surface) !important;
+  color: var(--rm-encre);
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-resume :is(h2, .swipe-numero),
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-carte .swipe-texte :is(h2, h3) {
+  color: var(--rm-encre) !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib :is(
+  .swipe-compteur, .swipe-aide, .swipe-adresse, .swipe-bouton-nom,
+  .swipe-lieu, .swipe-origine, .swipe-village, .swipe-metier, .swipe-religion
+) {
+  color: var(--rm-doux) !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib :is(
+  .swipe-message, .swipe-antighost, .swipe-info:not(.swipe-alerte),
+  .tayri-matchs, .tayri-offrir, .swipe-cherche
+) {
+  background: var(--rm-surface) !important;
+  border: 1px solid var(--rm-ligne) !important;
+  border-radius: 12px;
+  color: var(--rm-encre) !important;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-info a {
+  color: var(--rm-bordeaux) !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-info.swipe-alerte {
+  background: #fbe9e7 !important;
+  border-color: #b3261e !important;
+  color: #7a1410 !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-info.swipe-alerte :is(strong, b, a) {
+  color: #7a1410 !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-boutons button {
+  background: var(--rm-surface) !important;
+  border: 1px solid var(--rm-ligne) !important;
+  color: var(--rm-bordeaux);
+  box-shadow: 0 2px 8px rgb(48 44 41 / 6%) !important;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-boutons
+  :is([data-swipe-non], .swipe-annuler) .ico {
+  color: var(--rm-doux) !important;
+}
+
+body.tayri-shell[data-tayri-univers] .tayri-celib .swipe-boutons [data-swipe-oui] {
+  background: var(--rm-bordeaux) !important;
+  border-color: var(--rm-bordeaux) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+/* Messages reçus/envoyés : le sens des statuts et alertes reste distinct. */
+body.tayri-shell[data-tayri-univers] .espace .disc-fil {
+  background: var(--rm-fond) !important;
+  border: 1px solid var(--rm-ligne);
+  border-radius: 12px;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .disc-msg:not(.is-moi):not(.is-mot):not(.is-systeme):not(.is-lamia) > span {
+  background: var(--rm-surface);
+  color: var(--rm-encre);
+  border: 1px solid var(--rm-ligne);
+}
+
+body.tayri-shell[data-tayri-univers] .espace .disc-msg.is-moi:not(.is-mot) > span {
+  background: var(--rm-bordeaux);
+  color: #fff;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .disc-ouverte-ligne {
+  background: var(--rm-bordeaux);
+  color: #fff;
+  border-radius: 12px 12px 0 0;
+}
+
+body.tayri-shell[data-tayri-univers] .espace :is(.disc-prenom, .disc-numeros:not(.is-ok)) {
+  background: var(--rm-fond);
+  color: var(--rm-encre);
+  border-radius: 10px;
+}
+
+body.tayri-shell[data-tayri-univers] .espace .coeurs-table :is(th, td) {
+  border-color: var(--rm-ligne);
+}
+
+body.tayri-shell[data-tayri-univers] .espace .coeurs-table th {
+  background: var(--rm-fond);
+  color: var(--rm-encre);
+}
+
+/* Fenêtres créées dans body : elles ne sont pas descendantes de .espace. */
+body.tayri-shell[data-tayri-univers] :is(
+  .swipe-fenetre, .espace-profil-fenetre, .couple-demande-ecran
+) {
+  background: rgb(48 44 41 / 55%) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(
+  .swipe-fenetre-boite, .espace-profil-boite, .couple-demande-boite
+) {
+  background: var(--rm-surface) !important;
+  border: 1px solid var(--rm-ligne) !important;
+  border-radius: 14px;
+  color: var(--rm-encre);
+  box-shadow: 0 12px 40px rgb(48 44 41 / 18%) !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(
+  .swipe-fenetre-boite h2,
+  .swipe-fenetre-boite p:not(.form-status):not(.is-error):not([role='alert']),
+  .espace-profil-boite h2, .couple-demande-de, .couple-demande-message,
+  .couple-demande-question
+) {
+  color: var(--rm-encre) !important;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.espace-profil-fermer, .couple-demande-fermer) {
+  background: var(--rm-fond);
+  color: var(--rm-encre);
+  box-shadow: none;
+}
+
+/* Retirer seulement les effets d'ambiance ; le swipe et les révélations restent animés. */
+body.tayri-shell[data-tayri-univers] :is(
+  .couple-petales, .couple-coeur-vole, .swipe-eclat
+) {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+body.tayri-shell[data-tayri-univers] :is(.couple-bat, .couple-demande-bravo, .couple-bouton-magique) {
+  animation: none !important;
+  text-shadow: none;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .couple-bouton-magique::after,
+body.tayri-shell[data-tayri-univers] .couple-demande-ecran .couple-bouton-magique::after {
+  content: none;
+  animation: none;
+}
+
+body.tayri-shell[data-tayri-univers] .couple .ci {
+  filter: none;
+}
+/* Les anciens titres étaient des images à line-height:0. */
+body.tayri-shell[data-tayri-univers] .couple .couple-hero {
+  margin:16px 0 10px!important; padding:0; line-height:1.2!important;
+  font-size:clamp(30px,4vw,44px)!important; font-weight:600; text-align:start; color:#302c29;
+}
+body.tayri-shell[data-tayri-univers] .couple .couple-devise {
+  margin:0 0 24px!important; text-align:start; font-style:normal; color:#655e58;
+}
+body.tayri-shell[data-tayri-univers] .couple :is(.couple-humeurs,.couple-meteo-moi) .ci { display:inline-block; }
+body.tayri-shell[data-tayri-univers] .couple .cal-jour.is-jalon { background:#f2e7d2; border-color:#b08a50; color:#60451d; }
+body.tayri-shell[data-tayri-univers] .couple .cal-jour.is-choisi { background:#74273c; border-color:#74273c; color:#fff; }

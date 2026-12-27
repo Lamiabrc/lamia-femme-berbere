@@ -9,12 +9,12 @@ export function stylePhotos() {
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/moderation-photos.css'; l.dataset.styleModerationPhotos = ''; document.head.append(l);
 }
 export function rendreModerationPhotos(a) {
-  if (a.medias_indisponibles) return `<section class="photos-controle"><h5>Photos du profil</h5><p role="status">Certaines photos ne peuvent pas être chargées. Recharge la fiche avant de les contrôler ; cela ne signifie pas qu’elles sont absentes ou refusées.</p>${Number.isInteger(a.nb_photos) ? `<p>${esc(a.nb_photos)} photo(s) enregistrée(s).</p>` : ''}</section>`;
+  if (a.medias_indisponibles) return `<section class="photos-controle" data-photos-zone="${esc(a.ref)}" tabindex="-1"><h5>Photos du profil</h5><p role="status">Certaines photos ne peuvent pas être chargées. Recharge la fiche avant de les contrôler ; cela ne signifie pas qu’elles sont absentes ou refusées.</p>${Number.isInteger(a.nb_photos) ? `<p>${esc(a.nb_photos)} photo(s) enregistrée(s).</p>` : ''}</section>`;
   const m = a.photos_moderation, photos = (a.medias || []).filter((p) => p.kind === 'photo');
   const active = ['avertissement','suspendu'].includes(m?.etat), refusImmediat = activationFicheAutomatique(a);
   // Photos déjà refusées : elles restent affichées « Refusée » après l'envoi (sinon tout repasse en vert).
   const refusees = new Set(active ? (m.photos || []).map((x) => Number(x.position)) : []);
-  return `<form class="photos-controle" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-refus-immediat="${refusImmediat ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
+  return `<form class="photos-controle" data-photos-zone="${esc(a.ref)}" tabindex="-1" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-refus-immediat="${refusImmediat ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
     <h5>Photos du profil</h5><p>Fais glisser les photos : pour chacune, « Acceptée » ou « Refusée ». ${refusImmediat ? 'L’envoi d’un refus suspend immédiatement ce profil. La personne peut se connecter et remplacer ses photos.' : 'Le profil reste actif pendant que la personne remplace.'}</p>
     <div class="photos-glisseur" tabindex="0" aria-label="Photos privées du profil n° ${esc(a.ref)}">${photos.map((p) => `<fieldset class="photo-controle" data-photo-id="${esc(p.id)}">
       <legend>Photo ${esc(p.position)}</legend><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Photo ${esc(p.position)} du profil n° ${esc(a.ref)}" loading="lazy"></a>
@@ -22,14 +22,30 @@ export function rendreModerationPhotos(a) {
       <div class="photo-choix"><label><input type="radio" name="choix-${esc(p.id)}" value="ok"${refusees.has(Number(p.position)) ? '' : ' checked'}> ✓ Acceptée</label><label><input type="radio" name="choix-${esc(p.id)}" value="non" data-photo-selection${refusees.has(Number(p.position)) ? ' checked' : ''}> ✗ Refusée</label></div>
     </fieldset>`).join('') || '<p>Aucune photo disponible sur le site.</p>'}</div>
     ${photos.length > 1 ? '<p class="photos-navigation"><button type="button" class="btn btn-line" data-photo-direction="-1">Photo précédente</button><button type="button" class="btn btn-line" data-photo-direction="1">Photo suivante</button></p>' : ''}
-    ${active ? `<div class="photos-avis"><strong>${m.etat === 'suspendu' ? 'Profil masqué (suspension partielle)' : 'Avertissement envoyé · aucune suspension'}</strong><p>${esc(m.commentaire)}</p><ul>${(m.photos || []).map((p) => `<li>Photo ${esc(p.position)} : ${esc(p.commentaire || 'à remplacer')}${p.retiree ? ' · retirée' : ''}</li>`).join('')}</ul><p>Le remplacement des photos signalées et la réception de deux photos lèvent automatiquement cette restriction.</p></div>` : ''}
+    ${active ? `<div class="photos-avis"><strong>${m.etat === 'suspendu' ? 'Profil masqué (suspension partielle)' : 'Avertissement envoyé · aucune suspension'}</strong><p>${esc(m.commentaire)}</p><ul>${(m.photos || []).map((p) => `<li>Photo ${esc(p.position)} : ${esc(p.commentaire || 'à remplacer')}${p.retiree ? ' · retirée' : ''}</li>`).join('')}</ul><p>Les photos de remplacement sont reçues, puis Lamia examine le profil avant sa remise en ligne.</p></div>` : ''}
     ${m?.etat === 'corrige' ? '<p class="photos-avis">Les photos signalées ont été remplacées. Tu peux les vérifier à nouveau.</p>' : ''}
-    <p class="aide">${refusImmediat ? 'Si tu refuses une photo, les rencontres sont suspendues dès l’envoi du refus et la personne est prévenue. Elle peut reprendre après réception de ses photos de remplacement ou après ton acceptation.' : 'Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.'}</p>
+    <p class="aide">${refusImmediat ? 'Si tu refuses une photo, les rencontres sont suspendues dès l’envoi du refus et la personne est prévenue. Lamia examine les photos de remplacement avant la reprise des rencontres.' : 'Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.'}</p>
     <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${refusees.size ? refusImmediat ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : active ? '✓ Accepter les photos et lever la restriction' : (a.status === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos')}</button>` : ''}
     ${m?.etat === 'avertissement' ? '<button class="btn btn-line" type="submit" value="suspendre">Suspendre maintenant, sans attendre les 24 h</button>' : ''}${!a.photos_refusees_at && m?.etat !== 'avertissement' ? '<button class="btn btn-line" type="submit" value="immediat">Photo choquante : suspendre tout de suite</button>' : ''}</div>
-    ${a.photos_refusees_at && !active ? '<p>Ancien refus de photos : le déblocage reste automatique après réception de nouvelles photos.</p>' : ''}
+    ${a.photos_refusees_at && !active ? '<p>Ancien refus de photos : les nouvelles photos attendent l’examen de Lamia avant remise en ligne.</p>' : ''}
     <p role="status" data-photo-statut></p>
   </form>${rendreAjoutPhotos(a)}`;
+}
+
+// Depuis la file de validation : ouvrir le bon repli et arriver aux photos,
+// même si le compte possède plusieurs profils ou si les médias sont indisponibles.
+export function ciblerControlePhotos(racine, ref) {
+  const numero = Number(ref);
+  if (!Number.isSafeInteger(numero) || numero <= 0) return false;
+  const zone = racine.querySelector(`[data-photos-zone="${numero}"]`);
+  if (!zone) return false;
+  for (let parent = zone.parentElement; parent && parent !== racine; parent = parent.parentElement) {
+    if (parent.tagName === 'DETAILS') parent.open = true;
+  }
+  zone.focus?.({ preventScroll: true });
+  const reduit = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  zone.scrollIntoView?.({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
+  return true;
 }
 
 // Photos reçues par TikTok ou Facebook : Lamia les ajoute à la place de la personne, jusqu'à ses deux photos.
@@ -163,7 +179,7 @@ function monterControlePhotos({ appel, apres, racine = document }) {
       b = {action:'annonce_photos_moderer',ref:Number(f.dataset.photoControle),revision:f.dataset.revision || null,requete_id:crypto.randomUUID(),operation:e.submitter?.value === 'immediat' ? 'suspendre' : e.submitter?.value || 'avertir',immediat:e.submitter?.value === 'immediat',commentaire:'',
         photos:refusees.map((c) => ({id:c.dataset.photoId,commentaire:'',supprimer:false}))};
       if (!b.photos.length && b.operation === 'avertir') { st.textContent = 'Marque au moins une photo « Refusée ».'; return; }
-      if (b.operation === 'suspendre' && !confirm('Confirmer la suspension ? Le remplacement des photos refusées débloquera automatiquement les rencontres.')) return;
+      if (b.operation === 'suspendre' && !confirm('Confirmer la suspension ? Les photos de remplacement devront être examinées par Lamia avant remise en ligne.')) return;
       tentatives.set(f, b);
     }
     f.dataset.occupe = '1'; f.querySelectorAll('button').forEach((x) => { x.disabled = true; }); st.textContent = 'Enregistrement du contrôle…';
@@ -181,5 +197,5 @@ export function rendreAvisPhotos(m) {
   if (!m) return '';
   return `<section class="espace-photos photos-avis" id="photos" aria-labelledby="titre-avis-photos"><h3 id="titre-avis-photos">${m.etat === 'suspendu' ? 'Tes photos restent à corriger' : 'Un mot de Lamia sur tes photos'}</h3>
     <p>${esc(m.commentaire)}</p><ul>${m.photos.map((p) => `<li><strong>Photo ${esc(p.position)}</strong> : ${esc(p.commentaire || 'à remplacer')}${p.presente ? ` <button class="link-button" type="button" data-photo-remplacer="${esc(p.id)}">Remplacer cette photo</button>` : ' · à ajouter ci-dessous'}</li>`).join('')}</ul>
-    <p>${m.etat === 'suspendu' ? 'Ton profil n’est plus montré aux autres et tu ne peux plus répondre. Tout revient automatiquement dès que les photos signalées sont remplacées et que tes deux photos sont bien reçues.' : 'Merci de remplacer les photos signalées dans les 24 h. Ton profil reste actif pendant ce temps, puis il est masqué jusqu’au remplacement.'}</p><p role="status" data-photo-remplacer-statut></p></section>`;
+    <p>${m.etat === 'suspendu' ? 'Ton profil n’est plus montré aux autres et tu ne peux plus répondre. Envoie les photos de remplacement : Lamia les examine avant de remettre ton profil en ligne.' : 'Merci de remplacer les photos signalées dans les 24 h. Ton profil reste actif pendant ce temps, puis il est masqué jusqu’au remplacement.'}</p><p role="status" data-photo-remplacer-statut></p></section>`;
 }

@@ -50,11 +50,14 @@ test('la lecture fiable des discussions ne transforme pas une relation sans disc
 });
 
 test('cas 76 : validation avec dispense et pause conservée sont affichées indépendamment', () => {
-  const base = { users: [{ id: MEMBRE.id }], profils: [], inscriptions: [], soirees: [], fiches: [], annonces: [{ id: 'a', ref: 76, user_id: MEMBRE.id, status: 'publiee', pause_at: '2026-11-23T22:19:00Z', photos_moderation: { dispense: true } }] };
+  const base = { users: [{ id: MEMBRE.id, email_confirmed_at: '2026-11-20T12:00:00Z' }], profils: [], inscriptions: [], soirees: [], fiches: [], photos: [1,2].map(n=>({id:`photo-${n}`,annonce_id:'a',kind:'photo',storage_path:`a/photo-${n}.jpg`})), annonces: [{ id: 'a', ref: 76, user_id: MEMBRE.id, status: 'publiee', pause_at: '2026-11-23T22:19:00Z', photos_moderation: { dispense: true } }] };
   const [c] = assembler(base);
   assert.equal(c.etat, 'pause'); assert.equal(c.validation_etat, 'valide'); assert.equal(c.en_pause, true);
   const [f] = assembler({ ...base, annonces: [], fiches: [{ ref: 5200, user_id: MEMBRE.id, confirme_at: 'x', pause_at: 'x' }] });
-  assert.equal(f.etat, 'pause'); assert.equal(f.validation_etat, 'valide');
+  // Le consentement d'une fiche seule ne vaut pas publication ni photos reçues.
+  assert.equal(f.etat, 'pause'); assert.equal(f.validation_etat, 'att_photos');
+  const [nonConfirme] = assembler({...base,users:[{id:MEMBRE.id}]});
+  assert.equal(nonConfirme.etat,'pause');assert.equal(nonConfirme.validation_etat,'att_email');
   assert.ok(!listeACompleter(base.annonces[0], []).includes('photos'));
   assert.ok(listeACompleter({ ...base.annonces[0], photos_moderation: null }, []).includes('photos'));
 });

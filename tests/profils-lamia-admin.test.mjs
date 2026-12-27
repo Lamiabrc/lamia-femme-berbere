@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../public/profils-lamia-admin.js', import.meta.url), 'utf8');
-const { rendreDemandeProfilsLamia, proposerProfilLamia, monterProfilsLamiaAdmin } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-const demande = { id: '11111111-1111-4111-8111-111111111111', ref: 207, prenom: 'Sara', genre: 'femme', age: 30, ville: 'Rennes', pays: 'France', profil_statut: 'publiee', en_pause: false, accompagnement_lamia: { actif: true, demande_at: '2026-12-18T10:00:00Z', statut: 'a_voir' } };
+const { rendreDemandeProfilsLamia, proposerProfilLamia, monterProfilsLamiaAdmin, demandesUniques } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const demande = { id: '11111111-1111-4111-8111-111111111111', ref: 207, prenom: 'Sara', genre: 'femme', age: 30, ville: 'Rennes', pays: 'France', profil_statut: 'publiee', en_pause: false, accompagnement_lamia: { actif: true, demande_at: '2026-12-18T10:00:00Z', demande_version: 1, statut: 'a_voir', decision: 'accepte', decision_origine: 'lamia' } };
 const suivi = (statut) => ({ ok: true, id: demande.id, ref: demande.ref, accompagnement_lamia: { ...demande.accompagnement_lamia, statut } });
 const differe = () => { let resolve; const promise = new Promise((ok) => { resolve = ok; }); return { promise, resolve }; };
 
@@ -24,10 +24,30 @@ test('noms, lieux et identifiants sont échappés sans ajouter de liens arbitrai
   assert.match(html, /&lt;script&gt;/); assert.match(html, /&quot; onclick=&quot;/);
 });
 
+test('la demande gratuite en attente affiche ses réponses privées et une décision avant toute proposition', async () => {
+  const pending = { ...demande, conversation: { id: '22222222-2222-4222-8222-222222222222' }, questionnaire: { besoins: 'Relation sérieuse', criteres: '<Toulouse>', pourquoi_lamia: 'Je préfère être guidée.' }, accompagnement_lamia: { ...demande.accompagnement_lamia, decision: 'en_attente', decision_origine: null } };
+  const html = rendreDemandeProfilsLamia(pending);
+  assert.match(html, /data-lamia-decision/); assert.doesNotMatch(html, /data-lamia-proposition|data-lamia-suivi/);
+  assert.match(html, /href="\/confidences-lamia\/#22222222-2222-4222-8222-222222222222"/);
+  assert.match(html, /&lt;Toulouse&gt;/); assert.match(html, /Je préfère être guidée/);
+  let appels = 0;
+  await assert.rejects(proposerProfilLamia(async () => { appels++; }, pending, { cible: 301 }), { code: 'accompagnement_non_accepte' });
+  assert.equal(appels, 0);
+  const payante = rendreDemandeProfilsLamia({ ...pending, accompagnement_lamia: { ...pending.accompagnement_lamia, decision: 'accepte', decision_origine: 'abonnement' } });
+  assert.match(payante, /acceptation obtenue par abonnement/); assert.doesNotMatch(payante, /data-lamia-decision/); assert.match(payante, /data-lamia-proposition/);
+  assert.doesNotMatch(rendreDemandeProfilsLamia({ ...pending, conversation: { id: 'https://exemple.invalid/' } }), /href="https:\/\/exemple/);
+});
+
+test('les doubles lignes de lecture gardent un seul dossier, à sa version la plus récente', () => {
+  const ancienne = structuredClone(demande), recente = { ...structuredClone(demande), accompagnement_lamia: { ...demande.accompagnement_lamia, demande_version: 3, decision: 'refuse', statut: 'traite' } };
+  assert.deepEqual(demandesUniques([ancienne, recente, ancienne]), [recente]);
+  assert.throws(() => demandesUniques([{ ref: 207 }]), /temporary_failure/);
+});
+
 test('proposition NONLIVE confirmée avant enregistrement du suivi', async () => {
   const appels = [];
   const r = await proposerProfilLamia(async (b) => { appels.push(b); return b.action === 'annonce_proposer' ? { ok: true } : suivi('propose'); }, demande, { cible: '301', message: '  Je vous propose ce profil.  ' });
-  assert.deepEqual(appels, [{ action: 'annonce_proposer', demande_id: demande.id, demande_at: demande.accompagnement_lamia.demande_at, pour: 207, cible: 301, message: 'Je vous propose ce profil.' }, { action: 'annonce_accompagnement_suivi', id: demande.id, demande_at: demande.accompagnement_lamia.demande_at, statut: 'propose' }]);
+  assert.deepEqual(appels, [{ action: 'annonce_proposer', demande_id: demande.id, demande_at: demande.accompagnement_lamia.demande_at, demande_version: 1, pour: 207, cible: 301, message: 'Je vous propose ce profil.' }, { action: 'annonce_accompagnement_suivi', id: demande.id, demande_at: demande.accompagnement_lamia.demande_at, demande_version: 1, statut: 'propose' }]);
   assert.equal(r.envoye, true); assert.equal(r.suivi.statut, 'propose');
 });
 
@@ -75,17 +95,18 @@ function ecran(appel) {
   const liste = element(), statut = element(), filtre = element(), compteur = element(), page = element(), precedent = element(), suivant = element(), actualiser = element();
   const f = { ...element(), elements: { cible: { value: '301' }, message: { value: 'Un mot pour Sara' } }, matches: (q) => q === '[data-lamia-proposition]', reset() { this.elements.cible.value = ''; this.elements.message.value = ''; } };
   const fs = { ...element(), elements: { statut: { value: 'a_voir' } }, matches: (q) => q === '[data-lamia-suivi]' };
+  const fd = { ...element(), elements: { motif: { value: '' } }, matches: (q) => q === '[data-lamia-decision]' };
   const st = element(), etat = element(), reprise = element(), envoyer = element(); reprise.hidden = true;
   envoyer.closest = () => f;
-  const carte = { dataset: { lamiaDemande: demande.id }, querySelector: (q) => ({ '[data-lamia-proposition]': f, '[data-lamia-suivi]': fs, '[data-lamia-carte-statut]': st, '[data-lamia-etat]': etat, '[data-lamia-noter]': reprise })[q], remove() { this.retiree = true; } };
-  f.closest = () => carte; fs.closest = () => carte;
+  const carte = { dataset: { lamiaDemande: demande.id }, querySelector: (q) => ({ '[data-lamia-proposition]': f, '[data-lamia-suivi]': fs, '[data-lamia-decision]': fd, '[data-lamia-carte-statut]': st, '[data-lamia-etat]': etat, '[data-lamia-noter]': reprise })[q], remove() { this.retiree = true; } };
+  f.closest = () => carte; fs.closest = () => carte; fd.closest = () => carte;
   const noeuds = { '[data-lamia-liste]': liste, '[data-lamia-statut]': statut, '[data-lamia-filtre]': filtre, '[data-lamia-compteur]': compteur, '[data-lamia-page]': page, '[data-lamia-precedents]': precedent, '[data-lamia-suivants]': suivant, '[data-lamia-actualiser]': actualiser };
   const panel = { ...element(), querySelector: (q) => noeuds[q], querySelectorAll: (q) => q.startsWith('[data-lamia-proposition]') ? [envoyer] : [filtre, precedent, suivant, actualiser, envoyer] };
   const racine = { querySelector: () => panel };
   const ui = monterProfilsLamiaAdmin({ racine, appel });
-  return { ui, liste, statut, filtre, compteur, page, panel, f, fs, st, etat, reprise, envoyer, cible: (selecteur, cible) => ({ target: { closest: (q) => q === selecteur ? cible : q === '[data-lamia-demande]' ? carte : null } }) };
+  return { ui, liste, statut, filtre, compteur, page, panel, f, fs, fd, carte, st, etat, reprise, envoyer, cible: (selecteur, cible) => ({ target: { closest: (q) => q === selecteur ? cible : q === '[data-lamia-demande]' ? carte : null } }) };
 }
-const lecture = (b, lignes = [demande]) => ({ ok: true, page: b.page, taille: 24, suivante: b.page === 0, demandes: lignes });
+const lecture = (b, lignes = [demande]) => ({ ok: true, page: b.page, taille: 24, suivante: b.page === 0, demandes: structuredClone(lignes) });
 
 test('la file demande des pages de 24 et le filtre repart à la première page', async () => {
   const appels = [], e = ecran(async (b) => { appels.push(b); return lecture(b); });
@@ -131,6 +152,57 @@ test('le suivi Proposition envoyée ne peut pas être avancé à la main', async
   const appels = [], e = ecran(async (b) => { appels.push(b); return lecture(b); }); await e.ui.charger();
   e.fs.elements.statut.value = 'propose'; await e.panel.listeners.submit({ target: e.fs, preventDefault() {} });
   assert.equal(appels.length, 1); assert.match(e.st.textContent, /après un envoi confirmé/);
+});
+
+test('accepter une demande attend le serveur et remplace la version utilisée pour la proposition suivante', async () => {
+  const attente = differe(), appels = [], pending = { ...demande, accompagnement_lamia: { ...demande.accompagnement_lamia, decision: 'en_attente', decision_origine: null } };
+  const e = ecran(async (b) => {
+    appels.push(b);
+    if (b.action === 'annonce_accompagnement_admin') return lecture(b, [pending]);
+    if (b.action === 'annonce_accompagnement_decider') return attente.promise;
+    if (b.action === 'annonce_proposer') return { ok: true };
+    return { ...suivi('propose'), accompagnement_lamia: { ...demande.accompagnement_lamia, demande_version: 3, statut: 'propose' } };
+  });
+  await e.ui.charger(); e.fd.elements.motif.value = 'Je peux regarder ta recherche.';
+  const action = e.panel.listeners.submit({ target: e.fd, submitter: { value: 'accepte' }, preventDefault() {} });
+  assert.equal(e.carte.outerHTML, undefined);
+  assert.equal(appels.at(-1).demande_version, 1);
+  attente.resolve({ ok: true, accompagnement_lamia: { ...demande.accompagnement_lamia, demande_version: 2 } }); await action;
+  assert.match(e.carte.outerHTML, /Accompagnement accepté/);
+  await e.panel.listeners.submit({ target: e.f, preventDefault() {} });
+  assert.equal(appels.find((b) => b.action === 'annonce_proposer').demande_version, 2);
+});
+
+test('une panne de lecture ou un conflit gèle les écritures jusqu’à une nouvelle lecture réussie', async () => {
+  const appels = []; let panne = false, conflit = false;
+  const e = ecran(async (b) => {
+    appels.push(b);
+    if (b.action === 'annonce_accompagnement_admin') { if (panne) throw new Error('panne'); return lecture(b); }
+    if (conflit) throw Object.assign(new Error('conflit'), { code: 'preference_concurrente' });
+    return suivi('en_cours');
+  });
+  await e.ui.charger(); panne = true; await e.ui.charger();
+  let avant = appels.length; await e.panel.listeners.submit({ target: e.fs, preventDefault() {} }); assert.equal(appels.length, avant);
+  panne = false; await e.ui.charger(); conflit = true;
+  e.fs.elements.statut.value = 'en_cours'; await e.panel.listeners.submit({ target: e.fs, preventDefault() {} });
+  avant = appels.length; await e.panel.listeners.submit({ target: e.f, preventDefault() {} }); assert.equal(appels.length, avant);
+  assert.match(e.statut.textContent, /Actualise la file/);
+  conflit = false; await e.ui.charger(); await e.panel.listeners.submit({ target: e.fs, preventDefault() {} }); assert.equal(appels.at(-1).action, 'annonce_accompagnement_suivi');
+});
+
+test('Actions à faire conserve une demande acceptée en cours et retire une demande terminée', async () => {
+  const appels = [], e = ecran(async (b) => {
+    appels.push(b);
+    if (b.action === 'annonce_accompagnement_admin') return lecture(b);
+    return { ok: true, accompagnement_lamia: { ...demande.accompagnement_lamia, statut: b.statut, demande_version: b.demande_version + 1 } };
+  });
+  e.filtre.value = 'a_faire'; await e.ui.charger();
+  assert.equal(appels[0].statut, 'a_faire');
+  e.fs.elements.statut.value = 'en_cours'; await e.panel.listeners.submit({ target: e.fs, preventDefault() {} });
+  assert.notEqual(e.carte.retiree, true); assert.match(e.carte.outerHTML, /Passer les profils disponibles en revue/);
+  e.fs.elements.statut.value = 'traite'; await e.panel.listeners.submit({ target: e.fs, preventDefault() {} });
+  assert.equal(appels.at(-1).demande_version, 2);
+  assert.equal(e.carte.retiree, true);
 });
 
 test('chaque appel admin vérifie une session fraîche et ignore un compte changé pendant la réponse', async () => {

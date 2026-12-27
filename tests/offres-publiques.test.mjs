@@ -14,7 +14,9 @@ test('les conditions des rencontres décrivent les limites et avantages réellem
   assert.match(cgv, /Découverte ne comprend aucun cœur animé mensuel offert/);
   assert.ok(cgv.includes(`Passion comprend ${passion.coeursMois} cœurs animés par mois et Prestige ${prestige.coeursMois}`));
   assert.ok(cgv.includes(`Prestige comprend aussi ${prestige.avantJours} jours de mise en avant`));
-  assert.ok(prestige.forts.some((t) => t.includes(`${prestige.avantJours} jours chaque mois`)));
+  // Le résumé met maintenant discrétion et live en premier ; le détail publié
+  // doit toujours annoncer la durée réellement accordée par la formule.
+  assert.ok(prestige.avantages.some((t) => t.includes(`${prestige.avantJours} jours chaque mois`)));
   assert.match(cgv, /première visite mensuelle, sans raccourcir une mise en avant déjà plus longue/);
 });
 

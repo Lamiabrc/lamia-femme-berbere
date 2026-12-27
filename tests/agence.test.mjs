@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 import { FORMULES_AGENCE, echeances, echeanceDue, texteContrat } from '../content/agence.mjs';
 import { actionAgence, etatContrat, traiterPaiementAgence } from '../lib/agence.mjs';
 
@@ -56,6 +58,38 @@ test('demande de rendez-vous : majeur et contact obligatoires, Lamia prévenue',
   const r2 = await actionAgence('agence_decouverte', { prenom: 'Sonia', email: 'sonia@ex.fr', formule: 'engagement', majeur: true }, ctx);
   assert.equal(r2.status, 200);
   assert.equal(db.inserts[0].formule, 'engagement');
+});
+
+test('disponibilités : bornées à 300 caractères, conservées sans tronquer le message ni réserver un créneau', async () => {
+  const { db, ctx } = monde(null), alertes = [], tables = [];
+  const inserer = ctx.insert;
+  ctx.insert = async (table, row) => { tables.push(table); return inserer(table, row); };
+  ctx.alerter = async (a) => { alertes.push(a); };
+  const message = 'M'.repeat(1500), disponibilites = 'L'.repeat(300);
+  const r = await actionAgence('agence_decouverte', { prenom: 'Sonia', email: 'sonia@ex.fr', formule: 'engagement', majeur: true, message, disponibilites: `<${disponibilites}${'X'.repeat(100)}>\u0001` }, ctx);
+  assert.equal(r.status, 200); assert.equal((await r.json()).reservation_confirmee, false);
+  assert.equal(db.inserts[0].message, `${message}\n\nPréférences horaires non confirmées :\n${disponibilites}`);
+  assert.equal(alertes[0].lignes.at(-1), `Préférences horaires non confirmées :\n${disponibilites}`);
+  assert.deepEqual(tables, ['agence_contrats']); assert.equal(db.sessions.length, 0);
+  assert.equal(db.inserts[0].signe_at, undefined); assert.equal(db.inserts[0].reservation_id, undefined);
+});
+
+test('disponibilités facultatives : message inchangé et aucune fausse confirmation', async () => {
+  const { db, ctx } = monde(null);
+  const r = await actionAgence('agence_decouverte', { prenom: 'Sonia', email: 'sonia@ex.fr', formule: 'essentiel', majeur: true, message: 'Ma présentation.', disponibilites: '  ' }, ctx);
+  assert.equal(r.status, 200); assert.equal(db.inserts[0].message, 'Ma présentation.');
+  assert.equal((await r.json()).reservation_confirmee, false); assert.equal(db.sessions.length, 0);
+});
+
+test('formulaire agence : transmet les préférences et distingue demande enregistrée et réservation', async () => {
+  let submit, requete;
+  const statut = {}, bouton = {}, form = { prenom: {value:'Sonia'}, email:{value:'sonia@example.test'}, telephone:{value:''}, formule:{value:'essentiel'}, message:{value:'Ma présentation.'}, disponibilites:{value:'Lundi après 18 h, heure de Paris.'}, majeur:{checked:true}, website:{value:''}, querySelector:(s)=>s==='[data-agence-statut]'?statut:s==='[type=submit]'?bouton:{addEventListener(){}}, addEventListener:(_e,fn)=>{submit=fn;} };
+  const source = (await readFile(new URL('../src/agence.js',import.meta.url),'utf8')).replace(/^import[^\n]*\n/gm,'');
+  vm.runInNewContext(source,{document:{querySelector:(s)=>s==='[data-agence-form]'?form:null,querySelectorAll:()=>[]},api:async(body)=>{requete=body;return {ok:true,reservation_confirmee:false};},esc:x=>x});
+  await submit({preventDefault(){}});
+  assert.equal(requete.disponibilites,'Lundi après 18 h, heure de Paris.');
+  assert.match(form.innerHTML,/Aucune réservation n’est confirmée/);
+  assert.doesNotMatch(form.innerHTML,/sous 2 jours|rendez-vous confirmé/i);
 });
 
 test('signature : exemplaire par email, puis rétractation possible sans rien payer', async () => {

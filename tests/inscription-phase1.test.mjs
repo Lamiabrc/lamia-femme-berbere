@@ -70,14 +70,17 @@ test('un profil non validé ne peut pas envoyer de cœur ni répondre oui',async
 
 test('modifier une seule réponse préserve les critères avancés et permet un retour à « non renseigné »',async()=>{
  const a={id,ref:900,status:'publiee',user_id:uid,email:user.email,matching:{inscriptionVersion:1,hardPreferences:['age'],accepteUnEnfant:true,religionAutre:'Une précision conservée',accepteDivorce:false}};
- const changements=[];const ctx={...base,read:async p=>p.includes('/annonces?or=')?[a]:[],patch:async(t,q,v)=>{changements.push(v);return v;}};
- await handleAnnonces('annonce_modifier',{matching:{zoneGeo:'France',accepteDivorce:null}},ctx);
+ // Ce profil appartient déjà au compte : le serveur le retrouve par user_id,
+ // sans utiliser l'ancien rapprochement par email.
+ const changements=[];const ctx={...base,read:async p=>(p.startsWith(`/rest/v1/annonces?user_id=eq.${uid}&`)||p.startsWith(`/rest/v1/annonces?id=eq.${id}&`))?[a]:[],patch:async(t,q,v)=>{changements.push(v);Object.assign(a,v);return v;}};
+ const r=await handleAnnonces('annonce_modifier',{matching:{zoneGeo:'France',accepteDivorce:null}},ctx);
+ assert.equal(r.status,200);
  const m=changements[0].matching;assert.deepEqual(m.hardPreferences,['age']);assert.equal(m.accepteUnEnfant,true);assert.equal(m.religionAutre,'Une précision conservée');assert.equal(m.accepteDivorce,undefined);assert.equal(m.accepteVeuf,undefined);
 });
 
 test('un numéro de profil en attente ne permet aucun contact ni consommation de cœur',async()=>{
  const a={id,ref:900,status:'publiee',user_id:uid,email:user.email,matching:{}};let ecritures=0;
- const ctx={...base,formuleDe:async()=> 'decouverte',read:async p=>p.includes('/annonces?or=')?[a]:p.includes('/annonces?ref=eq.9')?[{ref:9,status:'a_verifier'}]:p.includes('declarations_sincerite')?[{}]:p.includes('annonce_files?annonce_id=')?[{kind:'photo'},{kind:'photo'}]:[],insert:async()=>{ecritures++;return {};}};
+ const ctx={...base,formuleDe:async()=> 'decouverte',read:async p=>p.startsWith(`/rest/v1/annonces?user_id=eq.${uid}&`)?[a]:p.includes('/annonces?ref=eq.9')?[{ref:9,status:'a_verifier'}]:p.includes('declarations_sincerite')?[{}]:p.includes('annonce_files?annonce_id=')?[{kind:'photo'},{kind:'photo'}]:[],insert:async()=>{ecritures++;return {};}};
  const r=await handleAnnonces('annonce_interet',{ref:9},ctx);assert.equal(r.status,403);assert.equal((await r.json()).error,'profil_non_verifie');assert.equal(ecritures,0);
 });
 

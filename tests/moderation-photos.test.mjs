@@ -73,14 +73,14 @@ test('le membre remplace seulement les photos signalées et la nouvelle photo re
   const r=await b.action('annonce_ajouter_medias',{medias:[{role:'media',type:'image/jpeg',size:1000}]});assert.equal(r.status,200);assert.equal(r.uploads.length,1);
   const files=await b.read('/rest/v1/annonce_files?kind=eq.photo');assert.equal(files.find((f)=>f.id===b.p2).position,2);assert.equal(files.find((f)=>f.id!==b.p2).position,1);
 });
-test('déblocage automatique seulement après réception réelle des remplacements ; les anciennes photos ne suffisent pas',async(t)=>{
+test('remplacements reçus : restriction photo levée, profil en attente de Lamia',async(t)=>{
   const b=await recette(t);await b.envoyer(b.commande());let a=await b.a();await b.envoyer(b.commande({operation:'suspendre',revision:a.photos_moderation.revision,photos:[]}));
   await b.action('annonce_medias_verifier');assert.equal((await b.a()).photos_moderation.etat,'suspendu');
   await b.action('annonce_photo_retirer',{photo_id:b.p1});const up=await b.action('annonce_ajouter_medias',{medias:[{type:'image/jpeg',size:1000}]});
   // Métadonnée signée mais fichier pas encore reçu : maintien de la suspension.
   await b.action('annonce_medias_verifier');assert.equal((await b.a()).photos_moderation.etat,'suspendu');
   const second=await b.action('annonce_ajouter_medias',{medias:[{type:'image/jpeg',size:1000}]});b.objets.add(second.uploads[0].path);
-  const v=await b.action('annonce_medias_verifier');assert.equal(v.medias_ok,true);a=await b.a();assert.equal(a.photos_moderation.etat,'corrige');assert.equal(a.photos_refusees_at,null);assert.equal(a.status,'publiee');assert.ok(await photosOk(b.read,MEMBRE.id));
+  const v=await b.action('annonce_medias_verifier');assert.equal(v.medias_ok,true);a=await b.a();assert.equal(a.photos_moderation.etat,'corrige');assert.equal(a.photos_refusees_at,null);assert.equal(a.status,'a_verifier');assert.ok(await photosOk(b.read,MEMBRE.id));
 });
 test('un profil retiré/bloqué ne peut pas être réactivé par la correction des photos',async(t)=>{
   const b=await recette(t);await b.envoyer(b.commande());let a=await b.a();await b.envoyer(b.commande({operation:'suspendre',revision:a.photos_moderation.revision,photos:[]}));
@@ -171,7 +171,7 @@ test('un marqueur client ou incomplet ne change pas l’avertissement historique
   assert.match(b.notifications[0][1].texte, /24 h/);
 });
 
-test('fiche autoactivée : réception réelle du remplacement rétablit les rencontres sans lever la pause ni le blocage', async t => {
+test('fiche historique autoactivée : remplacement reçu sans republication, pause et blocage conservés', async t => {
   const b = await recette(t), pause = '2026-11-19T10:00:00Z', preuve = await marquerAutoactivation(b, { pause });
   await b.envoyer(b.commande());
   await b.action('annonce_medias_verifier'); assert.equal((await b.a()).photos_moderation.etat, 'suspendu');
@@ -180,7 +180,7 @@ test('fiche autoactivée : réception réelle du remplacement rétablit les renc
   await b.action('annonce_medias_verifier'); assert.equal((await b.a()).photos_moderation.etat, 'suspendu');
   up = await b.action('annonce_ajouter_medias', { medias: [{ type: 'image/jpeg', size: 1000 }] }); b.objets.add(up.uploads[0].path);
   assert.equal((await b.action('annonce_medias_verifier')).medias_ok, true);
-  let a = await b.a(); assert.equal(a.status, 'publiee'); assert.equal(a.photos_refusees_at, null); assert.equal(a.photos_moderation.etat, 'corrige'); assert.equal(a.pause_at, pause);
+  let a = await b.a(); assert.equal(a.status, 'a_verifier'); assert.equal(a.photos_refusees_at, null); assert.equal(a.photos_moderation.etat, 'corrige'); assert.equal(a.pause_at, pause);
   assert.deepEqual(a.photos_moderation.activation_fiche, preuve.activation_fiche); assert.ok(a.photos_moderation.reception_photos.ids.includes(b.p2)); assert.ok(!a.photos_moderation.reception_photos.ids.includes(b.p1));
   const refus = await b.envoyer(b.commande({ revision: a.photos_moderation.revision, photos: [{ id: b.p2 }] })); assert.equal(refus.etat, 'suspendu');
   await b.db.query("update annonces set bloque_at='2026-11-20T12:00:00Z' where id=$1", [b.id]); a = await b.a();

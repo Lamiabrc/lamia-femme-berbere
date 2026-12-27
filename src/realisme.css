@@ -1,0 +1,134 @@
+/* Charte réaliste : photographies, surfaces mates et lecture au calme.
+   Chargée en dernier ; les anciens thèmes restent disponibles dans les sources. */
+body.tayri-shell[data-tayri-univers] {
+  --ty-bordeaux:#74273c; --ty-bleu:#74273c; --ty-violet:#74273c; --ty-accent:#74273c;
+  --ty-or:#b08a50; --ty-ivoire:#f7f4ef; --ty-teinte:#f1e9e3;
+  --ty-encre:#302c29; --ty-doux:#655e58; --ty-ligne:#ded8ce; --ty-rayon:12px;
+  --blanc:#fff; --chaux:#f7f4ef; --encre:#302c29; --gris:#655e58; --ligne:#ded8ce; --rouge:#74273c;
+  --accent:#74273c; --or:#8d6a35; --ivoire:#f7f4ef; --poudre:#eee7dd; --poudre-fonce:#ded8ce;
+  --vieux-rose:#74273c; --vieux-rose-fonce:#74273c; --champagne:#b08a50;
+  --red:#74273c; --ink:#302c29; --muted:#655e58; --line:#ded8ce; --pink:#f1e9e3;
+  --qvt-nuit:#3d3230; --qvt-sable:#ded8ce; --qvt-sable-fonce:#f1e9e3; --qvt-taupe:#655e58; --qvt-bronze:#9a7848;
+  --qvt-champagne:#e7d8c0;
+  font-family:var(--sans,'DM Sans',system-ui,sans-serif)!important;
+  background:#f7f4ef!important; color:#302c29; color-scheme:light;
+}
+body.tayri-shell[data-tayri-univers] :is(main,.po-app,.tayri-accueil,.po-corps) { background-color:#f7f4ef!important; }
+body.tayri-shell[data-tayri-univers] :is(main,.espace,.po-app)::before,
+body.tayri-shell[data-tayri-univers] :is(main,.espace,.po-app)::after { background-image:none; }
+body.tayri-shell[data-tayri-univers] :is(h1,h2,h3) { letter-spacing:-.025em; text-shadow:none!important; }
+body.tayri-shell[data-tayri-univers] h1 { font-weight:600; font-size:clamp(30px,3.8vw,48px)!important; line-height:1.18!important; }
+body.tayri-shell[data-tayri-univers] [data-inv-titre] { font-size:clamp(24px,3vw,34px)!important; line-height:1.25!important; margin:0 0 16px; }
+body.tayri-shell[data-tayri-univers] :is(p,li,label,legend) { text-shadow:none; }
+body.tayri-shell[data-tayri-univers] a { text-underline-offset:4px; }
+body.tayri-shell[data-tayri-univers] header.site-header.tayri-header {
+  background:#fff!important; color:#74273c; border-bottom:1px solid #ded8ce!important;
+  border-top:3px solid #b08a50; box-shadow:none; backdrop-filter:none;
+}
+body.tayri-shell[data-tayri-univers] .tayri-header :is(.brand,.brand strong,.brand small,.site-nav a,.maison-menu>summary,.cloche) {
+  color:#74273c!important; -webkit-text-fill-color:currentColor;
+}
+body.tayri-shell[data-tayri-univers] .tayri-header .brand strong { font-size:24px!important; letter-spacing:.06em; font-weight:700; }
+body.tayri-shell[data-tayri-univers] .tayri-header .brand small { color:#655e58!important; }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a { border-radius:7px; font-size:13px; }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a :is(span,svg) { color:inherit!important; -webkit-text-fill-color:currentColor!important; }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a[aria-current='page'] { background:#f1e9e3!important; border-color:transparent; color:#74273c!important; }
+body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a:hover:not([aria-current='page']) { background:#f7f4ef; }
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu>summary { background:#fff; border-color:#ded8ce; border-radius:8px; }
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu[open]>summary,
+body.tayri-shell[data-tayri-univers] .tayri-header .maison-menu>summary:hover { background:#f1e9e3; }
+body.tayri-shell[data-tayri-univers] .tayri-header .parcours-annonces-mobile { color:#74273c!important; border-color:#ded8ce; border-radius:8px; }
+body.tayri-shell[data-tayri-univers] .tayri-header+.kabyle { background:#f7f4ef!important; height:0!important; }
+body.tayri-shell[data-tayri-univers]>.kabyle { background:#b08a50!important; height:1px!important; }
+body.tayri-shell[data-tayri-univers] .tayri-rubriques a { border-radius:7px; background:#fff; border-color:#ded8ce; }
+body.tayri-shell[data-tayri-univers] .tayri-rubriques a[aria-current] { background:#74273c; color:#fff; border-color:#74273c; }
+body.tayri-shell[data-tayri-univers] :is(.room-head,.po-hero,.conf-hero,.boudoir-immersif .bal-hero-rich) {
+  background:#fff!important; border:1px solid #ded8ce; border-radius:12px; box-shadow:none;
+  padding:clamp(24px,4vw,48px)!important;
+}
+body.tayri-shell[data-tayri-univers] :is(.room-head h1,.po-app .po-hero h1,.conf-hero h1,.boudoir-immersif .bal-hero h1) {
+  color:#302c29!important; -webkit-text-fill-color:#302c29; font-size:clamp(30px,3.8vw,48px); line-height:1.16;
+}
+body.tayri-shell[data-tayri-univers] :is(.room-head .lead,.po-hero .po-lead,.po-hero .po-sub,.conf-hero p) { color:#655e58!important; line-height:1.7; }
+body.tayri-shell[data-tayri-univers] :is(.head-arch.has-image,.head-illu) { border-radius:10px; border:0; box-shadow:none; background:#f1e9e3; }
+body.tayri-shell[data-tayri-univers] :is(.head-arch.has-image,.head-illu) img { border-radius:10px; object-fit:cover; }
+body.tayri-shell[data-tayri-univers] .po-lamia img { border:0; border-radius:10px; box-shadow:none; object-fit:cover; }
+body.tayri-shell[data-tayri-univers] .po-lamia figcaption { margin-top:10px; color:#655e58!important; }
+body.tayri-shell[data-tayri-univers] .room-head .btn:not(.btn-line) { background:#74273c!important; color:#fff; border-radius:8px; box-shadow:none; }
+body.tayri-shell[data-tayri-univers] :is(.frise,.po-garland,.po-gcorner,.bal-paillettes,.hero-rideau,.boudoir-scene,.boudoir-rideau-fixe) { display:none!important; }
+body.tayri-shell[data-tayri-univers] :is(.article,.espace-card,.couple-carte,.couple-landing-bloc,.abo-carte,.event-card,.now-card,.live-card,.side-note,.po-panel,.annonce-form,.conf-carte,.conf-form,.conf-panneau,.apercu-carte,.product-page) {
+  background:#fff!important; color:#302c29; border:1px solid #ded8ce!important; border-radius:12px!important;
+  box-shadow:0 2px 6px #302c2905!important; backdrop-filter:none;
+}
+body.tayri-shell[data-tayri-univers] :is(.abo-carte.is-vedette,.espace-card-vedette) { border-top:3px solid #74273c!important; }
+body.tayri-shell[data-tayri-univers] :is(.abo-carte h3,.abo-carte .abo-prix,.parcours-tarifs strong,.apercu-carte h3,.apercu-carte h2) { color:#302c29; }
+body.tayri-shell[data-tayri-univers] :is(.abo-badge,.abo-vedette,.abo-tag) { background:#f1e9e3; color:#74273c; border-color:#ded8ce; }
+body.tayri-shell[data-tayri-univers] .abo-carte .abo-ruban { background:#74273c; color:#fff!important; -webkit-text-fill-color:#fff; }
+body.tayri-shell[data-tayri-univers] .abo-periode { background:#fff; border:1px solid #ded8ce; border-radius:8px; }
+body.tayri-shell[data-tayri-univers] .abo-periode button[aria-checked='true'] { background:#74273c; color:#fff; border-radius:6px; }
+body.tayri-shell[data-tayri-univers] .swipe-abo-btn { background:#74273c; color:#fff; border-color:#74273c; }
+body.tayri-shell[data-tayri-univers] :is(.btn-ink,.btn-gold,.po-app .po-btn,.po-corps .po-btn,.annonce-form .btn,.tayri-action,.conf-btn,.bal-btn,.cl-plein) {
+  background:#74273c!important; color:#fff!important; -webkit-text-fill-color:#fff;
+  border:1px solid #74273c!important; border-radius:8px!important; box-shadow:none!important; min-height:46px;
+}
+body.tayri-shell[data-tayri-univers] :is(.btn-line,.po-app .po-btn-verre,.po-corps .po-btn-verre,.tayri-action-secondaire,.bal-btn-line) {
+  background:#fff!important; color:#74273c!important; -webkit-text-fill-color:#74273c; border:1px solid #b8a89b!important; border-radius:8px!important;
+}
+body.tayri-shell[data-tayri-univers] .annonce-form [data-etape-prec] { background:#fff!important; color:#74273c!important; -webkit-text-fill-color:#74273c; border-color:#b8a89b!important; }
+body.tayri-shell[data-tayri-univers] :is(button,.btn,.po-btn,.tayri-action):disabled { opacity:.5; cursor:not-allowed; }
+body.tayri-shell[data-tayri-univers] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),select,textarea) {
+  background:#fff!important; color:#302c29!important; border:1px solid #c9c1b6!important; border-radius:7px!important;
+  box-shadow:none; font-size:16px; line-height:1.5;
+}
+body.tayri-shell[data-tayri-univers] input:is([type='checkbox'],[type='radio']) { accent-color:#74273c; }
+body.tayri-shell[data-tayri-univers] :is(.is-manquant input,.is-manquant select,.is-manquant textarea,input.is-manquant,select.is-manquant,textarea.is-manquant,[aria-invalid='true']) {
+  border:2px solid #a1323f!important; box-shadow:0 0 0 2px #a1323f15!important;
+}
+body.tayri-shell[data-tayri-univers] label.is-manquant { outline-color:#a1323f; }
+body.tayri-shell[data-tayri-univers] :is(.inscription-carte h3,.inscription-courte label,.inscription-courte legend) { color:#302c29; }
+body.tayri-shell[data-tayri-univers] :is(.inscription-pause,.inscription-accords summary,.inscription-courte .annonce-depot) { color:#74273c; }
+body.tayri-shell[data-tayri-univers] :is(.annonce-progres-barre,.inscription-courte .annonce-progres-barre) { background:#eee7dd; }
+body.tayri-shell[data-tayri-univers] .annonce-progres-barre span { background:#74273c; }
+body.tayri-shell[data-tayri-univers] :is(.parcours-compte,.parcours-confiance,.parcours-etapes,.parcours-tarifs,.inscription-reprise,.inscription-resultat .annonce-merci) {
+  background:#fff!important; color:#302c29; border:1px solid #ded8ce; border-radius:10px; box-shadow:none;
+}
+body.tayri-shell[data-tayri-univers] :is(.parcours-confiance,.parcours-etapes) { border-inline-start:3px solid #b08a50; }
+body.tayri-shell[data-tayri-univers] .parcours-confidentialite { color:#655e58; }
+body.tayri-shell[data-tayri-univers] :is(.apercu-actions,.apercu-choix) button { border-radius:8px; border-color:#b8a89b; background:#fff; color:#74273c; }
+body.tayri-shell[data-tayri-univers] .apercu-actions button:last-child,
+body.tayri-shell[data-tayri-univers] .apercu-choix [aria-pressed='true'] { background:#74273c!important; color:#fff!important; border-color:#74273c!important; }
+body.tayri-shell[data-tayri-univers] .apercu-avatar { background:#f1e9e3; border:0; }
+body.tayri-shell[data-tayri-univers] :is(.apercu-dialogue,.confirmer-fiche,.swipe-fenetre) { border:1px solid #ded8ce; border-radius:12px; box-shadow:0 12px 40px #302c2926; }
+body.tayri-shell[data-tayri-univers] .apercu-dialogue::backdrop { background:#302c2970; }
+body.tayri-shell[data-tayri-univers] :is(.product-card,.product-page .gallery-main) { border-radius:10px; border-color:#ded8ce; }
+body.tayri-shell[data-tayri-univers] .product-card :is(h3,.product-price) { color:#302c29; }
+body.tayri-shell[data-tayri-univers] .couple-landing-bloc img { object-fit:cover; border-radius:11px 11px 0 0; }
+body.tayri-shell[data-tayri-univers] .boudoir-immersif :is(.bal-hero-poster,.lancement-image) { display:none; }
+body.tayri-shell[data-tayri-univers] .boudoir-immersif .bal-hero-rich { grid-template-columns:1fr; }
+body.tayri-shell[data-tayri-univers] :is(.banniere-grenier,.espace-coaching-img) { display:none; }
+body.tayri-shell[data-tayri-univers] .boudoir-immersif :is(.salons-carte,.lancement,.bal-code,.bal-deroule,.salons-accueil) { background:#fff; border-color:#ded8ce; border-radius:12px; box-shadow:none; }
+body.tayri-shell[data-tayri-univers] .site-footer { background:#eee9e1!important; color:#302c29; border-top:1px solid #ded8ce; border-image:none; }
+body.tayri-shell[data-tayri-univers] .site-footer :is(.footer-title,.footer-sign) { color:#74273c; }
+body.tayri-shell[data-tayri-univers] .site-footer :is(.footer-legal,small) { color:#655e58; }
+body.tayri-shell[data-tayri-univers] .barre-app.tayri-barre { background:#fff!important; border-color:#ded8ce; box-shadow:none; }
+body.tayri-shell[data-tayri-univers] .tayri-barre a { color:#655e58; }
+body.tayri-shell[data-tayri-univers] .tayri-barre a[aria-current='page'] { background:#f1e9e3!important; color:#74273c!important; }
+body.tayri-shell[data-tayri-univers] :is(a,button,input,select,textarea,summary):focus-visible { outline:3px solid #977039; outline-offset:3px; }
+/* Les outils de Lamia partagent le socle, sans décoration photographique. */
+body.tayri-autonome[data-tayri-univers] .tayri-raccourcis-outil,
+body.tayri-autonome[data-tayri-univers] .cl-haut { background:#fff!important; backdrop-filter:none; border-color:#ded8ce; }
+body.tayri-autonome[data-tayri-univers] :is(.login,.card,.alert-card,.empty,.cl-login,.cl-carte,.cl-ligne,.tdb-table) { background:#fff; border-color:#ded8ce; border-radius:10px; box-shadow:none; }
+body.tayri-autonome[data-tayri-univers] :is(.primary,.tabs button.active,.tabs button[aria-selected='true'],.cl-plein) { background:#74273c; color:#fff; border-radius:7px; }
+body.tayri-autonome[data-tayri-univers] :is(.soft,.cl-alerte) { background:#f1e9e3; color:#74273c; }
+body.tayri-autonome[data-tayri-univers] .kpi { background:#3d3230; border-radius:10px; box-shadow:none; }
+body.tayri-autonome[data-tayri-univers] .barre i { background:#9a7848; }
+body.tayri-autonome[data-tayri-univers] .cl-btn { border-radius:7px; }
+body.tayri-autonome[data-tayri-univers] h1 { font-size:clamp(26px,3vw,36px)!important; }
+@media(max-width:680px) {
+  body.tayri-shell[data-tayri-univers] :is(.room-head,.po-hero,.conf-hero) { padding:24px 20px!important; }
+  body.tayri-shell[data-tayri-univers] :is(.room-head h1,.po-app .po-hero h1) { font-size:30px!important; }
+  body.tayri-shell[data-tayri-univers] .tayri-header .brand strong { font-size:20px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.tayri-shell[data-tayri-univers] { scroll-behavior:auto; }
+}

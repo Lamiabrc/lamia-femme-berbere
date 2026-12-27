@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "regions": ["cdg1"],
+  "regions": [
+    "cdg1"
+  ],
   "buildCommand": "node build/build.mjs",
   "outputDirectory": "dist",
   "cleanUrls": true,
@@ -221,6 +223,19 @@
           "value": "application/json"
         }
       ]
+    },
+    {
+      "source": "/og/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=604800"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/jpeg"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -242,5 +257,18 @@
       "path": "/api/confidences/?passage=matchs",
       "schedule": "40 * * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/partage.mjs": {
+      "includeFiles": "lib/share-pages.generated.json"
+    }
+  },
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": [
+      "/rencontres/",
+      "/rencontres/swipe/",
+      "/notre-couple/"
+    ]
+  }
 }

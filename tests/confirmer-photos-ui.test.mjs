@@ -129,6 +129,16 @@ test('l’écran distingue informations confirmées et annonce réellement activ
   afficher(reponse()); assert.match(zone.innerHTML, /Ton annonce est activée/); assert.equal(h.textContent, 'Ton annonce est activée');
 });
 
+test('confirmation complète en attente : succès de dépôt sans annoncer une activation', () => {
+  const attente = reponse({ profil_valide: false, examen_en_attente: true, photos: { nombre: 2, requises: 2, etat: 'a_verifier' } });
+  assert.equal(confirmationPhotosConfirmee(attente, 5020).examen_en_attente, true);
+  afficher(attente);
+  assert.match(zone.innerHTML, /attente de l’examen de Lamia/);
+  assert.doesNotMatch(zone.innerHTML, /Ton annonce est activée/);
+  assert.throws(() => confirmationPhotosConfirmee({ ...attente, complet: false }, 5020));
+  assert.throws(() => confirmationPhotosConfirmee({ ...attente, photos: { nombre: 1, requises: 2, etat: 'a_verifier' } }, 5020));
+});
+
 function selection() {
   const ecouteurs = new Map(), bouton = { disabled: true, addEventListener: (e, f) => ecouteurs.set(`bouton:${e}`, f) }, ul = {}, msg = {}, input = { addEventListener: (e, f) => ecouteurs.set(`input:${e}`, f) };
   let liste = ul; const z = { isConnected: true, querySelector: (s) => s.includes('liste') ? liste : s.includes('fichiers') ? input : msg };

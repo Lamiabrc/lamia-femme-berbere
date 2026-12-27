@@ -1,5 +1,8 @@
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const ETATS_ACCOMPAGNEMENT = { a_voir: 'À voir', en_cours: 'En cours', propose: 'Proposition envoyée', traite: 'Traité' };
+const DECISIONS = { en_attente: 'À décider · aide gratuite', accepte: 'Accompagnement accepté', refuse: 'Aide gratuite non retenue' };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const QUESTIONS = { besoins: 'Ses besoins et attentes', criteres: 'Ses critères précis', pourquoi_lamia: 'Pourquoi l’aide de Lamia', contexte: 'Son parcours de recherche (facultatif)' };
 const JOUR = (v) => v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric' }) : 'Date non renseignée';
 const refValide = (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
 const erreur = (code) => Object.assign(new Error(code), { code });
@@ -12,28 +15,66 @@ const ERREURS = {
   preference_concurrente: 'La demande a changé entre-temps. Actualise la file avant de continuer.',
   pas_de_compte: 'Cette personne doit avoir un compte pour recevoir une proposition.',
   bad_request: 'Vérifie les deux numéros de profil : ils doivent être différents.',
+  accompagnement_non_accepte: 'Accepte d’abord l’accompagnement gratuit avant de proposer un profil.',
+  acceptation_requise: 'Accepte d’abord l’accompagnement gratuit avant de proposer un profil.',
+  acceptation_abonnement: 'L’abonnement actif inclut l’acceptation de l’accompagnement. Les contrôles et restrictions du profil restent indépendants.',
+  engagement_requis: 'Cette personne doit confirmer son engagement de sérieux dans son parcours avant l’accompagnement. Tu peux lui expliquer dans la discussion privée.',
 };
+const gardeDemande = (d) => ({ demande_at: d.accompagnement_lamia?.demande_at, demande_version: d.accompagnement_lamia?.demande_version ?? 0 });
+const dansFiltre = (filtre, suivi) => !filtre || (filtre === 'a_faire' ? ['a_voir', 'en_cours'].includes(suivi.statut) : filtre === suivi.statut);
+
+export function demandesUniques(demandes) {
+  const uniques = new Map();
+  for (const d of demandes) {
+    if (!d || typeof d.id !== 'string' || !refValide(d.ref)) throw erreur('temporary_failure');
+    const ancienne = uniques.get(d.id), a = ancienne?.accompagnement_lamia, b = d.accompagnement_lamia;
+    if (!ancienne || Number(b?.demande_version || 0) > Number(a?.demande_version || 0) || (Number(b?.demande_version || 0) === Number(a?.demande_version || 0) && Date.parse(b?.demande_at) > Date.parse(a?.demande_at))) uniques.set(d.id, d);
+  }
+  return [...uniques.values()];
+}
+
+function prochaineAction(d) {
+  const a = d.accompagnement_lamia || {}, decision = a.decision || 'en_attente';
+  if (decision === 'en_attente') return 'Lire ses réponses et sa discussion, puis accepter ou refuser l’aide gratuite.';
+  if (decision === 'refuse') return 'Demande non retenue. La discussion privée reste accessible pour expliquer ta décision.';
+  if (d.en_pause) return 'Les rencontres sont en pause : aucune proposition pendant cette pause.';
+  if (d.profil_statut !== 'publiee') return 'Examiner le profil avant sa publication. L’acceptation de l’accompagnement ne le publie pas.';
+  if (a.statut === 'propose') return 'Suivre la proposition envoyée. Chaque personne garde le choix de sa réponse.';
+  if (a.statut === 'traite') return 'Suivi terminé pour cette demande.';
+  return 'Passer les profils disponibles en revue et choisir une proposition adaptée.';
+}
 
 export function rendreDemandeProfilsLamia(d) {
-  const etat = d.accompagnement_lamia?.statut || 'a_voir';
+  const a = d.accompagnement_lamia || {}, etat = a.statut || 'a_voir', decision = a.decision || 'en_attente';
   const profil = { publiee: 'Profil publié', a_verifier: 'Profil à vérifier', brouillon: 'Profil à compléter', retiree: 'Profil retiré' }[d.profil_statut] || 'Statut du profil à vérifier';
+  const fil = a.conversation_id || d.conversation?.id, conversation = UUID.test(String(fil || '')) ? `/confidences-lamia/#${fil}` : '';
+  const questionnaire = d.questionnaire || {};
+  const reponses = Object.entries(QUESTIONS).filter(([k]) => typeof questionnaire[k] === 'string' && questionnaire[k].trim());
+  const accepte = decision === 'accepte', peutProposer = accepte && d.profil_statut === 'publiee' && !d.en_pause;
   return `<article class="tdb-carte profils-lamia-carte" data-lamia-demande="${esc(d.id)}">
     <header><h2>${esc(d.prenom || 'Membre')} · profil n° ${esc(d.ref)}</h2><span class="profils-lamia-etat" data-lamia-etat>${esc(ETATS_ACCOMPAGNEMENT[etat] || ETATS_ACCOMPAGNEMENT.a_voir)}</span></header>
     <p>${[d.genre === 'homme' ? 'Homme' : d.genre === 'femme' ? 'Femme' : '', d.age ? `${esc(d.age)} ans` : '', esc(d.ville), esc(d.pays)].filter(Boolean).join(' · ')}</p>
-    <p class="aide">Demande du ${esc(JOUR(d.accompagnement_lamia?.demande_at))} · ${esc(profil)}${d.en_pause ? ' · Rencontres en pause' : ''}</p>
-    <p><a class="btn btn-line" href="#profil-${esc(d.ref)}" data-voir-ref="${esc(d.ref)}">Voir le profil n° ${esc(d.ref)}</a></p>
+    <p class="aide">Demande du ${esc(JOUR(a.demande_at))} · ${esc(profil)}${d.en_pause ? ' · Rencontres en pause' : ''}</p>
+    <p class="profils-lamia-decision">${esc(DECISIONS[decision] || DECISIONS.en_attente)}${a.decision_origine === 'abonnement' ? ' · acceptation obtenue par abonnement' : ''}</p>
+    <p class="profils-lamia-prochaine"><strong>Action à faire</strong><br>${esc(prochaineAction(d))}</p>
+    <p class="tdb-raccourcis">${conversation ? `<a class="btn btn-ink" href="${esc(conversation)}" target="_blank" rel="noopener">Lire / répondre à sa discussion</a>` : '<span class="aide">Discussion non disponible dans cette lecture : actualise la file.</span>'}<a class="btn btn-line" href="#profil-${esc(d.ref)}" data-voir-ref="${esc(d.ref)}">Voir le profil n° ${esc(d.ref)}</a><a class="btn btn-line" href="#photos-profil-${esc(d.ref)}">Voir ses photos</a></p>
+    <details class="profils-lamia-questionnaire"><summary>Ses attentes et ses critères${reponses.length ? '' : ' · à préciser en discussion'}</summary>${reponses.length ? `<dl>${reponses.map(([k, titre]) => `<div><dt>${esc(titre)}</dt><dd>${esc(questionnaire[k])}</dd></div>`).join('')}</dl>` : '<p class="aide">Aucune réponse au questionnaire. La personne peut préciser sa recherche dans la discussion privée.</p>'}</details>
+    ${a.motif_refus ? `<p class="aide"><strong>Ton retour à la personne :</strong> ${esc(a.motif_refus)}</p>` : ''}
+    ${decision === 'en_attente' ? `<form class="profils-lamia-decision-form" data-lamia-decision><label>Si tu refuses, ton explication à la personne (facultatif)<textarea name="motif" rows="2" maxlength="1000"></textarea></label><div class="tdb-raccourcis"><button type="submit" class="btn btn-ink" name="decision" value="accepte">Accepter l’aide gratuite</button><button type="submit" class="btn btn-line" name="decision" value="refuse">Ne pas retenir cette demande</button></div></form>` : ''}
+    ${accepte ? `<details class="profils-lamia-outils"${etat === 'a_voir' || etat === 'en_cours' ? ' open' : ''}><summary>Recherche et proposition</summary>
     <form class="profils-lamia-suivi" data-lamia-suivi>
       <label>Suivi de la demande<select name="statut">${Object.entries(ETATS_ACCOMPAGNEMENT).map(([v, libelle]) => `<option value="${v}"${v === etat ? ' selected' : ''}${v === 'propose' ? ' disabled' : ''}>${libelle}</option>`).join('')}</select></label>
       <button type="submit" class="btn btn-line">Enregistrer le suivi</button>
     </form>
-    <form class="profils-lamia-proposition" data-lamia-proposition>
+    ${peutProposer ? `<form class="profils-lamia-proposition" data-lamia-proposition>
       <h3>Proposer un profil à ${esc(d.prenom || 'cette personne')}</h3>
       <label>Numéro du profil à proposer<input name="cible" type="number" min="1" step="1" inputmode="numeric" required></label>
       <p><button type="button" class="link-button" data-lamia-voir-cible>Voir ce profil avant l’envoi</button></p>
       <label>Ton mot (facultatif, 300 caractères)<textarea name="message" rows="3" maxlength="300"></textarea></label>
       <p class="aide">La personne pourra accepter ou refuser dans son espace. Cette proposition n’ouvre pas de discussion.</p>
       <button type="submit" class="btn btn-ink">Envoyer la proposition</button>
-    </form>
+    </form>` : '<p class="aide">Une proposition sera possible après publication du profil et reprise des rencontres.</p>'}
+    </details>` : ''}
     <p class="form-status" role="status" data-lamia-carte-statut></p>
     <button type="button" class="btn btn-line" data-lamia-noter hidden>Réessayer d’enregistrer « Proposition envoyée »</button>
   </article>`;
@@ -42,11 +83,12 @@ export function rendreDemandeProfilsLamia(d) {
 // Aucun suivi anticipé : l'envoi normal doit d'abord être confirmé par le serveur.
 // Une erreur de suivi est rendue séparément pour reprendre ce seul suivi, sans renvoyer.
 export async function proposerProfilLamia(appel, demande, { cible, message = '' }, courant = () => true) {
+  if (demande?.accompagnement_lamia?.decision !== 'accepte') throw erreur('accompagnement_non_accepte');
   if (!refValide(demande?.ref) || !refValide(cible) || Number(cible) === Number(demande.ref)) throw erreur('bad_request');
-  confirmer(await appel({ action: 'annonce_proposer', demande_id: demande.id, demande_at: demande.accompagnement_lamia?.demande_at, pour: Number(demande.ref), cible: Number(cible), message: String(message).trim().slice(0, 300) }));
+  confirmer(await appel({ action: 'annonce_proposer', demande_id: demande.id, ...gardeDemande(demande), pour: Number(demande.ref), cible: Number(cible), message: String(message).trim().slice(0, 300) }));
   if (!courant()) throw erreur('login_required');
   try {
-    const r = confirmer(await appel({ action: 'annonce_accompagnement_suivi', id: demande.id, demande_at: demande.accompagnement_lamia?.demande_at, statut: 'propose' }));
+    const r = confirmer(await appel({ action: 'annonce_accompagnement_suivi', id: demande.id, ...gardeDemande(demande), statut: 'propose' }));
     if (r.accompagnement_lamia?.statut !== 'propose') throw erreur('temporary_failure');
     return { envoye: true, suivi: r.accompagnement_lamia };
   } catch (e) { return { envoye: true, erreurSuivi: e }; }
@@ -58,7 +100,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   const $ = (s) => panel.querySelector(s);
   const liste = $('[data-lamia-liste]'), statut = $('[data-lamia-statut]'), filtre = $('[data-lamia-filtre]');
   const compteur = $('[data-lamia-compteur]');
-  let demandes = [], page = 0, suivante = false, occupe = false, generation = 0;
+  let demandes = [], page = 0, suivante = false, occupe = false, generation = 0, perime = false;
   let verrouilles = new Map();
   const pagination = () => {
     $('[data-lamia-precedents]').disabled = occupe || page === 0;
@@ -71,6 +113,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     else {
       verrouilles.forEach((v, e) => { e.disabled = v; }); verrouilles.clear();
       panel.querySelectorAll('[data-lamia-proposition] [type="submit"]').forEach((b) => { b.disabled = b.closest('form').hasAttribute('data-lamia-envoi-confirme'); });
+      if (perime) panel.querySelectorAll('[data-lamia-demande] input, [data-lamia-demande] textarea, [data-lamia-demande] select, [data-lamia-demande] button').forEach((b) => { b.disabled = true; });
     }
     pagination();
   };
@@ -78,7 +121,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   const dire = (texte, echec = false) => { statut.textContent = texte; statut.classList.toggle('is-error', echec); };
   const messageErreur = (e) => ERREURS[e?.code] || 'La demande n’a pas pu être actualisée. Réessaie dans un instant.';
   function vider() {
-    demandes = []; page = 0; suivante = false; liste.innerHTML = ''; compteur.textContent = ''; $('[data-lamia-page]').textContent = '';
+    demandes = []; page = 0; suivante = false; perime = false; liste.innerHTML = ''; compteur.textContent = ''; $('[data-lamia-page]').textContent = '';
   }
   async function charger(cible = page) {
     if (occupe) return;
@@ -87,47 +130,60 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
       const d = confirmer(await appel({ action: 'annonce_accompagnement_admin', page: cible, taille: 24, ...(filtre.value ? { statut: filtre.value } : {}) }));
       if (g !== generation) return;
       if (!Array.isArray(d.demandes) || !Number.isSafeInteger(d.page) || d.page < 0 || typeof d.suivante !== 'boolean') throw erreur('temporary_failure');
-      demandes = d.demandes; page = d.page; suivante = d.suivante;
+      demandes = demandesUniques(d.demandes); page = d.page; suivante = d.suivante; perime = false;
       liste.innerHTML = demandes.map(rendreDemandeProfilsLamia).join('') || '<p class="tdb-carte">Aucune demande dans ce suivi.</p>';
-      compter(); dire('File actualisée.');
+      compter(); dire(`File actualisée à ${new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}.`);
     } catch (e) {
       if (g !== generation) return;
       if (['forbidden', 'login_required'].includes(e.code)) vider();
-      dire(ERREURS[e.code] || 'La file n’a pas pu être actualisée. Les demandes déjà affichées sont conservées.', true);
+      else perime = true;
+      dire(ERREURS[e.code] || 'La file n’a pas pu être actualisée. Les demandes déjà affichées sont conservées ; les actions attendent une actualisation réussie.', true);
     } finally { if (g === generation) verrouiller(false); }
   }
   function noter(demande, carte, suivi) {
     demande.accompagnement_lamia = suivi;
     carte.querySelector('[data-lamia-etat]').textContent = ETATS_ACCOMPAGNEMENT[suivi.statut];
-    carte.querySelector('[data-lamia-suivi]').elements.statut.value = suivi.statut;
-    if (filtre.value && filtre.value !== suivi.statut) {
+    const formulaire = carte.querySelector('[data-lamia-suivi]'); if (formulaire) formulaire.elements.statut.value = suivi.statut;
+    if (!dansFiltre(filtre.value, suivi)) {
       demandes = demandes.filter((d) => d.id !== demande.id); carte.remove(); compter();
       if (!demandes.length) liste.innerHTML = '<p class="tdb-carte">Aucune autre demande sur cette page. Actualise ou consulte la page suivante.</p>';
-    }
+    } else carte.outerHTML = rendreDemandeProfilsLamia(demande);
   }
   async function envoyerSuivi(demande, carte, nouveau) {
     if (!Object.hasOwn(ETATS_ACCOMPAGNEMENT, nouveau)) throw erreur('bad_request');
-    const r = confirmer(await appel({ action: 'annonce_accompagnement_suivi', id: demande.id, demande_at: demande.accompagnement_lamia?.demande_at, statut: nouveau }));
+    const r = confirmer(await appel({ action: 'annonce_accompagnement_suivi', id: demande.id, ...gardeDemande(demande), statut: nouveau }));
     if (r.accompagnement_lamia?.statut !== nouveau) throw erreur('temporary_failure');
     return r.accompagnement_lamia;
   }
   panel.addEventListener('submit', async (e) => {
-    const f = e.target, suivi = f.matches('[data-lamia-suivi]'), proposition = f.matches('[data-lamia-proposition]');
-    if (!suivi && !proposition) return;
-    e.preventDefault(); if (occupe || f.hasAttribute('data-lamia-envoi-confirme')) return;
+    const f = e.target, suivi = f.matches('[data-lamia-suivi]'), proposition = f.matches('[data-lamia-proposition]'), decision = f.matches('[data-lamia-decision]');
+    if (!suivi && !proposition && !decision) return;
+    e.preventDefault(); if (occupe || perime || f.hasAttribute('data-lamia-envoi-confirme')) return;
     const carte = f.closest('[data-lamia-demande]'), demande = demandes.find((d) => d.id === carte?.dataset.lamiaDemande);
     if (!demande) return;
     const st = carte.querySelector('[data-lamia-carte-statut]'), g = generation;
-    const nouveau = suivi ? f.elements.statut.value : null;
+    const nouveau = suivi ? f.elements.statut.value : decision ? e.submitter?.value : null;
+    if (decision && !['accepte', 'refuse'].includes(nouveau)) { st.textContent = 'Choisis « Accepter » ou « Ne pas retenir cette demande ».'; return; }
     if (suivi && nouveau === 'propose') { st.textContent = 'Le statut « Proposition envoyée » est enregistré après un envoi confirmé.'; return; }
     verrouiller(true); st.textContent = proposition ? 'Envoi de la proposition…' : 'Enregistrement du suivi…';
     try {
-      if (proposition) {
+      if (decision) {
+        const r = confirmer(await appel({ action: 'annonce_accompagnement_decider', id: demande.id, ...gardeDemande(demande), decision: nouveau, motif: String(f.elements.motif.value || '').trim().slice(0, 1000) }));
+        if (g !== generation) return;
+        if (r.accompagnement_lamia?.decision !== nouveau) throw erreur('temporary_failure');
+        demande.accompagnement_lamia = r.accompagnement_lamia;
+        if (!dansFiltre(filtre.value, r.accompagnement_lamia)) {
+          demandes = demandes.filter((d) => d.id !== demande.id); carte.remove(); compter();
+          if (!demandes.length) liste.innerHTML = '<p class="tdb-carte">Aucune autre demande sur cette page. Actualise ou consulte la page suivante.</p>';
+        } else carte.outerHTML = rendreDemandeProfilsLamia(demande);
+        dire(nouveau === 'accepte' ? 'Accompagnement gratuit accepté. Tu peux examiner les profils disponibles.' : 'Demande non retenue. Ton retour est visible dans son suivi.');
+      } else if (proposition) {
         const r = await proposerProfilLamia(appel, demande, { cible: f.elements.cible.value, message: f.elements.message.value }, () => g === generation);
         if (g !== generation) return;
         if (r.erreurSuivi) {
           f.setAttribute('data-lamia-envoi-confirme', ''); carte.querySelector('[data-lamia-noter]').hidden = false;
           st.textContent = `Proposition envoyée. Son suivi n’a pas été enregistré. ${messageErreur(r.erreurSuivi)} Utilise le bouton de reprise du suivi, sans renvoyer la proposition.`;
+          if (['preference_concurrente', 'demande_retiree', 'demande_absente'].includes(r.erreurSuivi.code)) { perime = true; dire('Proposition envoyée ; la demande a changé. Actualise pour reprendre le suivi sans renvoyer.', true); }
         } else {
           noter(demande, carte, r.suivi); f.reset(); st.textContent = 'Proposition envoyée et suivi enregistré. La personne reste libre de répondre.';
           dire('Proposition envoyée et suivi enregistré.');
@@ -139,6 +195,8 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     } catch (err) {
       if (g !== generation) return;
       st.textContent = ERREURS[err.code] || (proposition ? 'L’envoi n’a pas été confirmé. Vérifie les propositions dans sa fiche avant de réessayer.' : 'Le suivi n’a pas été enregistré. Réessaie.');
+      if (['forbidden', 'login_required'].includes(err.code)) { vider(); dire(messageErreur(err), true); }
+      else if (['preference_concurrente', 'demande_retiree', 'demande_absente', 'acceptation_abonnement'].includes(err.code)) { perime = true; dire('La demande a changé. Actualise la file avant toute nouvelle action.', true); }
     } finally { if (g === generation) verrouiller(false); }
   });
   panel.addEventListener('click', async (e) => {
@@ -148,6 +206,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     if (e.target.closest('[data-lamia-suivants]') && suivante) return void charger(page + 1);
     const voir = e.target.closest('[data-lamia-voir-cible]'), reprise = e.target.closest('[data-lamia-noter]');
     if (!voir && !reprise) return;
+    if (perime && reprise) return;
     const carte = e.target.closest('[data-lamia-demande]'), demande = demandes.find((d) => d.id === carte?.dataset.lamiaDemande);
     if (!demande) return;
     const f = carte.querySelector('[data-lamia-proposition]'), st = carte.querySelector('[data-lamia-carte-statut]');
@@ -161,5 +220,9 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     finally { if (g === generation) verrouiller(false); }
   });
   filtre.addEventListener('change', () => void charger(0));
-  return { charger, effacer() { generation += 1; verrouiller(false); vider(); dire(''); } };
+  return { charger, rafraichir() {
+    // Un rafraîchissement automatique ne doit pas effacer un mot ou une cible en cours de saisie.
+    if ([...panel.querySelectorAll('textarea,input')].some((e) => String(e.value || '').trim())) return;
+    return charger();
+  }, effacer() { generation += 1; perime = false; verrouiller(false); vider(); dire(''); } };
 }

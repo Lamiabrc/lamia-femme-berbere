@@ -103,15 +103,18 @@ test('relier sa fiche à son compte : seulement avec le bon jeton, et une seule 
 test('intérêt reçu : la personne voit la fiche anonyme (sans prénom) et répond oui → réciproque, Lamia prévenue', async () => {
   const { ctx, alertes, fiches, patches } = monde();
   fiches[0].user_id = 'u-1';
-  const demandeur = { id: '11111111-1111-1111-1111-111111111111', ref: 12, prenom: 'Karim', email: 'k@example.com', genre: 'homme', birth_date: '1980-01-01', ville: 'Lyon', pays: 'France', profil: 'Sérieux.', recherche: 'Une femme douce.', status: 'publiee', matching: {} };
+  const demandeur = { id: '11111111-1111-1111-1111-111111111111', user_id: 'u-demandeur', ref: 12, prenom: 'Karim', email: 'k@example.com', genre: 'homme', birth_date: '1980-01-01', ville: 'Lyon', pays: 'France', profil: 'Sérieux.', recherche: 'Une femme douce.', status: 'publiee', matching: {} };
   const interet = { id: '22222222-2222-2222-2222-222222222222', cible_ref: 5020, demandeur_id: demandeur.id, created_at: '2026-10-30T20:00:00Z', statut: 'a_traiter', reciproque: false, annonces: demandeur };
   const read0 = ctx.read;
   const c = { ...ctx, user: { id: 'u-1', email: 'moi@example.com' }, call:async(u,o={})=>{
+    if(u === '/auth/v1/admin/users/u-1') return Response.json({ id: 'u-1', email: 'moi@example.com' });
+    if(u === '/auth/v1/admin/users/u-demandeur') return Response.json({ id: 'u-demandeur', email: 'k@example.com' });
     if(u.startsWith(`/rest/v1/annonce_interets?id=eq.${interet.id}`)&&o.method==='PATCH'){
       if(interet.reponse)return Response.json([]);const v=JSON.parse(o.body);Object.assign(interet,v);patches.push(['annonce_interets',u,v]);return Response.json([interet]);
     }return ctx.call(u,o);
   },read: async (u) => {
-    if (u.startsWith('/rest/v1/annonces?or=')) return [{id:'profil-valide',ref:20,user_id:'u-1',email:'moi@example.com',status:'publiee',fiche_ref:5020}];
+    if (u.startsWith('/rest/v1/annonces?ref=eq.12&') || u.startsWith('/rest/v1/annonces?user_id=in.(u-demandeur)&')) return [demandeur];
+    if (u.startsWith('/rest/v1/annonces?user_id=eq.u-1&')) return [{id:'profil-valide',ref:20,user_id:'u-1',email:'moi@example.com',status:'publiee',fiche_ref:5020}];
     if (u.includes('/annonce_files?annonce_id=eq.profil-valide')) return [{kind:'photo'},{kind:'photo'}];
     if (u.includes('declarations_sincerite')) return [{ user_id: 'u-1' }];
     if (u.startsWith('/rest/v1/profils_outil?user_id=eq.u-1')) return [{ ref: 5020 }];
@@ -123,7 +126,9 @@ test('intérêt reçu : la personne voit la fiche anonyme (sans prénom) et rép
   assert.equal(r.interets.length, 1);
   assert.equal(r.interets[0].fiche.ref, 12);
   assert.equal('prenom' in r.interets[0].fiche, false);
-  const d = await (await handleAnnonces('annonce_repondre_interet', { id: interet.id, reponse: 'oui' }, c)).json();
+  const reponse = await handleAnnonces('annonce_repondre_interet', { id: interet.id, reponse: 'oui' }, c);
+  const d = await reponse.json();
+  assert.equal(reponse.status, 200, JSON.stringify(d));
   assert.equal(d.reponse, 'oui');
   assert.ok(patches.some(([t, , v]) => t === 'annonce_interets' && v.reciproque === true));
   assert.match(alertes.at(-1), /réciproque/);

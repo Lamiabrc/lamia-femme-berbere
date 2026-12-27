@@ -6,6 +6,7 @@
 
 import * as P from './pages.mjs';
 import { rooms } from './rooms.mjs';
+import { PORTRAIT_LAMIA, LOGO_TAYRI, remplacerVisuelsLamiaRetires } from '../lib/visuels-lamia.mjs';
 
 // Textes des pages, rangés par pièce (slug).
 const PAGE_FIELDS = {
@@ -33,11 +34,11 @@ export const EDITABLE = [
     { key: `rooms.${r.slug}.welcome`, group: r.name, label: 'Phrase d’accueil (titre de la pièce)' },
     { key: `rooms.${r.slug}.summary`, group: r.name, label: 'Présentation courte (cartes et plan)', long: true },
   ]),
-  { key: 'images.hall-arch', group: 'Images', label: 'Image de l’arche du Hall', image: true, def: '/images/marque/lamia-logo-600.webp' },
+  { key: 'images.hall-arch', group: 'Images', label: 'Image de l’arche du Hall', image: true, def: LOGO_TAYRI },
   { key: 'images.hall-medal', group: 'Images', label: 'Médaillon rond du Hall', image: true, def: '/images/collier/collier-kabyle-15g-detail-320.webp' },
-  { key: 'images.salle-decor', group: 'Images', label: 'Décor de la salle vidéo du bal (fond flouté derrière les vidéos)', image: true, def: '/images/lamia/boudoir-speed-dating-1024.webp' },
-  { key: 'images.salle-accueil', group: 'Images', label: 'Image d’accueil dans la salle vidéo, avant l’arrivée de Lamia (format paysage)', image: true, def: '/images/lamia/lamia-salon-1122.webp' },
-  { key: 'images.lamia-portrait', group: 'Images', label: 'Portrait de la page « Qui est Lamia »', image: true, def: '/images/lamia/lamia-salon-900.webp' },
+  { key: 'images.salle-decor', group: 'Images', label: 'Décor de la salle vidéo du bal (fond flouté derrière les vidéos)', image: true, def: '/images/lamia/fond-live-1672.webp' },
+  { key: 'images.salle-accueil', group: 'Images', label: 'Image d’accueil dans la salle vidéo, avant l’arrivée de Lamia (format paysage)', image: true, def: PORTRAIT_LAMIA },
+  { key: 'images.lamia-portrait', group: 'Images', label: 'Portrait de la page « Qui est Lamia »', image: true, def: PORTRAIT_LAMIA },
 ];
 
 function getPath(obj, parts) { return parts.reduce((o, k) => (o == null ? o : o[k]), obj); }
@@ -65,7 +66,7 @@ export function applyOverrides(over = {}) {
     const v = over[f.key];
     if (typeof v !== 'string' || !v.trim()) continue;
     const [root, ...rest] = f.key.split('.');
-    if (f.image) { if (/^(https:\/\/|\/images\/)/.test(v)) images[rest.join('.')] = v; continue; }
+    if (f.image) { if (/^(https:\/\/|\/images\/)/.test(v)) images[rest.join('.')] = remplacerVisuelsLamiaRetires(v); continue; }
     setPath(r[root], rest, v.trim().slice(0, 4000));
   }
   return images;
