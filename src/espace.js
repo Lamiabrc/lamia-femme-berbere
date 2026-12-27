@@ -1459,7 +1459,13 @@ async function discussions(session) {
       ${f.son_couple ? `<p class="aide">${esc(d.avec)} a dit que vous êtes en couple.</p>` : ''}</div>`;
   };
   const vue = (d) => {
-    const msgs = d.messages.map((m) => { const mot = !m.lamia && !m.par_lamia ? lireMot(m.texte) : null; return `<p class="disc-msg ${m.moi ? 'is-moi' : ''}${m.par_lamia ? ' is-lamia' : m.lamia ? ' is-systeme' : ''}${mot ? ' is-mot' : ''}"><span>${m.par_lamia ? '<b class="disc-lamia">Lamia</b>' : ''}${mot ? motHtml(mot, m, d) : esc(m.texte)}</span><small>${esc(heure(m.le))}</small></p>`; }).join('') || (d.ouverte ? `<p class="disc-vide">${salut ? `${esc(salut)}, dis` : 'Dis'} bonjour à ${esc(d.avec)}</p>` : '');
+    // Message « une seule rencontre à la fois » (27 déc. 2026) : le lien devient un bouton vers les formules (pas dans l'appli Play).
+    const texteSysteme = (t) => {
+      const formules = /lamia-femme-berbere\.com\/abonnement\//.test(t);
+      const propre = esc(String(t).replace(/,?\s*(sur|dans « Formules »)?\s*\(?lamia-femme-berbere\.com\/abonnement\/\)?/g, '').replace(/\s+\./g, '.'));
+      return formules && !window.LFB_PLAY ? `${propre} <a class="btn btn-ink disc-formules" href="/abonnement/">Voir les formules</a>` : propre;
+    };
+    const msgs = d.messages.map((m) => { const mot = !m.lamia && !m.par_lamia ? lireMot(m.texte) : null; return `<p class="disc-msg ${m.moi ? 'is-moi' : ''}${m.par_lamia ? ' is-lamia' : m.lamia ? ' is-systeme' : ''}${mot ? ' is-mot' : ''}"><span>${m.par_lamia ? '<b class="disc-lamia">Lamia</b>' : ''}${mot ? motHtml(mot, m, d) : m.lamia && !m.par_lamia ? texteSysteme(m.texte) : esc(m.texte)}</span><small>${esc(heure(m.le))}</small></p>`; }).join('') || (d.ouverte ? `<p class="disc-vide">${salut ? `${esc(salut)}, dis` : 'Dis'} bonjour à ${esc(d.avec)}</p>` : '');
     const numeros = d.echange
       ? `<div class="disc-numeros is-ok"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Vous avez échangé vos numéros. Celui de ${esc(d.avec)} : <a href="tel:${esc(d.son_numero)}"><strong>${esc(d.son_numero)}</strong></a></div>`
       : d.mon_numero
@@ -1545,7 +1551,7 @@ async function discussions(session) {
     bloc.hidden = false;
     resume();
     // Lamia, 27 déc. 2026 : une page Messages vide dit quoi faire, au lieu de rester blanche.
-    const lienLamia = '<a class="disc-lamia" href="/confidences/#conversation"><img src="/images/marque/tayri-coeur.webp" width="36" height="36" alt=""><span><strong>Lamia</strong><small>Ta conversation privée avec Lamia</small></span></a>';
+    const lienLamia = '<a class="disc-lien-lamia" href="/confidences/#conversation"><img src="/images/marque/tayri-coeur.webp" width="36" height="36" alt=""><span><strong>Lamia</strong><small>Ta conversation privée avec Lamia</small></span></a>';
     if (!liste.length) { box.innerHTML = lienLamia + '<div class="disc-vide"><img src="/images/marque/tayri-coeur.webp" width="72" height="72" alt=""><p><strong>Pas encore de discussion</strong></p><p>Quand un cœur est réciproque, votre discussion privée s’ouvre ici.</p><p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Découvrir les profils</a><a class="po-btn-verre" href="/profils-par-lamia/">Demander à Lamia</a></p></div>'; return; }
     const brouillons = Object.fromEntries([...box.querySelectorAll('[data-disc]')].map((a) => [a.dataset.disc, a.querySelector('textarea')?.value || '']));
     box.innerHTML = lienLamia + (aCompleter.length ? `<p class="disc-photos-requises"><strong>Bravo, c’est réciproque ! Complète ton profil pour ouvrir la discussion.</strong> Il te manque : ${esc(aCompleter.join(', '))}. <a class="po-btn" href="/mon-espace/#mon-profil">Compléter mon profil</a></p>` : '') + (photosRequises ? '<p class="disc-photos-requises"><strong>Ajoute tes 2 photos pour continuer.</strong> Sans photo validée, tu ne peux plus écrire dans tes discussions. <a class="text-link" href="#mon-profil">Modifier mon profil</a></p>' : '') + liste.filter((d) => d.ouverte || !d.vide || peutNumero(d) || d.echange || d.mon_numero).map(vue).join('');
