@@ -4,23 +4,34 @@
 
 const ETAPES = [
   { titre: 'Qui c’est', aide: 'Pseudo et lien restent privés : jamais dans l’annonce.', voir: ['pseudo', 'lien_reseau', 'genre', 'age', 'pays', 'ville'] },
-  { titre: 'Statut et enfants', aide: 'Le thème qui pèse le plus dans le matching.', voir: ['situation', 'enfants', 'm_desirEnfants'],
+  { titre: 'Statut et enfants', aide: 'Le thème qui pèse le plus dans le matching.', voir: ['situation', 'enfants', 'm_nbEnfants', 'm_desirEnfants', 'm_situationAdministrative', 'm_accepteSituationEnCours', 'm_accepteSansPapiers'],
     plus: ['m_accepteDivorce', 'm_refuseDivorce', 'm_accepteVeuf', 'm_refuseVeuf', 'm_accepteEnfants', 'm_accepteUnEnfant', 'm_acceptePlusieursEnfants'] },
   { titre: 'Secteur et origines', aide: 'Où la personne vit, d’où elle vient, où elle cherche.', voir: ['village', 'origine', 'secteur'],
     plus: ['m_mobiliteGeographique', 'm_paysRechercheDetail', 'm_regionRechercheDetail', 'm_origineRechercheTags', 'm_kabyleUniquement'] },
-  { titre: 'Valeurs et religion', aide: 'Seul le choix de la religion peut être bloquant.', voir: ['religion', 'pratique', 'religion_recherche', 'pratique_recherche'],
-    plus: ['m_religionAutre', 'm_fermeDifferencePratique', 'm_religionsAcceptees', 'm_rechercheFemmeHidjabiste'] },
-  { titre: 'Études et métier', aide: '', voir: ['etudes', 'metier', 'm_etudesRecherche'], plus: ['m_tailleCm', 'm_situationAdministrative', 'm_proprietaire'] },
+  { titre: 'Valeurs et religion', aide: 'Seules les religions acceptées sont bloquantes.', voir: ['religion', 'pratique', 'm_religionsAcceptees', 'pratique_recherche'],
+    plus: ['m_religionAutre', 'm_fermeDifferencePratique', 'm_rechercheFemmeHidjabiste'] },
+  { titre: 'Études et métier', aide: '', voir: ['etudes', 'm_niveauEtudeDetail', 'm_domaineEtude', 'metier', 'm_etudesRecherche'], plus: ['m_tailleCm', 'm_proprietaire'] },
   { titre: 'Hygiène de vie', aide: '', voir: ['m_sport', 'm_fumeur', 'm_alcool', 'm_chemma'],
-    plus: ['m_mobiliteGeographique', 'm_belleFamille', 'm_gestionEmotionnelle', 'm_rapportReseaux', 'm_impressionEchange'] },
+    plus: ['m_mobiliteGeographique', 'm_impressionEchange'] },
   { titre: 'Son caractère', aide: 'Comment la personne se décrit.', voir: ['caracteristiques'] },
-  { titre: 'Ce qu’elle ou il cherche', aide: 'Le matching s’en sert pour écarter ce qui ne convient pas.', voir: ['age_min', 'age_max'],
+  { titre: 'Ce qu’elle ou il cherche', aide: 'Le matching s’en sert pour écarter ce qui ne convient pas.', voir: ['age_min', 'age_max', 'm_autresCriteresRecherche'],
     plus: ['m_caracteristiquesRecherche', 'm_tailleMinRechercheCm', 'm_sportRecherche', 'm_fumeurRecherche', 'm_alcoolRecherche', 'm_chemmaRecherche'] },
   { titre: 'Exigences absolues', aide: 'Rien de coché : ce sont des préférences souples. Coché : c’est bloquant.', voir: ['m_hardPreferences'] },
   { titre: 'Son annonce', aide: 'Pas de prénom, de photo ni de contact : les numéros, liens et emails sont masqués automatiquement. Sans « Afficher », l’annonce reste invisible jusqu’à la confirmation de la personne.', voir: ['profil', 'recherche', 'publier'], fin: true },
 ];
 // Doublon : « Études » (liste complète) remplace « Niveau d'étude ». Un champ absent n'est pas envoyé.
-const RETIRES = ['m_niveauEtudeCategorie'];
+// « Religion recherchée » (une seule) doublait « Religions acceptées » (Lamia, 27 déc. 2026) : on garde la liste.
+// Belle-famille, désaccord, réseaux sociaux : jamais utilisés (Lamia, 27 déc. 2026).
+const RETIRES = ['m_niveauEtudeCategorie', 'religion_recherche', 'm_religionRecherche', 'm_belleFamille', 'm_gestionEmotionnelle', 'm_rapportReseaux'];
+// Champs qui n'ont de sens que dans un cas (Lamia, 27 déc. 2026).
+const UNIV = ['Universitaire', 'Bac+1', 'Bac+2', 'Bac+3', 'Bac+4', 'Bac+5', 'Doctorat', 'Autre universitaire'];
+const SI = {
+  m_nbEnfants: (f) => f.enfants?.value === 'Oui',
+  m_niveauEtudeDetail: (f) => f.etudes?.value === 'Universitaire',
+  m_domaineEtude: (f) => UNIV.includes(f.etudes?.value),
+  // Fumeur, alcool, chemma recherchés : inutiles pour le profil d'une femme.
+  m_fumeurRecherche: (f) => f.genre?.value !== 'femme', m_alcoolRecherche: (f) => f.genre?.value !== 'femme', m_chemmaRecherche: (f) => f.genre?.value !== 'femme',
+};
 // Libellés trompeurs : la logique ne change pas, seul le texte affiché change.
 const LIBELLES = { m_caracteristiquesRecherche: 'Caractère recherché chez l’autre', m_hardPreferences: 'Ce qui est bloquant' };
 
@@ -35,6 +46,7 @@ export function etapesFiche(form) {
     return champ.closest('fieldset') || champ.closest('label') || champ.closest('.cp-cases');
   };
   for (const nom of RETIRES) bloc(nom)?.remove();
+  const conditions = () => { for (const [nom, ok] of Object.entries(SI)) { const b = bloc(nom); if (b) b.hidden = !ok(form.elements); } };
   for (const [nom, texte] of Object.entries(LIBELLES)) {
     const b = bloc(nom); if (!b) continue;
     const leg = b.querySelector('legend');
@@ -75,6 +87,7 @@ export function etapesFiche(form) {
   // Pourquoi le bouton est grisé (27 déc. 2026) : juste sous les boutons.
   if (pourquoi) nav.after(pourquoi);
   if (statut) form.append(statut);
+  conditions(); form.addEventListener?.('change', conditions);
 
   const pastilles = tete.querySelector('.fe-pastilles');
   pastilles.innerHTML = ETAPES.map((e, i) => `<button type="button" role="tab" data-fe-aller="${i}">${i + 1}. ${e.titre}</button>`).join('');

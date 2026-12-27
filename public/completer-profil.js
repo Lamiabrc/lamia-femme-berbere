@@ -12,27 +12,26 @@ const ETAPES = [
     ['c', 'ville', 'Résidence actuelle', 'texte', true], ['c', 'pays', 'Pays de résidence', 'pays', true], ['c', 'villageOrigine', 'Village d’origine (critère important)', 'texte'],
     ['l', 'origineTags', 'Communauté amazighe / origine', 'origine']]],
   ['2 · Situation de vie', 'Les éléments concrets qui influencent le projet de mariage.', [
-    ['c', 'situation', 'Situation matrimoniale', 'situation', true], ['c', 'enfants', 'Enfants', 'enfants', true], ['c', 'desirEnfants', 'Désir d’enfant', 'desirEnfants'],
-    ['c', 'niveauEtudeCategorie', 'Niveau d’étude', 'etudeCategorie'], ['c', 'profession', 'Profession', 'texte'], ['c', 'tailleCm', 'Taille du profil (cm)', 'nombre'],
-    ['c', 'situationAdministrative', 'Situation administrative', 'situationAdministrative'], ['c', 'proprietaire', 'Propriétaire', 'proprietaire']]],
+    ['c', 'situation', 'Situation matrimoniale', 'situation', true], ['c', 'enfants', 'Enfants', 'enfants', true], ['c', 'nbEnfants', 'Nombre d’enfants', 'nombre'], ['c', 'desirEnfants', 'Désir d’enfant', 'desirEnfants'],
+    ['c', 'niveauEtudeCategorie', 'Niveau d’étude', 'etudeCategorie'], ['c', 'niveauEtudeDetail', 'Niveau universitaire', 'etudeUniv'], ['c', 'domaineEtude', 'Domaine d’étude', 'texte'], ['c', 'profession', 'Profession', 'texte'], ['c', 'tailleCm', 'Taille du profil (cm)', 'nombre'],
+    ['c', 'situationAdministrative', 'Situation administrative', 'situationAdministrativeAdmin'], ['b', 'accepteSituationEnCours', 'Accepte une situation administrative en cours'], ['b', 'accepteSansPapiers', 'Accepte une personne sans papiers'], ['c', 'proprietaire', 'Propriétaire', 'proprietaire']]],
   ['3 · Couple et cadre pratique', 'Famille, mobilité, argent et hygiène de vie.', [
-    ['c', 'mobiliteGeographique', 'Mobilité géographique', 'mobilite'], ['c', 'belleFamille', 'Belle-famille', 'belleFamille'], ['c', 'impressionEchange', 'Impression d’échange', 'impressionEchange'],
-    ['c', 'sport', 'Sport', 'sport'], ['c', 'fumeur', 'Fumeur', 'fumeur'], ['c', 'alcool', 'Alcool', 'alcool'], ['c', 'chemma', 'Chemma', 'chemma'],
-    ['l', 'gestionEmotionnelle', 'Gestion d’un désaccord', 'gestionEmotionnelle'], ['l', 'rapportReseaux', 'Place des réseaux sociaux', 'rapportReseaux']]],
+    ['c', 'mobiliteGeographique', 'Mobilité géographique', 'mobilite'], ['c', 'impressionEchange', 'Impression d’échange', 'impressionEchange'],
+    ['c', 'sport', 'Sport', 'sport'], ['c', 'fumeur', 'Fumeur', 'fumeur'], ['c', 'alcool', 'Alcool', 'alcool'], ['c', 'chemma', 'Chemma', 'chemma']]],
   ['4 · Religion et repères culturels', 'Religion, tradition, famille et caractère utiles au matching.', [
     ['c', 'religion', 'Religion', 'religion', true], ['c', 'religionAutre', 'Précise la religion', 'texte'], ['c', 'pratique', 'Pratique religieuse', 'pratique', true],
-    ['c', 'fermeDifferencePratique', 'Fermé(e) à une différence de pratique', OUINON], ['l', 'religionsAcceptees', 'Religions acceptées chez l’autre (bloquant)', 'religion'],
+    ['c', 'fermeDifferencePratique', 'Fermé(e) à une différence de pratique', OUINON], ['l', 'religionsAcceptees', 'Religion(s) acceptée(s) chez l’autre (bloquant)', 'religion'],
     ['l', 'caracteristiques', 'Caractère', 'caracteristiques']]],
   ['5 · Conditions du partenaire recherché', 'Ce que la personne attend chez l’autre.', [
     ['c', 'age_min', 'Âge min', 'nombre', true], ['c', 'age_max', 'Âge max', 'nombre', true], ['c', 'zoneGeo', 'Zone recherchée', 'zoneGeo', true],
     ['c', 'paysRechercheDetail', 'Précision pays recherché', 'texte'], ['c', 'regionRechercheDetail', 'Précision région recherchée', 'texte'],
-    ['c', 'religionRecherche', 'Religion recherchée', 'religionRecherche'], ['c', 'pratiqueRecherche', 'Pratique recherchée', 'pratiqueRecherche'], ['c', 'etudesRecherche', 'Niveau d’instruction minimum recherché', 'etudesRecherche'],
+    ['c', 'pratiqueRecherche', 'Pratique recherchée', 'pratiqueRecherche'], ['c', 'etudesRecherche', 'Niveau d’instruction minimum recherché', 'etudesRecherche'],
     ['c', 'rechercheFemmeHidjabiste', 'Hidjab chez la femme recherchée', 'hidjab'],
     ['c', 'sportRecherche', 'Sport recherché', 'sport'], ['c', 'fumeurRecherche', 'Fumeur recherché', 'fumeur'], ['c', 'alcoolRecherche', 'Alcool recherché', 'alcool'], ['c', 'chemmaRecherche', 'Chemma recherchée', 'chemma'],
     ['l', 'origineRechercheTags', 'Origines / communautés acceptées', 'origine'],
     ['b', 'kabyleUniquement', 'Kabyle uniquement'], ['b', 'accepteDivorce', 'Accepte divorcé(e)'], ['b', 'refuseDivorce', 'Refuse divorcé(e)'], ['b', 'accepteVeuf', 'Accepte veuf/veuve'], ['b', 'refuseVeuf', 'Refuse veuf/veuve'],
     ['b', 'accepteEnfants', 'Accepte enfants'], ['b', 'accepteUnEnfant', 'Accepte 1 enfant'], ['b', 'acceptePlusieursEnfants', 'Accepte plusieurs enfants'],
-    ['c', 'tailleMinRechercheCm', 'Exigence physique : taille minimum', 'nombre'], ['l', 'caracteristiquesRecherche', 'Rédhibitoire / points bloquants', 'caracteristiques']]],
+    ['c', 'tailleMinRechercheCm', 'Exigence physique : taille minimum', 'nombre'], ['c', 'autresCriteresRecherche', 'Autres critères recherchés', 'zone'], ['l', 'caracteristiquesRecherche', 'Rédhibitoire / points bloquants', 'caracteristiques']]],
   ['6 · Exigences absolues du profil', 'Sans sélection, ces critères restent des préférences souples qui influencent le score. Coché = bloquant (Âge : 0 an de marge ; Localisation : secteur strict).', [
     ['h', 'hardPreferences', 'Exigences absolues']]],
 ];
@@ -41,12 +40,12 @@ const PAR_CLE = new Map(ITEMS.map((i) => [i[1], i]));
 // Menu du profil (Lamia, 26 nov. 2026) : une tuile colorée par thème, dans l'ordre d'importance pour l'algorithme.
 // Chaque champ n'est dans qu'une seule carte ; la définition du champ reste celle des étapes ci-dessus.
 export const CARTES = [
-  { id: 'debut', titre: 'Pour commencer', couleur: '#d9822b', aide: 'Âge du profil et âge recherché.', cles: ['age_min', 'age_max'], plus: true },
-  { id: 'statut', titre: 'Statut et enfants', couleur: '#c2495b', aide: 'Le thème qui pèse le plus : situation, enfants, ce qui est accepté.', cles: ['situation', 'enfants', 'desirEnfants', 'accepteDivorce', 'refuseDivorce', 'accepteVeuf', 'refuseVeuf', 'accepteEnfants', 'accepteUnEnfant', 'acceptePlusieursEnfants'] },
+  { id: 'debut', titre: 'Pour commencer', couleur: '#d9822b', aide: 'Âge recherché et autres critères en texte libre.', cles: ['age_min', 'age_max', 'autresCriteresRecherche'], plus: true },
+  { id: 'statut', titre: 'Statut et enfants', couleur: '#c2495b', aide: 'Le thème qui pèse le plus : situation, enfants, ce qui est accepté.', cles: ['situation', 'enfants', 'nbEnfants', 'desirEnfants', 'situationAdministrative', 'accepteSituationEnCours', 'accepteSansPapiers', 'accepteDivorce', 'refuseDivorce', 'accepteVeuf', 'refuseVeuf', 'accepteEnfants', 'accepteUnEnfant', 'acceptePlusieursEnfants'] },
   { id: 'lieu', titre: 'Secteur géographique', couleur: '#2f8f83', aide: 'Résidence, origine et zone recherchée.', cles: ['ville', 'pays', 'villageOrigine', 'mobiliteGeographique', 'zoneGeo', 'paysRechercheDetail', 'regionRechercheDetail'] },
-  { id: 'valeurs', titre: 'Valeurs et religion', couleur: '#6c5ba7', aide: 'Religion, pratique, et ce qui est cherché chez l’autre.', cles: ['religion', 'religionAutre', 'pratique', 'fermeDifferencePratique', 'religionsAcceptees', 'religionRecherche', 'pratiqueRecherche', 'rechercheFemmeHidjabiste'] },
-  { id: 'pro', titre: 'Professionnel', couleur: '#3a6fb0', aide: 'Études et profession.', cles: ['niveauEtudeCategorie', 'profession', 'etudesRecherche'] },
-  { id: 'vie', titre: 'Hygiène de vie et personnalité', couleur: '#d4577a', aide: 'Mode de vie, caractère, vie à deux.', cles: ['fumeur', 'alcool', 'sport', 'chemma', 'fumeurRecherche', 'alcoolRecherche', 'sportRecherche', 'chemmaRecherche', 'gestionEmotionnelle', 'rapportReseaux', 'belleFamille', 'impressionEchange', 'caracteristiques', 'caracteristiquesRecherche', 'tailleCm', 'tailleMinRechercheCm', 'situationAdministrative', 'proprietaire'] },
+  { id: 'valeurs', titre: 'Valeurs et religion', couleur: '#6c5ba7', aide: 'Religion, pratique, et ce qui est cherché chez l’autre.', cles: ['religion', 'religionAutre', 'pratique', 'fermeDifferencePratique', 'religionsAcceptees', 'pratiqueRecherche', 'rechercheFemmeHidjabiste'] },
+  { id: 'pro', titre: 'Professionnel', couleur: '#3a6fb0', aide: 'Études et profession.', cles: ['niveauEtudeCategorie', 'niveauEtudeDetail', 'domaineEtude', 'profession', 'etudesRecherche'] },
+  { id: 'vie', titre: 'Hygiène de vie et personnalité', couleur: '#d4577a', aide: 'Mode de vie, caractère, vie à deux.', cles: ['fumeur', 'alcool', 'sport', 'chemma', 'fumeurRecherche', 'alcoolRecherche', 'sportRecherche', 'chemmaRecherche', 'impressionEchange', 'caracteristiques', 'caracteristiquesRecherche', 'tailleCm', 'tailleMinRechercheCm', 'proprietaire'] },
   { id: 'origines', titre: 'Mes origines', couleur: '#b8872b', aide: 'Communauté, origines acceptées.', cles: ['origineTags', 'origineRechercheTags', 'kabyleUniquement'] },
   { id: 'bloquants', titre: 'Exigences bloquantes', couleur: '#5e5a66', aide: 'Sans sélection, ce sont des préférences souples. Coché = bloquant.', cles: ['hardPreferences'] },
 ].map((c) => ({ ...c, items: c.cles.map((k) => PAR_CLE.get(k)).filter(Boolean) }));
@@ -57,7 +56,7 @@ const valeursAnnonce = (a) => ({ ...(a.matching || {}), ville: a.ville, pays: a.
 const valeursFiche = (f) => ({ ...(f.matching || {}), pseudo: f.pseudo, lien_reseau: f.lien_reseau, ville: f.ville, pays: f.pays, villageOrigine: f.village, profession: f.metier, situation: f.situation, enfants: f.enfants, religion: f.religion, pratique: f.pratique, age_min: f.age_min, age_max: f.age_max,
   zoneGeo: f.secteur, religionRecherche: f.religion_recherche, pratiqueRecherche: f.pratique_recherche, origineTags: f.origine || [], caracteristiques: f.caracteristiques || [] });
 const vide = (v) => v == null || v === '' || v === false || (Array.isArray(v) && !v.length);
-const liste_de = (type) => (Array.isArray(type) ? type : O[type] || []);
+const liste_de = (type) => (Array.isArray(type) ? type : type === 'etudeUniv' ? O.etudeDetail?.Universitaire || [] : O[type] || []);
 
 function rendre(it, v, pre = '') {
   const [genre, n, titre, type, cle] = it, nom = pre + n;
@@ -67,6 +66,7 @@ function rendre(it, v, pre = '') {
   const manque = cle && vide(v[n]);
   const entete = `<label class="${manque ? 'cp-manque' : ''}">${esc(titre)}${manque ? ' <em>à compléter</em>' : ''}`;
   if (type === 'texte') return `${entete}<input name="${nom}" maxlength="80" value="${esc(v[n] ?? '')}"></label>`;
+  if (type === 'zone') return `${entete}<textarea name="${nom}" rows="3" maxlength="500" placeholder="Tout ce qui compte et n’est pas dans les cases…">${esc(v[n] ?? '')}</textarea></label>`;
   if (type === 'nombre') return `${entete}<input name="${nom}" type="number" min="0" max="250" value="${esc(v[n] ?? '')}"></label>`;
   return `${entete}<select name="${nom}"><option value="">— non renseigné —</option>${liste_de(type).map((x) => `<option value="${esc(x)}"${v[n] === x ? ' selected' : ''}>${esc(lib(x))}</option>`).join('')}</select></label>`;
 }

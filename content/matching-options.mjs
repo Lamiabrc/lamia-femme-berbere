@@ -35,6 +35,8 @@ export const O = {
   hidjab: ['Pas important', 'Oui', 'Non'],
   // Champs facultatifs ajoutés au formulaire du site (même vocabulaire que l'outil de Lamia).
   situationAdministrative: ['RAS', 'OK', 'Double nationalité'],
+  // Console de Lamia seulement (27 déc. 2026) : la situation réelle et ce que la personne accepte chez l'autre. Jamais affiché aux membres.
+  situationAdministrativeAdmin: ['RAS', 'OK', 'Double nationalité', 'Situation en cours', 'Pas OK'],
   proprietaire: ['Oui', 'Non'],
   rapportReseaux: ['Discret(e) sur les réseaux', 'Actif(ve) sur les réseaux', 'Je partage ma vie privée en ligne', 'Je ne partage pas ma vie privée', 'Pas de réseaux sociaux'],
   gestionEmotionnelle: ['Je garde mon calme', 'Je parle de ce qui ne va pas', 'J’ai besoin de temps seul(e)', 'Je m’emporte vite', 'Je suis très sensible'],
@@ -44,6 +46,7 @@ export const O = {
 
 // Libellés affichés sur le site (avec accents), la valeur envoyée reste celle de l'outil.
 export const LIBELLE = {
+  'Pas OK': 'Sans papiers', 'RAS': 'Rien à signaler',
   'Egypte': 'Égypte', 'Suede': 'Suède', 'Norvege': 'Norvège', 'Bresil': 'Brésil', 'Emirats arabes unis': 'Émirats arabes unis', 'Europe': 'Europe (autre pays)', 'USA': 'États-Unis', 'Golfe': 'Pays du Golfe', 'Mozabite (Algerie)': 'Mozabite (Algérie)', 'Chenoui (Algerie)': 'Chenoui (Algérie)', 'Zenete (Algerie)': 'Zénète (Algérie)', 'Chleuh / Soussi (Maroc)': 'Chleuh / Soussi (Maroc)', 'Rifain (Maroc)': 'Rifain (Maroc)', 'Amazigh du Moyen Atlas (Maroc)': 'Amazigh du Moyen Atlas (Maroc)', 'Amazigh de Tunisie': 'Amazigh de Tunisie', 'Nefoussi (Libye)': 'Nefoussi (Libye)', 'Siwi (Egypte)': 'Siwi (Égypte)', 'Autre Amazigh / Berbere': 'Amazigh (autre)',
   'Algerie': 'Algérie', 'Amerique': 'Amérique', 'Autre que Algerie': 'Ailleurs qu’en Algérie', "N'importe ou": 'Peu importe',
   'Kabyle (Algerie)': 'Kabyle (Algérie)', 'Chaoui (Algerie)': 'Chaoui (Algérie)', 'Touareg (Algerie / Mali / Niger / Libye / Burkina Faso)': 'Touareg', 'Kabyle': 'Kabyle', 'Chaoui': 'Chaoui', 'Algerien(ne)': 'Algérien(ne)', 'Europeen': 'Européen(ne)', 'Autre origine': 'Autre origine',
@@ -103,7 +106,8 @@ export function choixPropres(m = {}) {
     ageEnfants: m.enfants === 'Oui' ? txt(m.ageEnfants, 60) : '',
     desirEnfants: un(m.desirEnfants, O.desirEnfants),
     niveauEtudeCategorie: cat,
-    niveauEtudeDetail: cat ? un(m.niveauEtudeDetail, O.etudeDetail[cat]) : '',
+    niveauEtudeDetail: un(m.niveauEtudeDetail, cat ? O.etudeDetail[cat] : Object.values(O.etudeDetail).flat()),
+    domaineEtude: txt(m.domaineEtude, 80),
     etudesPaysObtention: un(m.etudesPaysObtention, O.etudesPaysObtention),
     profession: txt(m.profession, 80),
     tailleCm: int(m.tailleCm, 120, 230),
@@ -128,7 +132,9 @@ export function choixPropres(m = {}) {
     accepteEnfants: m.accepteEnfants === true,
     acceptePlusieursEnfants: m.acceptePlusieursEnfants === true,
     kabyleUniquement: m.kabyleUniquement === true,
-    situationAdministrative: un(m.situationAdministrative, O.situationAdministrative),
+    situationAdministrative: un(m.situationAdministrative, O.situationAdministrativeAdmin),
+    accepteSituationEnCours: m.accepteSituationEnCours === true,
+    accepteSansPapiers: m.accepteSansPapiers === true,
     proprietaire: un(m.proprietaire, O.proprietaire),
     rapportReseaux: plusieurs(m.rapportReseaux, O.rapportReseaux, 5),
     gestionEmotionnelle: plusieurs(m.gestionEmotionnelle, O.gestionEmotionnelle, 5),
@@ -138,6 +144,7 @@ export function choixPropres(m = {}) {
     hygieneVieRecherche: [un(m.fumeurRecherche, O.fumeur), un(m.sportRecherche, O.sport), un(m.alcoolRecherche, O.alcool), un(m.chemmaRecherche, O.chemma)].filter(Boolean),
     fumeurRecherche: un(m.fumeurRecherche, O.fumeur), sportRecherche: un(m.sportRecherche, O.sport), alcoolRecherche: un(m.alcoolRecherche, O.alcool), chemmaRecherche: un(m.chemmaRecherche, O.chemma),
     contactReseau: txt(m.contactReseau, 200),
+    autresCriteresRecherche: txt(m.autresCriteresRecherche, 500),
     // Comme dans l'outil : exigences absolues, précisions, refus.
     hardPreferences: plusieurs(m.hardPreferences, ['age', 'location', 'origin', 'height', 'money'], 5),
     refuseDivorce: m.refuseDivorce === true && m.accepteDivorce !== true,
@@ -201,10 +208,14 @@ export function versOutil(a, { photoDataUrl = '', aujourdHui = new Date() } = {}
     religionRecherche: m.religionRecherche || '',
     pratiqueRecherche: m.pratiqueRecherche || '',
     etudesRecherche: m.etudesRecherche || '',
+    domaineEtude: m.domaineEtude || '',
+    autresCriteresRecherche: m.autresCriteresRecherche || '',
     rechercheFemmeHidjabiste: m.rechercheFemmeHidjabiste || '',
     caracteristiquesRecherche: m.caracteristiquesRecherche || [],
     // Papiers : « RAS » et « OK » = rien de particulier pour l'outil ; seule la double nationalité est mise en avant.
-    situationAdministrative: m.situationAdministrative === 'Double nationalité' ? 'Double nationalité' : m.situationAdministrative ? 'OK' : '',
+    situationAdministrative: ['Double nationalité', 'Situation en cours', 'Pas OK'].includes(m.situationAdministrative) ? m.situationAdministrative : m.situationAdministrative ? 'OK' : '',
+    accepteSituationEnCours: m.accepteSituationEnCours === true,
+    accepteSansPapiers: m.accepteSansPapiers === true,
     proprietaire: m.proprietaire || '',
     rapportReseaux: m.rapportReseaux || [],
     gestionEmotionnelle: m.gestionEmotionnelle || [],
