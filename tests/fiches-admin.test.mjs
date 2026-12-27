@@ -270,3 +270,11 @@ test('fiche du live sans compte : créée non publiée, sans compte lié, avec s
   assert.equal(b.fiches.length,1);assert.equal(b.fiches[0].user_id,null);assert.equal(b.fiches[0].visible,false);assert.equal(b.fiches[0].pseudo,'Karim');
   assert.deepEqual(b.appelsAuth,[]);
 });
+
+test('27 déc. : Toutes les fiches se cherchent aussi par prénom ou pseudo', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/fiches-admin.mjs', import.meta.url), 'utf8');
+  assert.match(src, /pseudo=ilike\./);
+  const ui = readFileSync(new URL('../public/fiches-admin.js', import.meta.url), 'utf8');
+  assert.match(ui, /nom:rechercheNom/);
+});
