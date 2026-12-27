@@ -18,7 +18,7 @@ test('comptes : toutes les tables démarrent pendant la pagination Auth, qui res
     json: (data) => data,
   });
   assert.equal(appelsAuth.length, 1, 'la page suivante attend la première page Auth');
-  assert.equal(tables.length, 10, 'les huit tables et les deux tables de formules démarrent sans attendre Auth');
+  assert.equal(tables.length, 11, 'toutes les tables démarrent sans attendre Auth');
   assert.ok(tables.some((path) => path.startsWith('/rest/v1/annonce_files?')));
   assert.ok(tables.some((path) => path.startsWith('/rest/v1/abonnements?')));
   assert.ok(tables.some((path) => path.startsWith('/rest/v1/formules_offertes?')));
@@ -26,7 +26,7 @@ test('comptes : toutes les tables démarrent pendant la pagination Auth, qui res
   await immediate();
   assert.equal(appelsAuth.length, 2);
   assert.match(appelsAuth[1], /page=2&per_page=500$/);
-  assert.equal(tables.length, 10, 'aucune table n’est relue lors de la page Auth suivante');
+  assert.equal(tables.length, 11, 'aucune table n’est relue lors de la page Auth suivante');
   authEnAttente.shift()(ok({ users: [] }));
   for (const resolve of tablesEnAttente) resolve([]);
   assert.equal((await chargement).comptes.length, 500);
@@ -103,7 +103,8 @@ test('comptes : chaque carte dit si la personne est en match et si elle a demand
     call: async () => ok({ users: [u(U1, 1), u(U2, 2)] }),
     read: async (path) => {
       if (path.startsWith('/rest/v1/annonces?')) { assert.match(path, /lamia:matching->accompagnement_lamia->actif/); return [{ id: 'a1', ref: 10, user_id: U1, email: 'm1@example.invalid', status: 'publiee', lamia: true }, { id: 'a2', ref: 20, user_id: U2, email: 'm2@example.invalid', status: 'publiee', lamia: null }]; }
-      if (path.startsWith('/rest/v1/annonce_interets?')) return [{ cible_ref: 20, annonces: { ref: 10 } }];
+      if (path.startsWith('/rest/v1/annonce_interets?')) return [{ id: 'i1', cible_ref: 20, annonces: { ref: 10 } }, { id: 'i2', cible_ref: 30, annonces: { ref: 10 } }];
+      if (path.startsWith('/rest/v1/discussions?')) return [{ interet_id: 'i2' }];
       return [];
     },
     json: (data) => data, now: () => new Date('2026-12-27T12:00:00Z'),
