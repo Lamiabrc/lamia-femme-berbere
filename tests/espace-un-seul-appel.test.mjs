@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { creerLecturesEspace } from '../public/espace-lectures.mjs';
 import { backend } from './fake-confidences.mjs';
 import { handleConfidences, LECTURES_ESPACE } from '../lib/confidences.mjs';
 
@@ -26,11 +28,21 @@ test('la réponse groupée est identique à l’appel direct', async () => {
   const d = await appel(be, { action: 'annonce_mes_photos' }, 'N');
   assert.equal(g.status, d.status); assert.deepEqual(g.body, d.body);
 });
-test('côté page : le groupe part avec le profil, chaque bloc le consomme une fois, sinon vrai appel', () => {
+test('côté page : le groupe part avec le profil, chaque bloc le consomme une fois, sinon vrai appel', async () => {
   const s = readFileSync(new URL('../src/espace.js', import.meta.url), 'utf8');
-  assert.match(s, /if \(body\.action === 'annonce_mon_profil'\) lancerGroupe\(session\)/);
-  assert.match(s, /delete \(await groupe\.pret\)\[body\.action\]/);
-  assert.match(s, /return appelProfilDirect\(body, session\)/);
+  const appels = [], session = { user: { id: 'fixture' }, access_token: 'fixture' };
+  const lecturesEspace = creerLecturesEspace({ actionsGroupees: ['annonce_mes_photos'], direct: async b => {
+    appels.push(b.action);
+    return b.action === 'annonce_espace' ? { reponses: { annonce_mes_photos: { status: 200, body: { photos: ['fixture-groupe'] } } } } : { photos: ['fixture-direct'] };
+  } });
+  lecturesEspace.synchroniser(session);
+  const contexte = vm.createContext({ lecturesEspace });
+  const fonction = s.match(/function appelProfil\(body, session, options\) \{[^\n]+/)[0];
+  vm.runInContext(fonction, contexte);
+  await contexte.appelProfil({ action: 'annonce_mon_profil' }, session);
+  assert.deepEqual(await contexte.appelProfil({ action: 'annonce_mes_photos' }, session), { photos: ['fixture-groupe'] });
+  assert.deepEqual(await contexte.appelProfil({ action: 'annonce_mes_photos' }, session), { photos: ['fixture-direct'] });
+  assert.deepEqual(appels, ['annonce_espace', 'annonce_mon_profil', 'annonce_mes_photos']);
 });
 
 test('le groupe mutualise ses lectures identiques et authentifie une seule fois', async () => {

@@ -8,6 +8,7 @@ import { etatCoeurEnvoye, rendreCoeurAnime } from './coeurs-envoyes.mjs';
 import { MOTS_AMOUR, lireMot } from './mots-amour.mjs';
 import { rendreAvisPhotos, stylePhotos } from '/moderation-photos.js';
 import { lireCouple, effacerCouple } from './couple-synchronisation.mjs';
+import { creerLecturesEspace } from '/espace-lectures.mjs';
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
 const aideQ = (texte) => `<details class="aide-q"><summary aria-label="Comprendre"><span aria-hidden="true">?</span></summary><p>${texte}</p></details>`;
@@ -24,6 +25,8 @@ function themeCelib(genre, garder = true) {
 
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
+const titreEspace = $('[data-espace-nom]')?.closest('h1');
+const modeleTitreEspace = titreEspace?.innerHTML;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
 const compteurMatchs = (m) => {
   const cap = capaciteMatchs(m);
@@ -38,6 +41,7 @@ const when = (iso) => new Date(iso).toLocaleString(({ en: 'en-GB', ar: 'ar-DZ' }
 const say = (el, msg, err = false) => { el.textContent = msg; el.classList.toggle('is-error', err); };
 let recovering = false;
 let creationCompteEnCours = false, redirectionCompteEnCours = false;
+let generationRenduEspace = 0;
 
 // Mon espace en mode application : un accueil avec des lignes à toucher, puis un écran par sujet.
 // L'écran affiché vient de l'ancre de l'adresse (#discussion, #interets…), donc tous les anciens liens marchent encore.
@@ -110,7 +114,10 @@ const photosMatch = new Map();
 // Revenir là où on allait après la connexion (ex. l'invitation dans l'espace couple), même après le lien reçu par email.
 try { const r = retourCompte(new URLSearchParams(location.search).get('retour')); if (r) localStorage.setItem('lfb-retour', r); } catch { /* */ }
 async function render() {
+  const demande = ++generationRenduEspace;
   const { data: { session } } = await supabase.auth.getSession();
+  if (demande !== generationRenduEspace) return;
+  synchroniserSessionEspace(session);
   const couple = lireCouple(session?.user?.id);
   const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(couple?.duo);
   if (session && !recovering && !creationCompteEnCours && !redirectionCompteEnCours) { try { const r = retourCompte(localStorage.getItem('lfb-retour')); localStorage.removeItem('lfb-retour'); if (r) { redirectionCompteEnCours = true; location.replace(r); return; } } catch { /* */ } }
@@ -128,7 +135,7 @@ async function render() {
   $('[data-espace-admin]').hidden = u.app_metadata?.role !== 'admin';
   document.body.classList.toggle('espace-est-admin', u.app_metadata?.role === 'admin');
   achats(session);
-  const profilPret = monProfil(session);
+  const profilPret = monProfil(session, { forcer: false });
   choixOuverture();
   mesFiches(session);
   interetsRecus(session, profilPret);
@@ -308,9 +315,12 @@ async function mesBlocages(session) {
 async function demasquages(session) {
   const box = document.querySelector('[data-espace-demasquage]');
   if (!box) return;
+  const lecture = lecturesEspace.capturer(session);
   const appel = async (body) => {
+    lecture.verifier();
     const r = await fetch('/api/bal', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
+    lecture.verifier();
     if (!r.ok) throw new Error(d.error || 'erreur');
     return d;
   };
@@ -335,17 +345,27 @@ async function demasquages(session) {
 const money = (c, cur = 'EUR') => new Intl.NumberFormat(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { style: 'currency', currency: cur || 'EUR' }).format((c || 0) / 100);
 const STATUTS = { pending: 'Paiement en attente', paid: 'Payée', fulfilled: 'Expédiée', shipped: 'Expédiée', cancelled: 'Annulée', refunded: 'Remboursée' };
 // L'état de l'abonnement sert aussi au suivi du profil (quotas du mois).
-let aboPret; const etatAbo = new Promise((r) => { aboPret = r; });
+let aboPret, etatAbo;
+function reinitialiserAbonnement() {
+  aboPret?.(null);
+  etatAbo = new Promise((r) => { aboPret = r; });
+}
+reinitialiserAbonnement();
 async function achats(session) {
   const box = $('[data-espace-achats]');
+  const lecture = lecturesEspace.commencer(session, 'achats'), resoudreAbonnement = aboPret;
+  if (!box || !lecture.courante()) return;
   try {
     // Serveur lent : on réessaie une fois, et on n'affiche jamais « pas d'achat » sur une erreur (ça faisait croire à une commande perdue).
     const charger = () => fetch('/api/mes-achats', { headers: { Authorization: `Bearer ${session.access_token}` } });
-    let r = await charger().catch(() => null);
-    if (!r?.ok) { await new Promise((ok) => setTimeout(ok, 1500)); r = await charger(); }
-    if (!r.ok) throw new Error('achats_indisponibles');
-    const { orders = [], abonnement = null } = await r.json();
-    aboPret(abonnement);
+    const { orders = [], abonnement = null } = await lecturesEspace.charger(session, 'achats', async () => {
+      let r = await charger().catch(() => null);
+      if (!r?.ok) { await new Promise((ok) => setTimeout(ok, 1500)); lecturesEspace.capturer(session).verifier(); r = await charger(); }
+      if (!r.ok) throw new Error('achats_indisponibles');
+      return r.json();
+    });
+    if (!lecture.courante()) return;
+    resoudreAbonnement(abonnement);
     monAbonnement(abonnement, session);
     box.innerHTML = orders.length
       ? orders.map((o) => `<article class="espace-achat">
@@ -355,29 +375,35 @@ async function achats(session) {
           <div class="espace-achat-droite"><strong>${money(o.amount_total_cents, o.currency)}</strong><span class="statut is-${esc(o.status)}">${esc(STATUTS[o.status] || o.status)}</span></div>
         </article>`).join('')
       : '<p>Pas encore d’achat. Tes commandes apparaîtront ici. <a class="text-link" href="/boutique/">Voir la Boutique</a></p>';
-  } catch { aboPret(null); box.innerHTML = '<p>Tes achats ne s’affichent pas pour le moment. Réessaie dans un instant.</p>'; }
+  } catch { if (!lecture.courante()) return; resoudreAbonnement(null); box.innerHTML = '<p>Tes achats ne s’affichent pas pour le moment. Réessaie dans un instant.</p>'; }
 }
 
 // Profil confié à Lamia : état, avantages, modification, fin d'un match en cours.
-const ETAT_PROFIL = { a_verifier: 'En cours de vérification', publiee: '✓ Vérifié', refusee: 'Non retenu pour le moment' };
+const ETAT_PROFIL = { a_verifier: 'En cours de vérification', publiee: 'Profil publié', refusee: 'Non retenu pour le moment' };
 // Ouverture de l'espace : les lectures arrivent en une seule demande, puis chaque bloc prend sa réponse (une seule fois ; ensuite, vrais appels).
 const LECTURES_GROUPEES = new Set(['annonce_coaching', 'annonce_beta_moi', 'annonce_mes_blocages', 'annonce_mes_fiches_outil', 'annonce_propositions', 'annonce_avis_lamia', 'annonce_interets_recus', 'annonce_discussions', 'annonce_mes_photos']);
-let groupe = null;
-function lancerGroupe(session) {
-  if (groupe && Date.now() - groupe.t < 30000) return groupe;
-  const g = { t: Date.now(), pret: null };
-  g.pret = fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'annonce_espace' }), signal: AbortSignal.timeout(20000) })
-    .then((r) => r.json()).then((d) => d.reponses || {}).catch(() => ({}));
-  return (groupe = g);
-}
-async function appelProfil(body, session) {
-  if (body.action === 'annonce_mon_profil') lancerGroupe(session); // part en même temps que le profil
-  if (LECTURES_GROUPEES.has(body.action) && Object.keys(body).length === 1 && groupe && Date.now() - groupe.t < 30000) {
-    const r = (await groupe.pret)[body.action];
-    if (r) { delete (await groupe.pret)[body.action]; if (r.status === 200 && !r.body?.error) return r.body; }
+const lecturesEspace = creerLecturesEspace({ direct: appelProfilDirect, actionsGroupees: LECTURES_GROUPEES });
+function synchroniserSessionEspace(session, options) {
+  if (!lecturesEspace.synchroniser(session, options)) return;
+  generationRenduEspace++;
+  reinitialiserAbonnement();
+  clearInterval(minuterieDiscussions); minuterieDiscussions = null;
+  photosMatch.clear(); voirProfilMatch.fait = false;
+  fichesVues.clear(); delete window.lfbModifierFiche;
+  document.querySelectorAll('.espace-profil-fenetre, .swipe-fenetre').forEach(e => e.remove());
+  document.querySelectorAll('a[data-lien-fiche-prive]').forEach(a => { a.href = '#mes-fiches'; a.removeAttribute('data-lien-fiche-prive'); });
+  if (titreEspace && modeleTitreEspace !== undefined) titreEspace.innerHTML = modeleTitreEspace;
+  contexteCoeurs = null; brouillonReinvitation = null; utilisateurBrouillon = null; messageCoeurs = ''; confirmationReinvitation = null;
+  for (const selecteur of ['[data-espace-profil]', '[data-espace-discussion]', '[data-mes-matchs]', '[data-espace-fiches]', '[data-espace-interets]', '[data-coeurs-envoyes]', '[data-espace-achats]', '[data-espace-abonnement]']) {
+    const box = $(selecteur); if (box) box.innerHTML = '';
   }
-  return appelProfilDirect(body, session);
+  for (const selecteur of ['[data-espace-coaching]', '[data-espace-moderateur]', '[data-espace-beta]', '[data-blocages-liste]', '[data-espace-demasquage]', '[data-espace-salon]', '[data-espace-matchlive]', '[data-espace-propositions]', '[data-incomplet-bloc]', '[data-sincerite-bloc]']) {
+    const box = $(selecteur); if (box) box.innerHTML = '';
+  }
+  for (const selecteur of ['[data-espace-discussion-bloc]', '[data-espace-blocages]', '[data-espace-beta]', '[data-espace-moderateur]', '[data-incomplet-bloc]', '[data-sincerite-bloc]']) { const box = $(selecteur); if (box) box.hidden = true; }
+  for (const selecteur of ['[data-espace-email]', '[data-espace-nom]']) { const e = $(selecteur); if (e) e.textContent = ''; }
 }
+function appelProfil(body, session, options) { return lecturesEspace.lire(body, session, options); }
 async function appelProfilDirect(body, session) {
   // 20 secondes au plus : si le site est saturé, on affiche « Réessaie » au lieu de rester sur « Un instant… ».
   const r = await fetch('/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
@@ -442,16 +468,19 @@ const SANS_RENCONTRE_HTML = `<article class="espace-achat espace-sans-rencontre"
 const CHOIX_HTML = `<div class="espace-choix" data-sans-profil><p>Tu n’as pas encore d’annonce chez Lamia. Qu’est-ce qui t’amène ?</p>
   <p class="espace-sans-liens"><a class="btn btn-ink" href="/rencontres/#confier">Je cherche l’âme sœur</a> <button type="button" class="btn btn-line" data-sans-rencontre="oui">Je viens sans rencontre</button></p>
   <p class="aide">Sans rencontre : boutique, live, coaching de couple, et écrire à Lamia. Gratuit.</p><p class="form-status" data-sans-statut role="status"></p></div>`;
-async function sansProfil(box, session) {
+async function sansProfil(box, session, lecture = lecturesEspace.capturer(session)) {
+  if (!lecture.courante()) return;
   let sans = false;
   try { ({ sans_rencontre: sans } = await appelProfil({ action: 'sans_rencontre' }, session)); } catch { /* on propose le choix */ }
+  if (!lecture.courante()) return;
   box.innerHTML = sans ? SANS_RENCONTRE_HTML : CHOIX_HTML;
   box.querySelectorAll('[data-sans-rencontre]').forEach((b) => b.addEventListener('click', async () => {
+    if (!lecture.courante()) return;
     const oui = b.dataset.sansRencontre === 'oui';
-    if (!oui) { try { await appelProfil({ action: 'sans_rencontre', choisir: false }, session); } catch { /* */ } location.href = '/rencontres/#confier'; return; }
+    if (!oui) { try { await appelProfil({ action: 'sans_rencontre', choisir: false }, session); } catch { /* */ } if (!lecture.courante()) return; location.href = '/rencontres/#confier'; return; }
     b.disabled = true;
-    try { await appelProfil({ action: 'sans_rencontre', choisir: true }, session); box.innerHTML = SANS_RENCONTRE_HTML; sansProfil(box, session); }
-    catch { b.disabled = false; const st = box.querySelector('[data-sans-statut]'); if (st) st.textContent = 'Ça n’a pas marché. Réessaie dans un instant.'; }
+    try { await appelProfil({ action: 'sans_rencontre', choisir: true }, session); if (!lecture.courante()) return; box.innerHTML = SANS_RENCONTRE_HTML; sansProfil(box, session, lecture); }
+    catch { if (!lecture.courante()) return; b.disabled = false; const st = box.querySelector('[data-sans-statut]'); if (st) st.textContent = 'Ça n’a pas marché. Réessaie dans un instant.'; }
   }));
 }
 // Niveau 2 du profil (Lamia, 15 nov. 2026) : à la mise en relation, son match voit le profil complet,
@@ -560,18 +589,21 @@ function choixOuverture() {
   });
 }
 
-async function monProfil(session) {
+async function monProfil(session, { forcer = true } = {}) {
   const box = document.querySelector('[data-espace-profil]');
   if (!box) return;
+  const lecture = lecturesEspace.commencer(session, 'profil');
+  if (!lecture.courante()) return;
   let profilLu = false;
   try {
-    const { profil: p } = await appelProfil({ action: 'annonce_mon_profil' }, session);
+    const { profil: p } = await appelProfil({ action: 'annonce_mon_profil' }, session, { forcer });
+    if (!lecture.courante()) return;
     profilLu = true;
     coeursEnvoyes(p, session);
     if (p?.mon_genre) themeCelib(p.mon_genre);
-    if (!p) { await sansProfil(box, session); return; }
+    if (!p) { await sansProfil(box, session, lecture); return; }
     const photosManquantes = p.photos_disponibles !== false && (Number.isFinite(p.photos) ? p.photos < 2 : p.medias_ok === false);
-    box.innerHTML = `<div class="espace-avatar" data-mon-avatar hidden></div>${p.test ? '<p class="espace-test"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flask-conical"/></svg> <strong>Compte de test.</strong> Il sert uniquement à essayer l’application : il ne voit que les profils de test et ne contacte aucun vrai membre.</p><p class="espace-test-mode"><span>Voir l’espace :</span> <a class="btn btn-ink" href="/mon-espace/" aria-current="page">Célibataire</a> <a class="btn btn-line" href="/notre-couple/?test=1">En couple</a></p>' : ''}<article class="espace-achat"><div><p class="event-date">Profil n° ${esc(p.ref)}</p><h3>${esc(ETAT_PROFIL[p.status] || p.status)}${p.status === 'publiee' && p.piece_identite ? ' · avec pièce d’identité' : ''}</h3>
+    box.innerHTML = `<div class="espace-avatar" data-mon-avatar hidden></div>${p.test ? '<p class="espace-test"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flask-conical"/></svg> <strong>Compte de test.</strong> Il sert uniquement à essayer l’application : il ne voit que les profils de test et ne contacte aucun vrai membre.</p><p class="espace-test-mode"><span>Voir l’espace :</span> <a class="btn btn-ink" href="/mon-espace/" aria-current="page">Célibataire</a> <a class="btn btn-line" href="/notre-couple/?test=1">En couple</a></p>' : ''}<article class="espace-achat"><div><p class="event-date">Profil n° ${esc(p.ref)}</p><h3>${esc(ETAT_PROFIL[p.status] || p.status)}${p.status === 'publiee' && p.piece_identite === true ? ' · Identité vérifiée' : ''}</h3>
       ${p.live ? `<p><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Profil créé en live${p.live_retrouve ? '' : ' (ta fiche est en vérification)'}.</p>` : ''}
       ${p.nb_compatibles !== null && p.nb_compatibles !== undefined ? `<p>D’après notre algorithme, tu pourrais correspondre à ${esc(p.nb_compatibles)} personne(s).</p>` : ''}
       ${p.matchs?.places_en_attente && p.matchs.choix_multiples !== 'non' ? `<div class="espace-multiples" id="multiples" data-multiples>
@@ -602,14 +634,16 @@ async function monProfil(session) {
       <label class="annonce-case espace-photo"><input type="checkbox" data-profil-photo${p.photo_partage ? ' checked' : ''}> <span>Si un match me convient, <strong>ma photo</strong> peut être transmise à la personne avec qui elle me met en relation (et à elle seule).</span></label>
       <p class="form-status" data-profil-statut></p><div data-profil-edition hidden></div>`;
     ecouter(box,'click',async e=>{
+      if (!lecture.courante()) return;
       const changer = e.target.closest('[data-photo-changer],[data-photo-remplacer]');
       if (changer) {
         const zone = box.querySelector('[data-photo-remplacement]'); if (!zone || zone.dataset.envoi === 'oui') return;
         zone.hidden = false;
         try {
           const { monterRemplacementPhoto } = await import('/assets/annonces.js');
+          if (!lecture.courante()) return;
           await monterRemplacementPhoto(zone, { token: session.access_token, photoId: changer.dataset.photoChanger || changer.dataset.photoRemplacer,
-            apres: async () => { await monProfil(session); const st = box.querySelector('[data-profil-statut]'); if (st) st.textContent = '✓ Ta photo a été remplacée.'; },
+            apres: async () => { await monProfil(session); if (!lecturesEspace.capturer(session).courante()) return; const st = box.querySelector('[data-profil-statut]'); if (st) st.textContent = '✓ Ta photo a été remplacée.'; },
             annuler: () => { zone.hidden = true; changer.focus(); } });
           zone.scrollIntoView({ behavior:'smooth', block:'center' });
         } catch { zone.textContent = 'Le choix de la nouvelle photo ne s’ouvre pas. Réessaie dans un instant.'; }
@@ -645,7 +679,7 @@ async function monProfil(session) {
       if (location.hash === '#photos') box.querySelector('#photos')?.scrollIntoView({block:'start'});
     }
     { const zm = box.querySelector('[data-profil-medias]');
-      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); await monterAjoutMedias(zm, { token: session.access_token, deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: async (v) => { await monProfil(session); const st = box.querySelector('[data-ajout-statut]') || box.querySelector('[data-profil-statut]'); if (st) st.textContent = v.erreur || (v.photos < 2 ? '✓ Ta première photo est reçue. Ajoute la seconde quand tu veux.' : '✓ Tes photos sont enregistrées.'); } }); if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
+      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); if (!lecture.courante()) return; await monterAjoutMedias(zm, { token: session.access_token, deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: async (v) => { await monProfil(session); if (!lecturesEspace.capturer(session).courante()) return; const st = box.querySelector('[data-ajout-statut]') || box.querySelector('[data-profil-statut]'); if (st) st.textContent = v.erreur || (v.photos < 2 ? '✓ Ta première photo est reçue. Ajoute la seconde quand tu veux.' : '✓ Tes photos sont enregistrées.'); } }); if (!lecture.courante()) return; if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
     box.querySelector('[data-affichage]')?.addEventListener('click', async (e) => {
       const oui = e.target.closest('[data-affichage-oui]'), non = e.target.closest('[data-affichage-non]');
       if (!oui && !non) return;
@@ -655,7 +689,7 @@ async function monProfil(session) {
         zone.innerHTML = oui ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> C’est noté</h3><p>${r.visible ? `Ton annonce n° ${esc(r.ref)} est maintenant publiée, de façon anonyme.` : 'Ton accord est bien enregistré.'}</p>` : '<p>C’est noté : ton annonce reste masquée.</p>';
       } catch { zone.insertAdjacentHTML('beforeend', '<p class="form-status">Ta réponse n’est pas passée. Réessaie.</p>'); }
     });
-    suivi(box.querySelector('[data-profil-suivi]'), p);
+    suivi(box.querySelector('[data-profil-suivi]'), p, session);
     box.querySelector('[data-profil-photo]').addEventListener('change', async (e) => {
       const st = box.querySelector('[data-profil-statut]'); e.target.disabled = true;
       try { await appelProfil({ action: 'annonce_photo_partage', photo_partage: e.target.checked }, session); st.textContent = e.target.checked ? 'C’est noté : ta photo pourra être transmise à ton match.' : 'C’est noté : ta photo ne sera transmise à personne.'; }
@@ -691,6 +725,7 @@ async function monProfil(session) {
       // Charte déjà signée : le bandeau des valeurs de l'accueil ne s'affiche plus.
       try { if (p.sincerite === true) localStorage.setItem('lfb-charte', '1'); else if (p.sincerite === false) localStorage.removeItem('lfb-charte'); } catch {}
       if (bloc && p.sincerite === false) import('/assets/sincerite.js').then(({ SINCERITE_HTML, brancherSincerite }) => {
+        if (!lecture.courante()) return;
         bloc.innerHTML = SINCERITE_HTML; bloc.hidden = false;
         brancherSincerite(bloc, async () => (await supabase.auth.getSession()).data.session?.access_token, () => { bloc.innerHTML = '<p><strong>✓ Merci, ton engagement est enregistré.</strong></p>'; });
         if (location.hash === '#sincerite') bloc.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -703,10 +738,12 @@ async function monProfil(session) {
     }
     // Tous les boutons « Modifier / Compléter mon profil » ouvrent le formulaire (9 déc. 2026 : seul le premier marchait).
     const ouvrirEdition = async () => {
+      if (!lecture.courante()) return;
       const zone = box.querySelector('[data-profil-edition]');
       if (!zone) return;
       zone.hidden = false;
       const { monterFormulaire } = await import('/assets/annonces.js');
+      if (!lecture.courante()) return;
       if (!zone.dataset.monte) { monterFormulaire(zone, { existant: p, token: session.access_token }); zone.dataset.monte = '1'; }
       zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -722,6 +759,7 @@ async function monProfil(session) {
     // Mes photos : visibles par moi seul·e ici, pour vérifier qu'elles sont bien arrivées. Jamais publiées.
     { const z = box.querySelector('[data-mes-photos]');
       if (z) appelProfil({ action: 'annonce_mes_photos' }, session).then(({ photos = [], medias = [], partage }) => {
+        if (!lecture.courante()) return;
         if (!photos.length) return;
         // Une photo iPhone (HEIC) arrive bien, mais beaucoup de téléphones ne savent pas l'afficher : on le dit et on propose de la remplacer.
         const format = new Map(medias.map((m) => [m.url, m.mime]));
@@ -743,7 +781,7 @@ async function monProfil(session) {
       catch (err) { if (err.code === 'dematch_dans_discussion') { e.target.disabled = false; document.querySelector('[data-espace-discussion-bloc]')?.scrollIntoView({ behavior: 'smooth' }); alert('Vous avez une discussion ouverte : utilise le bouton « Dématcher » sous votre discussion, pour vous dire au revoir.'); return; } box.querySelector('[data-profil-statut]').textContent = 'Ça n’a pas fonctionné. Réessaie, ou écris à Lamia.'; e.target.disabled = false; }
     }));
     return p;
-  } catch { box.innerHTML = '<p>Ton profil ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; if (!profilLu) erreurCoeursEnvoyes(session); return null; }
+  } catch { if (!lecture.courante()) return null; box.innerHTML = '<p>Ton profil ne s’affiche pas pour le moment. Réessaie dans un instant.</p>'; if (!profilLu) erreurCoeursEnvoyes(session); return null; }
 }
 
 // Les demandes envoyées ont leur propre liste dans Mes cœurs. Le paiement n'envoie jamais une réinvitation.
@@ -782,7 +820,6 @@ function erreurCoeursEnvoyes(session) {
   box.querySelector('[data-coeurs-reessayer]').addEventListener('click', () => monProfil(session));
 }
 async function actualiserCoeurs(session, texte = '') {
-  groupe = null;
   const profil = await monProfil(session);
   if (profil) statutCoeurs(texte);
   return profil;
@@ -896,8 +933,10 @@ document.addEventListener('click', (e) => {
 const QUOTAS = { coeur: { nom: 'Cœur', mises: 3, sd: 1 }, passion: { nom: 'Passion', mises: null, sd: 1 }, prestige: { nom: 'Prestige', mises: null, sd: 2 } };
 const ETAT_DEMANDE = { mis_en_relation: 'Match en cours', en_reserve: 'En réserve', pas_compatible: 'Sans suite', dematche: 'Match terminé' };
 const FIN_DEMANDE = { autre: 'Non de sa part', moi: 'Non de ta part', lamia: 'Annulée', indispo: 'Plus disponible' };
-async function suivi(el, p) {
+async function suivi(el, p, session) {
+  const lecture = lecturesEspace.capturer(session);
   const etat = await etatAbo;
+  if (!lecture.courante() || !el || el.isConnected === false) return;
   const a = etat?.abonnement, q = a ? QUOTAS[a.formule] : null, u = etat?.unites || {};
   const s = p.suivi || { mises_total: 0, mises_mois: 0 };
   // Formules du 15 nov. 2026 : matchs illimités, seul le nombre de matchs en même temps change. Court et à jour.
@@ -957,7 +996,8 @@ const NOMS_FORMULES = { coeur: 'Cœur', passion: 'Passion', prestige: 'Prestige'
 const ETATS_ABO = { actif: 'Actif', impaye: 'Paiement à régulariser', en_attente: 'En attente', suspendu: 'Suspendu' };
 function monAbonnement(etat, session) {
   const box = document.querySelector('[data-espace-abonnement]');
-  if (!box) return;
+  const lecture = lecturesEspace.capturer(session);
+  if (!box || !lecture.courante()) return;
   const a = etat?.abonnement, u = etat?.unites || {};
   const date = (d) => new Date(d).toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long', year: 'numeric' });
   const unites = [u.mise_en_relation ? `${u.mise_en_relation} mise(s) en relation` : '', u.speed_dating ? `${u.speed_dating} place(s) de speed dating` : ''].filter(Boolean).join(' · ');
@@ -968,13 +1008,15 @@ function monAbonnement(etat, session) {
         <div class="espace-achat-droite"><button class="btn btn-ink" type="button" data-gerer-abo>${a.resiliation_prevue ? 'Gérer mon abonnement' : 'Me désabonner ou changer'}</button></div></article><p class="aide">${a.resiliation_prevue ? 'Ta résiliation est enregistrée : rien ne sera plus prélevé.' : 'Pour te désabonner : touche ce bouton, puis « Annuler l’abonnement » sur la page sécurisée de Stripe. Ta formule reste active jusqu’à la fin de la période déjà payée.'}</p><p class="form-status" data-gerer-statut></p>`
     : `<p>${unites ? `À l’unité : ${esc(unites)}. ` : ''}Formule Découverte (gratuite) : 1 match en cours à la fois. <a class="text-link" href="/abonnement/">Voir les formules</a></p>`;
   box.querySelector('[data-gerer-abo]')?.addEventListener('click', async (e) => {
+    if (!lecture.courante()) return;
     const st = box.querySelector('[data-gerer-statut]'); e.target.disabled = true; st.textContent = 'Ouverture…';
     try {
       const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'abonnement_gerer' }) });
       const d = await r.json().catch(() => ({}));
+      if (!lecture.courante()) return;
       if (r.ok && d.url) { location.href = d.url; return; }
       throw new Error();
-    } catch { st.textContent = 'La gestion de l’abonnement n’a pas pu s’ouvrir. Écris à Lamia depuis les Confidences.'; e.target.disabled = false; }
+    } catch { if (!lecture.courante()) return; st.textContent = 'La gestion de l’abonnement n’a pas pu s’ouvrir. Écris à Lamia depuis les Confidences.'; e.target.disabled = false; }
   });
 }
 
@@ -1017,6 +1059,7 @@ $('[data-espace-newpass]').addEventListener('submit', async (e) => {
 document.querySelectorAll('[data-espace-logout]').forEach((b) => b.addEventListener('click', async (e) => {
   e.currentTarget.disabled = true;
   e.currentTarget.textContent = 'Déconnexion…';
+  synchroniserSessionEspace(null, { forcer: true });
   effacerCouple();
   try { await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 3000))]); } catch { /* on nettoie quand même */ }
   try { Object.keys(localStorage).filter((k) => k.startsWith('sb-')).forEach((k) => localStorage.removeItem(k)); } catch { /* stockage indisponible */ }
@@ -1070,7 +1113,7 @@ if (/[#&]error_code=otp_expired\b/.test(location.hash)) {
   st?.closest('form')?.scrollIntoView({ block: 'center' });
   history.replaceState(null, '', location.pathname);
 }
-supabase.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') recovering = true; if (!session) effacerCouple(); else lireCouple(session.user?.id); render(); });
+supabase.auth.onAuthStateChange((event, session) => { synchroniserSessionEspace(session); if (event === 'PASSWORD_RECOVERY') recovering = true; if (!session) effacerCouple(); else lireCouple(session.user?.id); render(); });
 render();
 
 // Fiche créée en live avec Lamia, reliée à ce compte depuis le lien personnel.
@@ -1078,17 +1121,20 @@ const ETAT_FICHE = { confirmee: 'Confirmée : visible sur le site, anonyme', en_
 async function mesFiches(session) {
   const box = document.querySelector('[data-espace-fiches]');
   if (!box) return;
+  const lecture = lecturesEspace.commencer(session, 'fiches');
+  if (!lecture.courante()) return;
   try {
     const { fiches = [] } = await appelProfil({ action: 'annonce_mes_fiches_outil' }, session);
+    if (!lecture.courante()) return;
     // « Modifier mon profil » mène droit au formulaire de la fiche : un seul geste.
-    if (fiches[0]?.lien) { window.lfbModifierFiche = `${fiches[0].lien}#modifier`; document.querySelectorAll('a[href="#mes-fiches"]').forEach((x) => { x.href = window.lfbModifierFiche; }); }
+    if (fiches[0]?.lien) { window.lfbModifierFiche = `${fiches[0].lien}#modifier`; document.querySelectorAll('a[href="#mes-fiches"]').forEach((x) => { x.href = window.lfbModifierFiche; x.setAttribute('data-lien-fiche-prive', ''); }); }
     // Fiche créée en live reliée à ce compte : pas besoin d'inviter à « confier un profil ».
-    if (fiches.length) { const sans = document.querySelector('[data-sans-profil]'); if (sans) sans.remove(); else setTimeout(() => document.querySelector('[data-sans-profil]')?.remove(), 1500); }
+    if (fiches.length) { const sans = document.querySelector('[data-sans-profil]'); if (sans) sans.remove(); else setTimeout(() => { if (lecture.courante()) document.querySelector('[data-sans-profil]')?.remove(); }, 1500); }
     box.innerHTML = fiches.map((f) => `<article class="espace-achat"><div><p class="event-date">Fiche n° ${esc(f.ref)} · créée en live avec Lamia</p><h3>${esc(ETAT_FICHE[f.etat] || f.etat)}</h3>
       <p>${esc([f.age && `${f.age} ans`, f.ville, f.pays].filter(Boolean).join(' · '))}</p>
       <p><svg class="ico" aria-hidden="true"><use href="/icones.svg#mail"/></svg> <strong>${esc(f.interets.total)}</strong> personne(s) intéressée(s)${f.interets.mis_en_relation ? ` · ${esc(f.interets.mis_en_relation)} mise(s) en relation` : ''}${f.interets.dernier ? ` · dernier intérêt le ${esc(new Date(f.interets.dernier).toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long' }))}` : ''}</p></div>
       <div class="espace-achat-droite"><a class="btn btn-ink" href="${esc(f.lien)}">Voir ma fiche</a> <a class="btn btn-line" href="${esc(f.lien)}#modifier">Modifier mon profil</a></div></article>`).join('');
-  } catch { box.innerHTML = ''; }
+  } catch { if (!lecture.courante()) return; box.innerHTML = ''; }
 }
 
 // Une différence avec ce que la personne cherche : une ligne rouge sur le profil, jamais une question ni un blocage.
@@ -1261,6 +1307,7 @@ async function avisLamia(session) {
 
 // Intérêts reçus : fiche anonyme de la personne intéressée, et réponse oui / non.
 async function interetsRecus(session, profilPret = null) {
+  const lecture = lecturesEspace.capturer(session);
   const box = document.querySelector('[data-espace-interets]');
   if (!box) return;
   let liste = [], notification = null;
@@ -1282,9 +1329,9 @@ async function interetsRecus(session, profilPret = null) {
       ${secteurLisible(f.secteur) ? `<p><strong>Cherche en :</strong> ${esc(secteurLisible(f.secteur))}</p>` : ''}
       ${rep}${moderation(f.ref)}</div></article>`;
   };
-  const afficher = () => { liste = [...new Map(liste.map((i) => [i.id, i])).values()]; box.innerHTML = `${notification ? `<p class="interet-notification" role="status">${esc(notification.texte)}</p>` : ''}${liste.length ? enDeuxTemps(liste, carte, 'interet', notificationId) : '<p>Aucun nouvel intérêt à traiter pour le moment. Les intérêts terminés ou déjà traités ne créent pas de nouveau match.</p>'}`; const sec = box.closest('section'); if (sec) { sec.hidden = false; if (!sec.dataset.montre && location.hash === `#${sec.id}`) { sec.dataset.montre = '1'; sec.scrollIntoView({ behavior: 'smooth' }); } } };
+  const afficher = () => { if (!lecture.courante()) return; liste = [...new Map(liste.map((i) => [i.id, i])).values()]; box.innerHTML = `${notification ? `<p class="interet-notification" role="status">${esc(notification.texte)}</p>` : ''}${liste.length ? enDeuxTemps(liste, carte, 'interet', notificationId) : '<p>Aucun nouvel intérêt à traiter pour le moment. Les intérêts terminés ou déjà traités ne créent pas de nouveau match.</p>'}`; const sec = box.closest('section'); if (sec) { sec.hidden = false; if (!sec.dataset.montre && location.hash === `#${sec.id}`) { sec.dataset.montre = '1'; sec.scrollIntoView({ behavior: 'smooth' }); } } };
   try { ({ interets: liste = [], notification } = await appelProfil({ action: 'annonce_interets_recus', ...(notificationId ? {notification_id:notificationId} : {}) }, session)); await profilPret;afficher(); }
-  catch { await profilPret;const sec=box.closest('section');if(sec)sec.hidden=false;box.innerHTML = '<p role="status">Les intérêts reçus ne peuvent pas être chargés pour le moment. Cela ne signifie pas que ta liste est vide.</p><button type="button" class="btn btn-line" data-recharger-interets>Réessayer</button>';box.querySelector('[data-recharger-interets]').addEventListener('click',()=>interetsRecus(session));if(sec&&location.hash==='#interets')sec.scrollIntoView({block:'start'});return; }
+  catch { await profilPret;if(!lecture.courante())return;const sec=box.closest('section');if(sec)sec.hidden=false;box.innerHTML = '<p role="status">Les intérêts reçus ne peuvent pas être chargés pour le moment. Cela ne signifie pas que ta liste est vide.</p><button type="button" class="btn btn-line" data-recharger-interets>Réessayer</button>';box.querySelector('[data-recharger-interets]').addEventListener('click',()=>interetsRecus(session));if(sec&&location.hash==='#interets')sec.scrollIntoView({block:'start'});return; }
   ecouter(box, 'click', async (e) => {
     const b = e.target.closest('[data-repondre]');
     if (!b) return;
@@ -1353,6 +1400,8 @@ async function interetsRecus(session, profilPret = null) {
 async function discussions(session) {
   const bloc = document.querySelector('[data-espace-discussion-bloc]'), box = document.querySelector('[data-espace-discussion]');
   if (!bloc || !box) return;
+  const lecture = lecturesEspace.commencer(session, 'discussions');
+  if (!lecture.courante()) return;
   let liste = [], ouverte = null, salut = '', e = '·e';
   clearInterval(minuterieDiscussions);
   const heure = (d) => new Date(d).toLocaleString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -1476,6 +1525,7 @@ async function discussions(session) {
     return `<b class="mot-amour is-${mot.anim}${scellee ? ' is-scellee' : ''}"${scellee ? ` role="button" tabindex="0" data-lettre-ouvrir="${esc(cleLettre)}"` : ''}><b class="mot-amour__deco" aria-hidden="true"></b><b class="mot-amour__texte">${esc(mot.cle === 'lettre' ? mot.ecrit : mot.texte)}</b>${scellee ? '<b class="mot-amour__cachet" aria-hidden="true">ⵣ</b><b class="mot-amour__ouvre">Une lettre scellée pour toi · touche pour l’ouvrir</b>' : ''}</b>`;
   };
   const afficher = () => {
+    if (!lecture.courante()) return;
     bloc.hidden = !liste.length;
     resume();
     if (!liste.length) return;
@@ -1484,9 +1534,26 @@ async function discussions(session) {
     box.querySelectorAll('[data-disc]').forEach((a) => { const t = a.querySelector('textarea'); if (t && brouillons[a.dataset.disc]) t.value = brouillons[a.dataset.disc]; const f = a.querySelector('[data-disc-fil]'); f.scrollTop = f.scrollHeight; });
   };
   let aCompleter = [];
-  const charger = async () => { try { const r = await appelProfil({ action: 'annonce_discussions' }, session); liste = r.discussions || []; motsPremium = Boolean(r.mots_premium); photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null; if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const h1 = $('[data-espace-nom]')?.closest('h1'); if (salut && h1) h1.textContent = salut; } afficher(); } catch { /* */ } };
+  let versionLecture = 0;
+  const charger = async () => {
+    const demande = ++versionLecture;
+    if (!lecture.courante()) return;
+    try {
+      const r = await appelProfil({ action: 'annonce_discussions' }, session);
+      if (!lecture.courante() || demande !== versionLecture) return;
+      liste = r.discussions || []; motsPremium = Boolean(r.mots_premium); photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null;
+      if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const nom = $('[data-espace-nom]'), h1 = nom?.closest('h1'); if (salut && h1) { h1.replaceChildren(nom); nom.textContent = salut; } }
+      afficher();
+    } catch {
+      if (!lecture.courante() || demande !== versionLecture) return;
+      bloc.hidden = false;
+      box.innerHTML = '<p role="status">Tes discussions ne peuvent pas être actualisées pour le moment. Cela ne signifie pas que ta liste est vide.</p><button type="button" class="btn btn-line" data-disc-reessayer>Réessayer</button>';
+      box.querySelector('[data-disc-reessayer]')?.addEventListener('click', charger);
+    }
+  };
   { const h = location.hash.match(/^#dematcher-(.+)$/); if (h) dematchOuvert = decodeURIComponent(h[1]); }
   await charger();
+  if (!lecture.courante()) return;
   if (dematchOuvert && liste.length) box.querySelector(`[data-disc="${CSS.escape(dematchOuvert)}"] [data-disc-dematch-form]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   else if (location.hash === '#discussion' && liste.length) bloc.scrollIntoView({ behavior: 'smooth' });
   // Les nouveaux messages arrivent toutes les 20 secondes tant que la page est ouverte et regardée ;
@@ -1496,6 +1563,7 @@ async function discussions(session) {
   const aSuivre = () => liste.some((d) => d.ouverte || (peutNumero(d) && !d.echange));
   if (aSuivre()) minuterieDiscussions = setInterval(() => { if (aSuivre() && !document.hidden && !dematchOuvert && !box.contains(document.activeElement) && Date.now() - dernierGeste < 15 * 60e3) charger(); }, 20000);
   ecouter(box, 'submit', async (e) => {
+    if (!lecture.courante()) return;
     e.preventDefault();
     const a = e.target.closest('[data-disc]'), id = a?.dataset.disc;
     const bouton = e.target.querySelector('button'); bouton.disabled = true;
@@ -1531,11 +1599,13 @@ async function discussions(session) {
     bouton.disabled = false;
   });
   ecouter(box, 'change', (e) => {
+    if (!lecture.courante()) return;
     if (e.target.name !== 'raison') return;
     const champ = e.target.closest('form').querySelector('[data-dematch-etape]');
     if (champ) champ.hidden = e.target.value !== 'parcours';
   });
   ecouter(box, 'click', async (e) => {
+    if (!lecture.courante()) return;
     const discId = e.target.closest('[data-disc]')?.dataset.disc;
     const effacer = e.target.closest('[data-disc-effacer]');
     if (effacer && discId) {
@@ -1622,7 +1692,7 @@ async function discussions(session) {
       if (avec) await appelProfil({ action: 'annonce_bloquer', ref: avec, motif: 'Discussion signalée' }, session).catch(() => {});
       clearInterval(minuterieDiscussions); await charger(); alert('Merci. La modération est prévenue.'); } catch { alert('Le signalement n’est pas parti. Réessaie.'); }
   });
-  ecouter(box, 'keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea')) { e.preventDefault(); e.target.form.requestSubmit(); } });
+  ecouter(box, 'keydown', (e) => { if (lecture.courante() && e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea')) { e.preventDefault(); e.target.form.requestSubmit(); } });
 }
 
 

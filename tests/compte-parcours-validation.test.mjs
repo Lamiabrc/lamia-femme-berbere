@@ -37,14 +37,14 @@ function inscription({ accepte = true, retour = '/notre-couple/?inviter=1', erre
     FormData: class { constructor(f) { this.data = f.data; } get(k) { return this.data[k] ?? null; } },
     $: (s) => s === '[data-espace-signup]' ? formulaire : {}, say: (_s, texte) => messages.push(texte),
     creerCompte: async (o) => { appels.push(o); if (erreur) throw Object.assign(Error(erreur), { code: erreur }); if (creer) await creer(); },
-    document: { querySelector: () => null }, lireCouple: () => null,
+    document: { querySelector: () => null }, lireCouple: () => null, synchroniserSessionEspace: () => {},
     supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'compte' } } } }), signInWithPassword: async () => { await c.render(); return { error: null }; } } },
   });
   vm.runInContext(commun.match(/function retourCompte[\s\S]*?\n}\r?\n/)[0], c);
   const debut = espace.indexOf("$('[data-espace-signup]').addEventListener('submit'");
   const fin = espace.indexOf('// Arrivée par un lien', debut);
   const render = espace.slice(espace.indexOf('async function render()'), espace.indexOf("  $('[data-espace-newpass]')")) + '\n}';
-  vm.runInContext('let creationCompteEnCours = false, redirectionCompteEnCours = false, recovering = false;\n' + render + '\n' + espace.slice(debut, fin), c);
+  vm.runInContext('let creationCompteEnCours = false, redirectionCompteEnCours = false, recovering = false, generationRenduEspace = 0;\n' + render + '\n' + espace.slice(debut, fin), c);
   return { agir: () => submit({ preventDefault() {}, target: formulaire }), appels, destinations, messages, bouton, stockage };
 }
 

@@ -1,5 +1,15 @@
 # Sources de la version TAYRI en ligne
 
+## Correctifs du 27 décembre 2026 prêts pour validation
+
+La prévisualisation `dpl_3PZq2afnUfQsLTcgVUVF1BNCDD5a` restaure le bandeau et les cinq onglets illustrés de Mon espace, corrige le contraste des accès administratrice et isole les lectures privées par compte et session. Les retours tardifs et dialogues de l’ancien compte sont écartés. Le statut générique devient « Profil publié » ; « Identité vérifiée » reste réservé au contrôle spécifique.
+
+L’arrivée immersive et le fichier vidéo V4 du couple kabyle sont conservés sans modification. Les 162 pages et leurs liens ont été contrôlés ; la suite complète compte 1 229 tests réussis, complétée par 23 tests ciblés après la dernière garde du callback photo. La construction réussit.
+
+Cette prévisualisation attend l’accord de mise en production. La production reste sur le déploiement `dpl_EgxSV8eEaKMaAsBiPrQbN5K384M7` tant que cet accord n’est pas reçu. Les contrôles HTTP de production décrivent donc cette version, tandis que les vérifications locales portent sur les correctifs préparés.
+
+## Livraison déjà déployée
+
 Cette livraison sauvegarde le code déployé sur `https://lamia-femme-berbere.com` par Vercel, version `dpl_EgxSV8eEaKMaAsBiPrQbN5K384M7`, ainsi que les tests et migrations nécessaires à sa maintenance.
 
 Elle comprend notamment l’accueil immersif et l’identité bleu roi/argent/rouge, le parcours de mise en relation avec Lamia, les contrôles de publication et de photos, les corrections de chargement de la console, les statistiques et le formulaire administrateur avec genre, âge et pays modifiables pendant la préparation.
