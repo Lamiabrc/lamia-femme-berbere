@@ -840,6 +840,7 @@ page(
         <h2>Créer mon compte</h2>
         <p>Un compte commun à tous tes parcours TAYRI.</p>
         <label>Prénom<input name="first_name" autocomplete="given-name" maxlength="60" required></label>
+        <label>Ta date de naissance <small>(elle reste privée)</small><input name="birth_date" type="date" autocomplete="bday" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe (8 caractères minimum)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
         <label class="annonce-case"><input type="checkbox" name="legal_accepted" required><span>J’ai 18 ans ou plus et j’accepte les <a href="/conditions-utilisation/">Conditions d’utilisation</a>. J’ai pris connaissance de la <a href="/confidentialite/">Politique de confidentialité</a>.</span></label>
@@ -1280,7 +1281,7 @@ page(
     <h2>Les Confidences sont fermées</h2>
     <p>Lamia t’écrit directement dans ta conversation quand elle a besoin de toi, et tu lui réponds là.</p>
     <p>Tu peux toujours la contacter sur ses réseaux sociaux. Mais là-bas, elle ne saura pas de quel profil tu parles.</p>
-    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere" rel="noopener" target="_blank">Facebook</a></li></ul>
+    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere/" rel="noopener" target="_blank">Facebook</a></li></ul>
     <p data-si-deconnecte><button type="button" class="conf-lien" data-choix="conversation">Me connecter pour voir ma conversation</button></p>
     <p><strong>Un faux profil ou un comportement inquiétant ?</strong> <a class="text-link" href="#signaler">Le signalement reste ouvert à tous les membres.</a></p>
   </div>
@@ -1333,7 +1334,7 @@ page(
       <h3>Lamia ne t’a pas encore écrit</h3>
       <p>Quand elle t’écrira, ta conversation s’ouvrira ici et tu pourras lui répondre.</p>
       <p>Tu peux toujours la contacter sur ses réseaux sociaux. Mais là-bas, elle ne saura pas de quel profil tu parles.</p>
-    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere" rel="noopener" target="_blank">Facebook</a></li></ul>
+    <ul class="conf-reseaux"><li><a href="https://www.tiktok.com/@lamiafemmeberbere" rel="noopener" target="_blank">TikTok</a></li><li data-social="instagram" hidden><a rel="noopener" target="_blank">Instagram</a></li><li><a href="https://www.facebook.com/Lamiafemmeberbere/" rel="noopener" target="_blank">Facebook</a></li></ul>
     </div>
     <form class="conf-composer" data-conv-form novalidate>
       <div data-conv-premier hidden>
@@ -1992,7 +1993,7 @@ page(
     <p class="lamia-boutons"><a class="btn btn-ink" href="/rencontres/">Les Rencontres de Lamia</a><a class="btn btn-line" href="/werdi-ouvre-les-yeux/">Découvrir Werdi</a><a class="btn btn-line" href="/salon/">Retrouver mes lives</a></p>
   </footer>
 </article>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere', 'https://www.instagram.com/lamia_femme_berbere/', 'https://www.youtube.com/@lamiafemmeberbere', 'https://www.linkedin.com/in/lamia-brechet/'] })}</script>`,
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Lamia Bréchet Ighil', alternateName: 'Lamia Femme Berbère', url: SITE_URL + '/lamia-brechet/', image: SITE_URL + '/images/lamia/lamia-salon-900.webp', sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere/'] })}</script>`,
   })
 );
 

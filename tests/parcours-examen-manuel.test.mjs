@@ -78,7 +78,7 @@ test('suppression du brouillon serveur : session obligatoire, propriétaire impo
 test('Mon espace : majorité et conditions exigées avant toute création de compte', async () => {
   const f = baseConfirmationPhotos(); let appels = 0;
   for (const [extra, code] of [[{}, 'adulthood_required'], [{ majeur: true }, 'terms_required']]) {
-    const r = await f.run('annonce_creer_compte', { source: 'mon-espace', email: 'compte@example.test', password: 'motdepasse-test', ...extra }, { call: async () => { appels++; throw Error('interdit avant accords'); } });
+    const r = await f.run('annonce_creer_compte', { source: 'mon-espace', email: 'compte@example.test', password: 'motdepasse-test', birth_date: '1990-01-01', ...extra }, { call: async () => { appels++; throw Error('interdit avant accords'); } });
     assert.equal(r.status, 400); assert.equal(r.error, code);
   }
   assert.equal(appels, 0);

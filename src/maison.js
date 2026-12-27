@@ -4,6 +4,7 @@
 import { SHIPPING_METHODS, shippingFor, MAX_QTY, tvaIncluse, reglagesPropres, taillesDe, supplementTaille, parLettre } from '/assets/shipping.mjs';
 import { RUBRIQUES, rubriqueDe } from '/assets/rubriques.mjs';
 import { creerActualisationCouple, sessionLocale, lireCouple, garderCouple, effacerCouple, CLE_SESSION, CLE_COUPLE } from './couple-synchronisation.mjs';
+import { evenementMesure, domaineMesure, sourceMesure, cheminMesure, configurationMesure, tagsTiersAutorises, pixelMesureAutorise } from '/mesure-acquisition.mjs';
 
 // Frais d'envoi et TVA réglés par Lamia (le serveur recalcule toujours à la commande).
 let REGLAGES = reglagesPropres();
@@ -616,31 +617,31 @@ renderSocials();
   try {
     if (!sessionStorage.getItem('lfb-source')) {
       const utm = new URLSearchParams(location.search).get('utm_source');
-      let src = utm || 'direct';
-      if (!utm && document.referrer) {
-        const h = new URL(document.referrer).hostname;
-        src = /tiktok/.test(h) ? 'tiktok' : /facebook|fb\./.test(h) ? 'facebook' : /instagram/.test(h) ? 'instagram' : /youtube|youtu\.be/.test(h) ? 'youtube' : /google\./.test(h) ? 'google' : /lamia-femme-berbere/.test(h) ? 'direct' : h.replace(/^www\./, '');
-      }
-      sessionStorage.setItem('lfb-source', src.slice(0, 40));
+      sessionStorage.setItem('lfb-source', sourceMesure(document.referrer, utm));
     }
   } catch { /* */ }
   const envoyer = (extra = {}) => {
     try {
-      if (!/lamia-femme-berbere\.com$/.test(location.hostname)) return;
-      const utm = new URLSearchParams(location.search).get('utm_source') || '';
-      const body = JSON.stringify({ action: 'visit', path: location.pathname, ref: document.referrer, utm, ...extra });
+      if (!domaineMesure(location.hostname)) return;
+      let utm = sourceMesure(document.referrer, new URLSearchParams(location.search).get('utm_source'));
+      try { const initiale = sessionStorage.getItem('lfb-source'); if (initiale) utm = sourceMesure('', initiale); } catch { /* provenance de la page */ }
+      const body = JSON.stringify({ action: 'visit', path: cheminMesure(location.pathname), utm, ...extra });
       if (!navigator.sendBeacon?.('/api/admin', new Blob([body], { type: 'application/json' }))) fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
     } catch { /* jamais bloquant */ }
   };
   envoyer();
   // Actions importantes (réservation, précommande…), comptées sans identifier personne.
   window.lfbEvent = (event) => {
+    if (!evenementMesure(event)) return;
     envoyer({ event });
+    let consentement = false;
+    try { consentement = localStorage.getItem('lfb-cookies') === 'oui'; } catch { /* pas d'accord lisible */ }
+    if (!consentement || !tagsTiersAutorises(location)) return;
     try { window.gtag?.('event', event); } catch { /* */ }
     // Pixel Meta (chargé seulement après accord) : événements standard quand ils existent, sinon personnalisés.
     try {
       const std = { inscription_bal: 'CompleteRegistration', annonce_deposee: 'Lead', paiement_ouvert: 'InitiateCheckout', clic_produit: 'ViewContent' }[event];
-      if (window.fbq) std ? window.fbq('track', std) : window.fbq('trackCustom', event);
+      if (window.fbq && pixelMesureAutorise(location, document.referrer)) std ? window.fbq('track', std) : window.fbq('trackCustom', event);
     } catch { /* */ }
   };
   // Temps passé sur la page, envoyé une seule fois quand on la quitte.
@@ -654,7 +655,9 @@ renderSocials();
     const a = e.target.closest('a,button');
     if (!a) return;
     const href = a.getAttribute('href') || '', txt = (a.textContent || '').toLowerCase();
-    if (/r[ée]serv/.test(txt) || /speed-dating\/#/.test(href)) window.lfbEvent('clic_reserver');
+    if (a.matches('[data-cta-parcours-lamia], .lamia-parcours-carte.is-lamia')) window.lfbEvent('parcours_lamia_choisi');
+    else if (a.matches('.lamia-parcours-carte') && href === '/rencontres/swipe/') window.lfbEvent('parcours_libre_choisi');
+    else if (/r[ée]serv/.test(txt) || /speed-dating\/#/.test(href)) window.lfbEvent('clic_reserver');
     else if (/\/produit\//.test(href)) window.lfbEvent('clic_produit');
     else if (/^\/(boutique|ecrin|bibliotheque|grenier)\//.test(href)) window.lfbEvent('clic_boutique');
   }, { capture: true });
@@ -709,7 +712,7 @@ renderSocials();
   const GA = 'G-YZ486LN6LV';
   const PIXEL = '1472644064811166'; // pixel Meta « LFB – site lamia-femme-berbere.com » (compte publicitaire Femme berbère)
   const KEY = 'lfb-cookies';
-  if (!/lamia-femme-berbere\.com$/.test(location.hostname)) return;
+  if (!domaineMesure(location.hostname) || !tagsTiersAutorises(location)) return;
   const lire = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   const ecrire = (v) => { try { localStorage.setItem(KEY, v); } catch { /* */ } };
   function charger() {
@@ -717,7 +720,9 @@ renderSocials();
     window.dataLayer = window.dataLayer || [];
     window.gtag = function gtag() { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', GA, { anonymize_ip: true });
+    const configuration = configurationMesure({ origin: location.origin, pathname: location.pathname, search: location.search, referrer: document.referrer });
+    window.gtag('set', configuration);
+    window.gtag('config', GA, { anonymize_ip: true, ...configuration });
     const s = document.createElement('script');
     s.async = true;
     s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`;
@@ -725,6 +730,7 @@ renderSocials();
     pixel();
   }
   function pixel() {
+    if (!pixelMesureAutorise(location, document.referrer)) return;
     if (window.fbq) return;
     const f = window.fbq = function fbq() { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
     if (!window._fbq) window._fbq = f;
@@ -840,14 +846,31 @@ renderSocials();
     const { titre, liste, copier } = etapes();
     const d = document.createElement('div');
     d.className = 'install-aide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', titre);
-    d.innerHTML = `<div class="install-boite"><button type="button" class="install-fermer" aria-label="Fermer">×</button><p class="install-icone"><img src="/images/marque/tayri-icone-192.png" width="64" height="64" alt=""></p><h2>${titre}</h2><ol>${liste.map((x) => `<li>${x}</li>`).join('')}</ol>${copier ? '<button type="button" class="btn btn-ink" data-copier-lien>Copier le lien du site</button><p class="install-copie" data-copie hidden>Lien copié : colle-le dans ' + (ios ? 'Safari' : 'Chrome') + '.</p>' : ''}</div>`;
+    d.innerHTML = `<div class="install-boite"><button type="button" class="install-fermer" aria-label="Fermer">×</button><p class="install-icone"><img src="/images/marque/tayri-icone-192.png" width="64" height="64" alt=""></p><h2>${titre}</h2><ol>${liste.map((x) => `<li>${x}</li>`).join('')}</ol>${copier ? '<button type="button" class="btn btn-ink" data-copier-lien>Copier le lien du site</button><p data-copie hidden role="status"></p><label data-copie-manuelle hidden>Copie ce lien pour l’ouvrir dans ' + (ios ? 'Safari' : 'Chrome') + '<input type="url" readonly aria-label="Lien du site à copier" data-lien-manuel></label>' : ''}</div>`;
     document.body.appendChild(d);
     const fermer = () => d.remove();
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.install-fermer')) fermer(); });
     addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { fermer(); removeEventListener('keydown', esc); } });
+    const lienManuel = d.querySelector('[data-lien-manuel]');
+    if (lienManuel) {
+      lienManuel.value = `${location.origin}/application/`;
+      lienManuel.addEventListener('focus', () => lienManuel.select());
+    }
     d.querySelector('[data-copier-lien]')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(`${location.origin}/application/`); } catch { /* */ }
-      d.querySelector('[data-copie]').hidden = false;
+      const note = d.querySelector('[data-copie]');
+      const manuel = d.querySelector('[data-copie-manuelle]');
+      try {
+        await navigator.clipboard.writeText(lienManuel.value);
+        note.className = 'install-copie';
+        note.textContent = `Lien copié : colle-le dans ${ios ? 'Safari' : 'Chrome'}.`;
+        manuel.hidden = true;
+      } catch {
+        note.className = '';
+        note.textContent = 'La copie automatique n’a pas fonctionné. Sélectionne le lien ci-dessous pour le copier.';
+        manuel.hidden = false;
+        lienManuel.focus();
+      }
+      note.hidden = false;
     });
   }
   document.addEventListener('click', async (e) => {

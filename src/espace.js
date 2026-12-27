@@ -1,3 +1,4 @@
+import { verifierNaissance, dateMajorite } from '/majorite.mjs';
 // Mon espace : connexion, mot de passe, soirées réservées, liens d'administration.
 import { createClient } from '/vendor/supabase.mjs';
 import { creerCompte, api, retourCompte } from './confidences-commun.js';
@@ -1077,11 +1078,15 @@ $('[data-espace-mdp]').addEventListener('submit', async (e) => {
   say(st, 'C’est enregistré : ton nouveau mot de passe est actif.');
 });
 
+const naissanceInscription = $('[data-espace-signup] [name=birth_date]');
+if (naissanceInscription) naissanceInscription.max = dateMajorite();
 $('[data-espace-signup]').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (creationCompteEnCours || redirectionCompteEnCours) return;
   const f = new FormData(e.target), st = $('[data-signup-status]');
   if (!f.get('legal_accepted')) return say(st, 'Confirme que tu as 18 ans ou plus et que tu acceptes les Conditions d’utilisation après lecture de la Politique de confidentialité.', true);
+  const naissance = verifierNaissance(String(f.get('birth_date') || ''));
+  if (!naissance.ok) return say(st, naissance.error === 'mineur' ? 'Tu dois avoir 18 ans ou plus pour créer ton compte.' : 'Vérifie ta date de naissance.', true);
   let destination = retourCompte(new URLSearchParams(location.search).get('retour'));
   try { destination ||= retourCompte(localStorage.getItem('lfb-retour')); } catch { /* stockage indisponible */ }
   destination ||= '/mon-espace/';
@@ -1089,7 +1094,7 @@ $('[data-espace-signup]').addEventListener('submit', async (e) => {
   creationCompteEnCours = true; if (bouton) bouton.disabled = true;
   say(st, 'Création de ton compte…');
   try {
-    await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace', majeur: true, conditions: true });
+    await creerCompte({ email: String(f.get('email')).trim(), password: String(f.get('password')), prenom: String(f.get('first_name')).trim(), source: 'mon-espace', birth_date: String(f.get('birth_date')), majeur: true, conditions: true });
     const { error } = await supabase.auth.signInWithPassword({ email: String(f.get('email')).trim(), password: String(f.get('password')) });
     if (error) return say(st, 'Ton compte est créé : connecte-toi avec ton e-mail et ton mot de passe.');
     redirectionCompteEnCours = true;

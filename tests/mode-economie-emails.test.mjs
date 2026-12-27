@@ -32,7 +32,7 @@ test('mode économie : le lien de connexion part toujours', async () => {
 
 test('mode économie : la confirmation de compte reste un email essentiel', async () => {
   const s = serveur(base);
-  const r = await s.appeler({ action: 'annonce_creer_compte', email: 'nadia@exemple.fr', password: 'Motdepasse12', prenom: 'Nadia', source: 'site' });
+  const r = await s.appeler({ action: 'annonce_creer_compte', birth_date: '1994-05-12', email: 'nadia@exemple.fr', password: 'Motdepasse12', prenom: 'Nadia', source: 'site' });
   assert.equal(r.body.confirmation_requise, true, JSON.stringify(r));
   assert.equal(r.body.a_reconfirmer, undefined);
   assert.equal(s.be.mails.length, 1);

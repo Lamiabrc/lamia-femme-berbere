@@ -1,3 +1,4 @@
+import { verifierNaissance, dateMajorite } from '/majorite.mjs';
 // Espace membre : compte, réservation de soirée, alerte confidentielle.
 // Reprend les tables existantes (event_registrations, safety_reports, report_evidence)
 // et la protection serveur (RLS) déjà en place côté Supabase.
@@ -61,11 +62,15 @@ supabase.auth.onAuthStateChange(() => refresh().then(renderWishes));
 
 // ---------------------------------------------------------------- compte
 
+const inscriptionMembre = $('[data-signup]');
+if (inscriptionMembre && !inscriptionMembre.querySelector('[name=birth_date]')) { const label=document.createElement('label'); label.innerHTML=`Ta date de naissance <small>(privée)</small><input name="birth_date" type="date" autocomplete="bday" max="${dateMajorite()}" required>`; inscriptionMembre.prepend(label); }
 $('[data-signup]')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   const email = String(f.get('email')).trim(), password = String(f.get('password'));
-  try { await creerCompte({ email, password, source: 'speed-dating' }); }
+  const birth_date=String(f.get('birth_date')||''), naissance=verifierNaissance(birth_date);
+  if (!naissance.ok) return status($('[data-member-status]'), naissance.error==='mineur'?'Tu dois avoir 18 ans ou plus pour créer ton compte.':'Vérifie ta date de naissance.',true);
+  try { await creerCompte({ email, password, source: 'speed-dating', birth_date }); }
   catch (err) { if (err.code === 'confirmation_requise') return status($('[data-member-status]'), err.message); return status($('[data-member-status]'), err.code === 'compte_existe' ? 'Un espace existe déjà avec cet email : connecte-toi.' : err.code === 'trop_de_demandes' ? 'Trop de tentatives. Réessaie dans une heure.' : err.code === 'mot_de_passe' ? 'Ce mot de passe est trop simple ou trop connu. Choisis-en un autre, d’au moins 8 caractères.' : 'La création n’a pas fonctionné. Réessaie.', true); }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   e.target.reset();

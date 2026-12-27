@@ -1,3 +1,4 @@
+import { verifierNaissance, dateMajorite } from '../public/majorite.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ const commun = await readFile(new URL('../src/confidences-commun.js', import.met
 const esc = commun.split(/\r?\n/).find((s) => s.startsWith('export const esc =')).replace(/^export /, '');
 const zone = { innerHTML: '', addEventListener() {}, insertAdjacentHTML() {}, querySelector: () => null };
 const h = {}, p = {};
-const contexte = vm.createContext({ creerLecteurSessionSwipe, URLSearchParams, location: { search: '?n=5020&t=lien-fictif', hash: '', pathname: '/rencontres/confirmer/' },
+const contexte = vm.createContext({ creerLecteurSessionSwipe, verifierNaissance, dateMajorite, URLSearchParams, location: { search: '?n=5020&t=lien-fictif', hash: '', pathname: '/rencontres/confirmer/' },
   document: { querySelector: (s) => s === '[data-confirmer]' ? zone : s.includes('h1') ? h : p }, createClient: () => ({ auth: {} }),
   PUBLIC_KEY: 'publique-fictive', api: () => { throw Error('API réelle interdite'); }, O, lib });
 vm.runInContext(esc + '\n' + source, contexte);
@@ -36,7 +37,7 @@ function monde() {
   return { controleur, appels, envois, etapes, photos: [{ nom: 'portrait' }, { nom: 'photo-entiere' }], verifier: (v) => { verifier = v; }, echec: (fn) => { echec = fn; }, retour: (v) => { retour = v; }, liaison: (v) => { liaison = v; }, charger: (v) => { charger = v; },
     session: (s, notifier = false) => { actuelle = s; if (notifier) changement('CHANGED', s); }, changements: () => changements, desabonnements: () => desabonnements };
 }
-const finaliser = (m, photos = m.photos) => m.controleur.finaliser({ photos, compteAttendu: 'compte-a' });
+const finaliser = (m, photos = m.photos) => m.controleur.finaliser({ birth_date: '1994-05-12', photos, compteAttendu: 'compte-a' });
 
 test('compte existant : lier puis vérifier/envoyer les photos avant de confirmer, avec le lien précis de fiche', async () => {
   const m = monde(), r = await finaliser(m);
@@ -44,7 +45,7 @@ test('compte existant : lier puis vérifier/envoyer les photos avant de confirme
   assert.deepEqual(m.appels.map(([b]) => b.action), ['annonce_lier_fiche_outil', 'annonce_medias_verifier', 'annonce_confirmer_outil']);
   assert.ok(m.etapes.indexOf('upload') < m.etapes.indexOf('annonce_confirmer_outil'));
   assert.ok(m.appels.every(([b]) => b.n === '5020' && b.t === 'lien-fictif'));
-  assert.deepEqual(copie(m.envois[0]), [m.photos, 'jeton-a', { n: '5020', t: 'lien-fictif' }]);
+  assert.deepEqual(copie(m.envois[0]), [m.photos, 'jeton-a', { n: '5020', t: 'lien-fictif', birth_date: '1994-05-12' }]);
   assert.equal(typeof m.envois[0][2].verifierSession, 'function');
 });
 
@@ -170,7 +171,8 @@ function ecranParcours(options = {}) {
     get innerHTML() { return html; }, set innerHTML(v) {
       if (form) form.isConnected = false; form = null; html = v; elements.clear();
       if (v.includes('data-confirmer-infos')) { elements.set('[data-confirmer-infos]', el()); elements.set('[data-infos-msg]', el()); }
-      if (v.includes('data-email')) form = el({ isConnected: true, email: el({ value: '' }), reportValidity: () => true });
+      if (v.includes('data-naissance-msg')) elements.set('[data-naissance-msg]', el());
+      if (v.includes('data-email')) form = el({ isConnected: true, email: el({ value: 'compte-a@example.test' }), birth_date: el({ value: '1994-05-12' }), reportValidity: () => true });
       if (v.includes('data-compte-ok')) {
         elements.set('[data-compte-msg]', el()); elements.set('[data-compte-ok]', el());
         form = el({ isConnected: true, mdp: el({ value: '' }), reportValidity: () => true, querySelector: (s) => elements.get(s) });
@@ -192,6 +194,27 @@ function ecranParcours(options = {}) {
 }
 const tour = () => new Promise((r) => setImmediate(r));
 const emailEtMotDePasse = async (e) => { e.form().email.value = 'adresse.collee+test@example.test'; await e.soumettre(); e.form().mdp.value = 'mot-de-passe-colle-fictif'; await e.soumettre(); await tour(); };
+
+test('fiche : date mineure ou inconnue bloque avant mot de passe, compte et photos', async () => {
+  for (const birth_date of ['', '2020-05-12']) {
+    const e = ecranParcours({ infosConfirmees: true });
+    e.form().birth_date.value = birth_date;
+    e.form().email.value = 'adulte-presume@example.test';
+    await e.soumettre();
+    assert.match(e.html(), /name="birth_date"/);
+    assert.ok(e.el('[data-naissance-msg]').textContent);
+    assert.doesNotMatch(e.html(), /name="mdp"|data-e3-fichiers/);
+    assert.deepEqual(e.appels.creations, []); assert.deepEqual(e.appels.connexions, []);
+  }
+});
+
+test('finalisation appelée directement sans date ou avec date mineure : aucun appel serveur', async () => {
+  for (const birth_date of [undefined, '2020-05-12']) {
+    const m = monde();
+    await assert.rejects(m.controleur.finaliser({ birth_date, photos: m.photos }), e => ['invalid_birth_date', 'mineur'].includes(e.code));
+    assert.deepEqual(m.appels, []); assert.deepEqual(m.envois, []);
+  }
+});
 
 test('premier clic persiste réellement les informations avant le merci et le champ email', async () => {
   const attente = differer(), e = ecranParcours({ confirmerInfos: () => attente.promise });
@@ -216,7 +239,7 @@ test('vrai parcours : email seul puis mot de passe puis deux photos, retry sans 
   e.form().email.value = 'adresse.collee+test@example.test'; await e.soumettre();
   assert.match(e.html(), /Ton mot de passe/); assert.doesNotMatch(e.html(), /data-e3-fichiers/);
   assert.match(e.html(), /autocomplete="new-password"/); e.form().mdp.value = 'mot-de-passe-colle-fictif'; await e.soumettre(); await tour();
-  assert.deepEqual(e.appels.creations, [{ email: 'adresse.collee+test@example.test', password: 'mot-de-passe-colle-fictif', source: 'fiche-live' }]);
+  assert.deepEqual(e.appels.creations, [{ email: 'adresse.collee+test@example.test', password: 'mot-de-passe-colle-fictif', source: 'fiche-live', birth_date: '1994-05-12' }]);
   assert.match(e.html(), /2 photos réelles de toi, avec ton visage visible/); assert.doesNotMatch(e.html(), /plus tard|prouvent que|identité automatique/);
   assert.equal(e.el('[data-photos-ok]').disabled, true); assert.equal(e.appels.envois.length, 0);
   await e.el('[data-e3-fichiers]').ecouteurs.get('change')({ target: { files: [{ nom: 'portrait' }, { nom: 'entier' }], value: '' } });
@@ -241,12 +264,12 @@ test('vérification email requise : aucune photo ni connexion prématurée ; ret
   await emailEtMotDePasse(e); assert.match(e.html(), /Confirme ton email pour continuer/);
   assert.equal(e.appels.connexions.length, 0); assert.doesNotMatch(e.html(), /data-e3-fichiers/); await e.clicGlobal({}, true); assert.equal(reprises, 1);
   const retour = ecranParcours({ infosConfirmees: true, sessionInitiale: session() }); await tour();
-  assert.equal(retour.appels.infos, 0); assert.equal(retour.appels.creations.length, 0); assert.match(retour.html(), /data-photos-ok/);
+  assert.equal(retour.appels.infos, 0); assert.equal(retour.appels.creations.length, 0); assert.match(retour.html(), /name="birth_date"/); await retour.soumettre(); assert.match(retour.html(), /data-photos-ok/);
 });
 
 test('compte connecté non confirmé : premier clic conserve aussi le consentement avant les photos', async () => {
   const e = ecranParcours({ sessionInitiale: session() }); assert.doesNotMatch(e.html(), /data-e3-fichiers/);
-  await e.cliquer('[data-confirmer-infos]'); await tour(); assert.equal(e.appels.infos, 1); assert.match(e.html(), /data-e3-fichiers/);
+  await e.cliquer('[data-confirmer-infos]'); await tour(); assert.equal(e.appels.infos, 1); assert.match(e.html(), /name="birth_date"/); await e.soumettre(); assert.match(e.html(), /data-e3-fichiers/);
   const attente = differer(), quitte = ecranParcours({ confirmerInfos: () => attente.promise }); const clic = quitte.cliquer('[data-confirmer-infos]'); quitte.guide.detruire();
   attente.resolve({ ok: true, ref: 5020, infos_confirmees: true, compte: false }); await clic; assert.doesNotMatch(quitte.html(), /Merci d’avoir|name="email"/);
 });
@@ -257,7 +280,7 @@ test('le vrai export d’upload transmet n/t uniquement quand fournis, et vérif
   const appels = [], fichiers = [], c = vm.createContext({ typeDe: () => 'image/jpeg', envoyerFichierPhoto: async (...a) => fichiers.push(a), api: async (b) => {
     appels.push(copie(b)); return b.action === 'annonce_ajouter_medias' ? { uploads: [{ id: 'upload' }] } : { medias_ok: true };
   } }); vm.runInContext(fonction, c);
-  await c.envoyerPhotosCompte([{ size: 20 }], 'jeton', { n: '5020', t: 'personnel' });
+  await c.envoyerPhotosCompte([{ size: 20 }], 'jeton', { n: '5020', t: 'personnel', birth_date: '1994-05-12' });
   assert.ok(appels.every((b) => b.n === '5020' && b.t === 'personnel')); assert.equal(fichiers.length, 1);
   appels.length = 0; await c.envoyerPhotosCompte([{ size: 20 }], 'jeton'); assert.ok(appels.every((b) => !('n' in b) && !('t' in b)));
 });
@@ -276,4 +299,15 @@ test('déconnexion pendant le premier PUT : aucun deuxième PUT, aucune vérific
   assert.deepEqual(fichiers, ['premier']); assert.equal(appels.length, 1); assert.equal(appels[0][1], 'jeton-frais');
   assert.equal(appels[0][0].action, 'annonce_ajouter_medias'); assert.ok(controles >= 4);
   assert.deepEqual(photos, [{ nom: 'portrait', size: 20 }, { nom: 'entier', size: 30 }]);
+});
+
+test('mesure du vrai parcours : enums seuls, étapes réussies et activation confirmée par le serveur', async () => {
+  const mesures = []; contexte.window = { lfbEvent: (...args) => mesures.push(args) };
+  try {
+    const e = ecranParcours(); await e.cliquer('[data-confirmer-infos]'); await emailEtMotDePasse(e);
+    assert.deepEqual(mesures.map(([nom]) => nom), ['fiche_parcours_ouvert', 'fiche_infos_confirmees', 'fiche_email_valide', 'fiche_acces_confirme', 'fiche_photos_ouvertes']);
+    const m = monde(); m.retour({ ok: false }); await assert.rejects(finaliser(m)); assert.ok(mesures.every(([nom]) => nom !== 'fiche_activation_confirmee'));
+    m.retour(reponse()); await finaliser(m); assert.equal(mesures.at(-1)[0], 'fiche_activation_confirmee');
+    assert.ok(mesures.every((args) => args.length === 1)); assert.doesNotMatch(JSON.stringify(mesures), /5020|adresse|example|mot-de-passe|jeton|birth_date/);
+  } finally { delete contexte.window; }
 });

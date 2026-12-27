@@ -13,7 +13,7 @@ const base={env,user,admin:false,ipHash:'fixture',now:()=>new Date('2026-11-26T1
 test('sans activation : aucune nouvelle table, compte compatible marqué à reconfirmer',async()=>{
  const calls=[];const ctx={...base,env:{SUPABASE_SERVICE_ROLE_KEY:'fixture'},user:null,email:async()=>{throw Error('email inattendu');},read:async p=>{assert.ok(!p.includes('inscription_brouillons'));return [];},call:async(p,o)=>{assert.ok(!p.includes('inscription_brouillons'));calls.push({p,body:JSON.parse(o.body)});return Response.json({user:{id:uid},properties:{action_link:'https://auth.example/verify'}});}};
  const d=await handleAnnonces('annonce_brouillon',{}, {...ctx,user});assert.deepEqual(await d.json(),{ok:true,brouillon:null,local_seulement:true});
- const r=await handleAnnonces('annonce_creer_compte',{email:user.email,password:'motdepasse-test',prenom:'Nina',brouillon:{prenom:'Nina'}},ctx);
+ const r=await handleAnnonces('annonce_creer_compte',{birth_date:'1994-05-12',email:user.email,password:'motdepasse-test',prenom:'Nina',brouillon:{prenom:'Nina'}},ctx);
  assert.equal(r.status,200);assert.equal((await r.json()).a_reconfirmer,true);const maj=calls.find(c=>c.p===`/auth/v1/admin/users/${uid}`);assert.equal(maj.body.user_metadata.a_reconfirmer,true);
 });
 
@@ -45,7 +45,7 @@ test('migration additive : ni anonyme ni membre ne peut lire directement les bro
 
 test('dépôt court : les critères non demandés restent absents, le souhait de rencontre ne contacte personne',async()=>{
  const rows=[],calls=[];
- const r=await handleAnnonces('annonce_deposer',{inscription_version:1,prenom:'Nina',genre:'femme',age:32,ville:'Ville fictive',pays:'France',email:user.email,majeur:true,publication:true,recherche:'Une personne calme avec un projet de vie sincère.',age_min:30,age_max:42,matching:{origineTags:['Kabyle (Algerie)'],zoneGeo:'France'},interet_ref:9,medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},{...base,insert:async(t,row)=>{rows.push({t,row});return {id,ref:900,...row};},call:async(p,o)=>{calls.push({p,o});return Response.json({url:'/fictif'});}});
+ const r=await handleAnnonces('annonce_deposer',{inscription_version:1,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'Ville fictive',pays:'France',email:user.email,majeur:true,publication:true,recherche:'Une personne calme avec un projet de vie sincère.',age_min:30,age_max:42,matching:{origineTags:['Kabyle (Algerie)'],zoneGeo:'France'},interet_ref:9,medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},{...base,insert:async(t,row)=>{rows.push({t,row});return {id,ref:900,...row};},call:async(p,o)=>{calls.push({p,o});return Response.json({url:'/fictif'});}});
  assert.equal(r.status,200);const a=rows.find(x=>x.t==='annonces').row;
  assert.equal(a.matching.accepteDivorce,undefined);assert.equal(a.matching.accepteEnfants,undefined);assert.equal(a.matching.inscriptionVersion,1);assert.equal(a.matching.interetSouhaite,9);
  assert.equal(rows.filter(x=>x.t==='annonce_interets').length,0);assert.ok(!calls.some(x=>x.p.includes('/annonce_interets')));

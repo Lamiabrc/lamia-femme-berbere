@@ -69,5 +69,5 @@ test('visite géolocalisée : pays, région, ville, heure, sans IP enregistrée'
   assert.ok(!JSON.stringify(row).includes('1.2.3.4'));
   const t = fake();
   await handleAdmin(post({ action: 'visit', path: '/', event: 'pirate' }), { env, fetcher: t.fetcher });
-  assert.equal(t.calls.find((c) => c.url.includes('page_views')).body.event, null);
+  assert.equal(t.calls.filter((c) => c.url.includes('page_views')).length, 0);
 });

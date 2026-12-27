@@ -30,13 +30,14 @@ function inscription({ accepte = true, retour = '/notre-couple/?inviter=1', erre
   const stockage = new Map(), destinations = [], appels = [], messages = [], bouton = {};
   if (retour) stockage.set('lfb-retour', retour);
   let submit;
-  const donnees = { email: 'compte@example.test', password: 'motdepasse-test', first_name: 'Pseudo', ...(accepte ? { legal_accepted: 'on' } : {}) };
+  const donnees = { email: 'compte@example.test', password: 'motdepasse-test', first_name: 'Pseudo', birth_date: '1990-01-01', ...(accepte ? { legal_accepted: 'on' } : {}) };
   const formulaire = { addEventListener: (_e, fn) => { submit = fn; }, data: donnees, querySelector: () => bouton, reset() { appels.push('reset'); } };
   const c = vm.createContext({ URL, URLSearchParams, location: { origin: 'https://tayri.example', pathname: '/mon-espace/', search: '', assign: (p) => destinations.push(p), replace: (p) => destinations.push('replace:' + p) },
     localStorage: { getItem: (k) => stockage.get(k) || null, removeItem: (k) => stockage.delete(k) },
     FormData: class { constructor(f) { this.data = f.data; } get(k) { return this.data[k] ?? null; } },
     $: (s) => s === '[data-espace-signup]' ? formulaire : {}, say: (_s, texte) => messages.push(texte),
     creerCompte: async (o) => { appels.push(o); if (erreur) throw Object.assign(Error(erreur), { code: erreur }); if (creer) await creer(); },
+    verifierNaissance: (d) => d ? { ok: true } : { ok: false, error: 'invalid_birth_date' },
     document: { querySelector: () => null }, lireCouple: () => null, synchroniserSessionEspace: () => {},
     supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'compte' } } } }), signInWithPassword: async () => { await c.render(); return { error: null }; } } },
   });
