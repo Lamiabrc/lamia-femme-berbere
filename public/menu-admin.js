@@ -5,7 +5,7 @@
   const T = '/tableau-de-bord#';
   // Console simplifiée (Lamia, 27 déc. 2026) : même menu que le tableau de bord.
   const MENU = [
-    [null, [[T + 'accueil', 'Aujourd’hui', 'house'], ['/confidences-lamia/', 'Messages', 'message-circle'], [T + 'comptes', 'Membres', 'user']]],
+    [null, [[T + 'accueil', 'Aujourd’hui', 'house'], ['/confidences-lamia/', 'Messages', 'message-circle'], [T + 'comptes', 'Membres', 'user'], [T + 'fiches', 'Fiches du live', 'live', 1]]],
     ['Matchs', [[T + 'rencontres', 'À valider', 'circle-check', 1], [T + 'activite', 'Matchs en cours', 'heart', 1], [T + 'profils-lamia', 'Profils par Lamia', 'handshake', 1]]],
     [null, [[T + 'match-direct', 'Live', 'live']]],
     ['Ventes', [[T + 'ventes', 'Ventes', 'credit-card', 1], [T + 'produits', 'Boutique', 'gift', 1], [T + 'agence', 'Agence matrimoniale', 'gem', 1]]],
