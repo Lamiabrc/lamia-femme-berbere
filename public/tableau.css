@@ -927,3 +927,8 @@ html body.tdb h1.tdb-titre, html body.tdb .tdb-main h1, html body.tdb .tdb-main 
 .lamia-algo-alleger { margin-top: 8px; padding: 10px 12px; background: #fbf1dc; border: 1px solid #e2c98f; border-radius: 16px; }
 .lamia-algo-alleger ul:first-of-type { margin: 4px 0 8px; }
 @media (max-width: 620px) { .lamia-algo-ligne { grid-template-columns: 1fr; } .lamia-algo-actions { justify-items: start; grid-auto-flow: column; } }
+/* Cartes en deux colonnes : photos et infos sur une ligne, boutons dessous. */
+body.tdb .lamia-algo-ligne { grid-template-columns: auto minmax(0, 1fr) !important; }
+body.tdb .lamia-algo-actions { grid-column: 1 / -1; display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-start !important; gap: 10px; }
+body.tdb .lamia-algo-actions .btn { position: static !important; margin: 0 !important; }
+body.tdb .lamia-algo-qui strong { white-space: normal; }
