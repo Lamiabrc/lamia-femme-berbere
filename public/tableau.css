@@ -939,3 +939,4 @@ body.tdb .lamia-algo-qui strong { white-space: normal; }
 .fiche-photos-bande a { flex: 0 0 auto; scroll-snap-align: start; }
 .fiche-photos-bande img { display: block; height: 260px; width: auto; max-width: 220px; object-fit: cover; border-radius: 16px; border: 2px solid #c9a24a; background: #fcedf3; }
 @media (max-width: 600px) { .fiche-photos-bande img { height: 200px; max-width: 160px; } }
+.fiche-pourquoi-bloque { margin: 8px 0 0; padding: 8px 12px; background: #fbf1dc; border: 1px solid #e2c98f; border-radius: 12px; color: #5a3d0c; font-weight: 700; }
