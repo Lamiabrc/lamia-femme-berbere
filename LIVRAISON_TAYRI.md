@@ -1,12 +1,18 @@
 # Sources de la version TAYRI en ligne
 
-## Correctifs du 27 décembre 2026 prêts pour validation
+## Correctifs du 27 décembre 2026 publiés après validation
 
-La prévisualisation `dpl_3PZq2afnUfQsLTcgVUVF1BNCDD5a` restaure le bandeau et les cinq onglets illustrés de Mon espace, corrige le contraste des accès administratrice et isole les lectures privées par compte et session. Les retours tardifs et dialogues de l’ancien compte sont écartés. Le statut générique devient « Profil publié » ; « Identité vérifiée » reste réservé au contrôle spécifique.
+Le déploiement `dpl_3PZq2afnUfQsLTcgVUVF1BNCDD5a` restaure le bandeau et les cinq onglets illustrés de Mon espace, corrige le contraste des accès administratrice et isole les lectures privées par compte et session. Les retours tardifs et dialogues de l’ancien compte sont écartés. Le statut générique devient « Profil publié » ; « Identité vérifiée » reste réservé au contrôle spécifique.
 
 L’arrivée immersive et le fichier vidéo V4 du couple kabyle sont conservés sans modification. Les 162 pages et leurs liens ont été contrôlés ; la suite complète compte 1 229 tests réussis, complétée par 23 tests ciblés après la dernière garde du callback photo. La construction réussit.
 
-Cette prévisualisation attend l’accord de mise en production. La production reste sur le déploiement `dpl_EgxSV8eEaKMaAsBiPrQbN5K384M7` tant que cet accord n’est pas reçu. Les contrôles HTTP de production décrivent donc cette version, tandis que les vérifications locales portent sur les correctifs préparés.
+Cette version a été promue sur `https://lamia-femme-berbere.com` après l’accord explicite de mise en production reçu dans la conversation. La résolution du domaine vers le bon déploiement a été vérifiée. Après promotion, les 162 pages et 61 ressources publiques contrôlées répondent correctement ; le bandeau membre, les cinq onglets, le nouveau module et l’arrivée immersive sont présents.
+
+## Dernier ajustement administratrice prêt à publier
+
+La vérification réelle a révélé qu’un compte administratrice également lié à un espace couple pouvait encore avoir son bandeau masqué. Deux conditions d’affichage dans `src/espace.js` et `src/maison.js` exemptent désormais le rôle admin de ce masquage, tout en conservant le parcours des membres en duo. Les deux fragments réels sont testés : **18/18 tests ciblés réussis**, syntaxes valides et construction réussie. Aucun compte, couple ou droit serveur n’est modifié ; l’accueil et la vidéo restent inchangés.
+
+Ce dernier ajustement est prêt dans le déploiement `dpl_6cY2zZeZECQToXkDq9pXrmoeCyEZ`. Sa promotion a été bloquée par le contrôle automatique, qui exige un nouvel accord explicite pour le correctif supplémentaire découvert après l’autorisation précédente. La production reste sur `dpl_3PZq2afnUfQsLTcgVUVF1BNCDD5a` en attendant cet accord.
 
 ## Livraison déjà déployée
 

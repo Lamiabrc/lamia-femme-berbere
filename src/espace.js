@@ -119,7 +119,7 @@ async function render() {
   if (demande !== generationRenduEspace) return;
   synchroniserSessionEspace(session);
   const couple = lireCouple(session?.user?.id);
-  const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(couple?.duo);
+  const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(couple?.duo && session?.user?.app_metadata?.role !== 'admin');
   if (session && !recovering && !creationCompteEnCours && !redirectionCompteEnCours) { try { const r = retourCompte(localStorage.getItem('lfb-retour')); localStorage.removeItem('lfb-retour'); if (r) { redirectionCompteEnCours = true; location.replace(r); return; } } catch { /* */ } }
   $('[data-espace-newpass]').hidden = !recovering;
   $('[data-espace-out]').hidden = !!session || recovering;

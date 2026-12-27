@@ -999,7 +999,7 @@ renderSocials();
     let compte = null, pageActive = true;
     const montrer = (v, duo = false) => {
       liens.forEach((x) => { x.hidden = !v; });
-      const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(duo);
+      const tete = document.querySelector('.tayri-espace-tete'); if (tete) tete.hidden = Boolean(duo && sessionLocale()?.user?.app_metadata?.role !== 'admin');
     };
     const depuisCache = () => {
       const s = sessionLocale(), id = s?.user?.id || null;
