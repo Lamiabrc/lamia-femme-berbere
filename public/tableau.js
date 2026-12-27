@@ -1321,6 +1321,14 @@ function ficheComplete(f) {
 function rendreDetail(d) {
   const box = $('[data-compte-detail]'), c = d.compte;
   const correction = $('[data-compte-fiche-correction]');
+  // Compte supprimé par la personne (27 déc. 2026) : tout ce qui était personnel est effacé ; il reste une coquille anonyme
+  // qui garde le numéro (jamais réattribué) et n'est plus jamais proposée. Rien à faire : on ne montre plus les outils.
+  const supprime = (d.annonces || []).length && (d.annonces || []).every((a) => a.status === 'retiree' && /@annonce\.invalid$/i.test(String(a.email || '')));
+  if (supprime) {
+    correction.hidden = true;
+    box.innerHTML = `<div class="tdb-carte fiche-supprimee"><h3 style="margin-top:0">Compte supprimé par la personne</h3><p>Profil n° ${(d.annonces || []).map((a) => esc(a.ref)).join(', ')} : prénom, photos, textes, e-mail et messages ont été effacés à sa demande. Ce profil n’apparaît plus nulle part et n’est plus jamais proposé.</p><p class="aide">Seul le numéro est gardé, vide, pour ne jamais être donné à quelqu’un d’autre. Il n’y a rien à faire.</p></div>`;
+    return;
+  }
   $('[data-fiche-aller="bloquer"]').hidden = Boolean(d.sans_compte);
   // « Copier le profil » : l'annonce entière et le lien personnel de la fiche (parcours en 4 étapes), à envoyer sur TikTok.
   // Sans fiche du live : on copie son profil du site (8 déc. 2026), avec le lien vers son espace pour le terminer.

@@ -946,3 +946,4 @@ body.tdb .lamia-algo-qui strong { white-space: normal; }
 body.tdb .creation-mode label { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid #ecd5dd; border-radius: 14px; background: #fff; cursor: pointer; text-align: left; }
 body.tdb .creation-mode label:has(input:checked) { border-color: #a3264a; background: #fcedf3; }
 body.tdb .creation-mode input[type="radio"] { width: 20px !important; height: 20px !important; min-height: 0 !important; margin: 0 !important; flex: 0 0 auto; accent-color: #a3264a; }
+.fiche-supprimee { border-left: 4px solid #8a6a2a !important; }
