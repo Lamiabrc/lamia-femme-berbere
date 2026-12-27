@@ -250,3 +250,10 @@ body.tayri-shell #contenu .disc-vide :is(p, strong) { color: var(--ch-texte) !im
 body.tayri-shell #contenu .disc-vide strong { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); font-size: 1.1rem; }
 /* Focus clavier toujours visible (WCAG 2.4.7) */
 body.tayri-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--ch-accent) !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px rgb(255 255 255 / 85%) !important; }
+
+/* Conversation avec Lamia, toujours en tête de Messages (27 déc. 2026) */
+.disc-lamia { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; margin: 0 0 .9rem; border-radius: 14px; background: #fff; border: 1px solid #e7c6d0; color: #5a1530; text-decoration: none; }
+.disc-lamia img { border-radius: 50%; }
+.disc-lamia span { display: flex; flex-direction: column; }
+.disc-lamia small { color: #6b4a57; }
+.lfb-message-lamia { z-index: 60; }

@@ -940,17 +940,27 @@ renderSocials();
 (function messageLamia() {
   try {
     if (location.pathname.startsWith('/confidences') || location.pathname.startsWith('/tableau-de-bord')) return;
-    const jeton = JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
-    if (!jeton) return;
-    fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'mes_non_lus' }) })
-      .then((r) => (r.ok ? r.json() : null)).then((r) => {
-        if (!r?.non_lus) return;
-        const d = document.createElement('div');
-        d.className = 'lfb-testeur-play';
-        d.innerHTML = `<p><strong>Lamia t’a écrit.</strong> ${r.non_lus > 1 ? `${r.non_lus} messages t’attendent` : 'Un message t’attend'} dans ta conversation privée.</p><p><a class="btn btn-ink" href="/confidences/#conversation">Lire</a> <button type="button" class="btn btn-line" data-plus-tard>Plus tard</button></p>`;
-        d.querySelector('[data-plus-tard]').onclick = () => d.remove();
-        setTimeout(() => document.body.append(d), 1500);
-      }).catch(() => {});
+    const jeton = () => JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token;
+    if (!jeton()) return;
+    // Vérifié à l'ouverture, puis chaque minute tant que la page est affichée (au plus 1 h) :
+    // quand Lamia écrit en direct pendant le live, le membre le voit sans recharger (27 déc. 2026).
+    let vu = 0, ferme = 0, tours = 0, d = null;
+    const verifier = () => {
+      if (document.hidden || !jeton()) return;
+      fetch('/api/confidences', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` }, body: JSON.stringify({ action: 'mes_non_lus' }) })
+        .then((r) => (r.ok ? r.json() : null)).then((r) => {
+          if (!r?.non_lus) { d?.remove(); d = null; vu = 0; return; }
+          if (r.non_lus === vu || r.non_lus <= ferme) return;
+          vu = r.non_lus;
+          const direct = r.dernier && Date.now() - new Date(r.dernier).getTime() < 20 * 60e3;
+          if (!d) { d = document.createElement('div'); d.className = 'lfb-testeur-play lfb-message-lamia'; document.body.append(d); }
+          d.innerHTML = `<p><strong>${direct ? '🔴 Lamia est en live sur ton profil !' : 'Lamia t’a écrit.'}</strong> ${r.non_lus > 1 ? `${r.non_lus} messages t’attendent` : 'Un message t’attend'} dans ta conversation privée.</p><p><a class="btn btn-ink" href="/confidences/#conversation">${direct ? 'Lui répondre' : 'Lire'}</a> <button type="button" class="btn btn-line" data-plus-tard>Plus tard</button></p>`;
+          d.querySelector('[data-plus-tard]').onclick = () => { ferme = vu; d.remove(); d = null; };
+        }).catch(() => {});
+    };
+    setTimeout(verifier, 1500);
+    const t = setInterval(() => { if (++tours > 60) clearInterval(t); else verifier(); }, 60e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) verifier(); });
   } catch { /* */ }
 })();
 

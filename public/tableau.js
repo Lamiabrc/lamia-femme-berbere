@@ -1355,14 +1355,18 @@ function rendreDetail(d) {
     if (!l.length) return (d.annonces || []).length ? '<div class="tdb-carte fiche-photos-haut"><p class="aide">Aucune photo sur ce profil.</p></div>' : '';
     return `<div class="tdb-carte fiche-photos-haut"><div class="fiche-photos-bande">${l.map((m, i) => `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="Photo ${i + 1} de ${esc(m.prenom || 'ce profil')} · n° ${esc(m.ref)}" loading="${i < 3 ? 'eager' : 'lazy'}"></a>`).join('')}</div></div>`;
   })();
+  const refMatch = (d.annonces || []).find((x) => ['publiee', 'a_verifier'].includes(x.status))?.ref || (d.fiches || [])[0]?.ref || (d.annonces || [])[0]?.ref;
+  const carteMatchs = refMatch ? `<div class="tdb-carte admin-matchs" data-admin-matchs="${esc(refMatch)}"><h3 style="margin-top:0">💞 Ses matchs</h3><div data-admin-matchs-liste><p class="aide">Chargement…</p></div>
+    <form data-admin-matcher class="tdb-filtres-journal"><label>Matcher avec le n°<input name="b" inputmode="numeric" pattern="[0-9]+" required></label><button class="btn btn-ink" type="submit">💞 Matcher</button></form><p class="aide" data-admin-matchs-statut role="status"></p></div>` : '';
   const blocComplet = rendreLectureProfil(d) + (complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '');
   if (d.sans_compte) {
-    box.innerHTML = `${photosHaut}${pourquoi}${cartePause(d)}${carteValider(d)}<div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui}</ul><p class="aide">Cette personne n’a pas de compte.${(d.fiches || []).some((f) => f.pseudo || f.lien_reseau) ? ` Pseudo : ${esc((d.fiches || []).map((f) => f.pseudo).filter(Boolean).join(', ') || '—')} · Lien réseau : ${esc((d.fiches || []).map((f) => f.lien_reseau).filter(Boolean).join(', ') || '—')}.` : ' Son prénom et ses contacts sont dans ton outil de live (cherche ce n° dans « Le site »).'}</p></div>${blocComplet}${(d.choisi_par || []).length ? `<div class="tdb-carte"><h3 style="margin-top:0">Choisie par</h3><ul class="fiche-liste">${d.choisi_par.map((x) => `<li>${refBouton(x.ref)} ${esc(x.prenom || '')}<small>${esc(STATUT_DEMANDE[x.statut] || x.statut)} · ${esc(quand(x.le))}</small></li>`).join('')}</ul></div>` : ''}`;
+    box.innerHTML = `${photosHaut}${pourquoi}${carteMatchs}${cartePause(d)}${carteValider(d)}<div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui}</ul><p class="aide">Cette personne n’a pas de compte.${(d.fiches || []).some((f) => f.pseudo || f.lien_reseau) ? ` Pseudo : ${esc((d.fiches || []).map((f) => f.pseudo).filter(Boolean).join(', ') || '—')} · Lien réseau : ${esc((d.fiches || []).map((f) => f.lien_reseau).filter(Boolean).join(', ') || '—')}.` : ' Son prénom et ses contacts sont dans ton outil de live (cherche ce n° dans « Le site »).'}</p></div>${blocComplet}${(d.choisi_par || []).length ? `<div class="tdb-carte"><h3 style="margin-top:0">Choisie par</h3><ul class="fiche-liste">${d.choisi_par.map((x) => `<li>${refBouton(x.ref)} ${esc(x.prenom || '')}<small>${esc(STATUT_DEMANDE[x.statut] || x.statut)} · ${esc(quand(x.le))}</small></li>`).join('')}</ul></div>` : ''}`;
+    chargerMatchsAdmin(box);
     return;
   }
   const a = d.activite;
   const liste = (l, f, vide) => (l.length ? `<ul class="fiche-liste">${l.map(f).join('')}</ul>` : `<p class="aide">${vide}</p>`);
-  box.innerHTML = `${c.bloque ? '<p class="fiche-bloque"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ban"/></svg> Ce compte est bloqué.</p>' : ''}${photosHaut}${pourquoi}
+  box.innerHTML = `${c.bloque ? '<p class="fiche-bloque"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ban"/></svg> Ce compte est bloqué.</p>' : ''}${photosHaut}${pourquoi}${carteMatchs}
     <div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui || '<li>Compte sans profil.</li>'}</ul>
       <p class="aide">Formule : ${esc({ decouverte: 'Découverte', passion: 'Passion', prestige: 'Prestige', couple: 'Couple Amour', couple_prestige: 'Couple Prestige' }[d.formule] || d.formule)}${d.formule_offerte ? ' (offerte)' : ''} · Statut : <b>${d.formule_offerte ? 'Ami' : d.formule === 'prestige' ? 'VIP ★' : d.formule && d.formule !== 'decouverte' ? 'VIP' : 'membre'}</b> · Dernière activité : ${esc(quand(c.derniere_action) || 'aucune')}</p></div>
     ${cartePause(d)}${carteValider(d)}${carteCreerProfil(d)}${cartesCompleter(d)}${blocComplet}
@@ -1387,7 +1391,37 @@ function rendreDetail(d) {
       ${(d.annonces || []).filter((x) => x.ref && ['publiee', 'a_verifier'].includes(x.status)).map((x) => `<p><button class="btn btn-line" type="button" data-suspendre="${esc(x.ref)}" data-etat="${x.status === 'publiee' ? 'suspendre' : 'remettre'}">${x.status === 'publiee' ? `Suspendre le profil n° ${esc(x.ref)}` : `Remettre en ligne le profil n° ${esc(x.ref)}`}</button></p>`).join('')}
       <p><button class="btn btn-line fiche-danger" type="button" data-bloquer-compte="${c.bloque ? 'non' : 'oui'}">${c.bloque ? 'Débloquer ce compte' : 'Bloquer ce compte'}</button></p>
       <p><button class="btn btn-line fiche-danger" type="button" data-supprimer-compte>Supprimer ce compte</button></p></div>`}`;
+  chargerMatchsAdmin(box);
 }
+// Matcher / dématcher depuis la fiche (Lamia, 27 déc. 2026).
+async function chargerMatchsAdmin(box) {
+  const zone = box.querySelector('[data-admin-matchs]'); if (!zone) return;
+  const liste = zone.querySelector('[data-admin-matchs-liste]');
+  try {
+    const r = await conf({ action: 'annonce_admin_matchs', ref: Number(zone.dataset.adminMatchs) });
+    liste.innerHTML = r.matchs.length ? `<ul class="fiche-liste">${r.matchs.map((m) => `<li><a href="#profil-${esc(m.ref)}">${esc(m.prenom || 'Profil')} · n° ${esc(m.ref)}</a> <button type="button" class="btn btn-line fiche-danger" data-admin-dematcher="${esc(m.ref)}">Dématcher</button></li>`).join('')}</ul>` : '<p class="aide">🟢 Aucun match en cours : libre pour matcher.</p>';
+  } catch { liste.innerHTML = '<p class="aide">Les matchs n’ont pas pu être chargés.</p>'; }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-admin-dematcher]'); if (!b) return;
+  const zone = b.closest('[data-admin-matchs]'), st = zone.querySelector('[data-admin-matchs-statut]');
+  if (!confirm(`Mettre fin au match avec le n° ${b.dataset.adminDematcher} ? La discussion entre eux se ferme.`)) return;
+  b.disabled = true; st.textContent = 'Dématch en cours…';
+  try { await conf({ action: 'annonce_admin_dematcher', ref: Number(zone.dataset.adminMatchs), avec: Number(b.dataset.adminDematcher) }); st.textContent = 'Match terminé : chacun a de nouveau une place.'; chargerMatchsAdmin(zone.parentElement); }
+  catch { st.textContent = 'Le dématch n’a pas marché. Réessaie.'; b.disabled = false; }
+});
+document.addEventListener('submit', async (e) => {
+  if (!e.target.matches('[data-admin-matcher]')) return;
+  e.preventDefault();
+  const zone = e.target.closest('[data-admin-matchs]'), st = zone.querySelector('[data-admin-matchs-statut]'), btn = e.target.querySelector('button');
+  btn.disabled = true; st.textContent = 'Vérification et ouverture de la discussion…';
+  try {
+    const d = await conf({ action: 'outil_matcher', a: Number(zone.dataset.adminMatchs), b: Number(e.target.b.value) });
+    st.textContent = d.hors_appli ? d.message : `Match fait${d.fait ? ` : ${d.fait}` : ''}.`;
+    e.target.reset(); chargerMatchsAdmin(zone.parentElement);
+  } catch (err) { st.textContent = err.texte || ERR_MEMBRE[err.code] || 'Le match n’a pas pu être fait. Réessaie.'; }
+  finally { btn.disabled = false; }
+});
 // Compte sans profil : Lamia crée son profil à sa place, puis le complète avec le formulaire complet (30 nov. 2026).
 function carteCreerProfil(d) {
   if (!compteOuvert || (d.annonces || []).length || (d.fiches || []).length) return '';
