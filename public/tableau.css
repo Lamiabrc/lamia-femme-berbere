@@ -853,3 +853,19 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .compte-badge.is-lamia { background: #fbf1dc; color: #6b4e12; border-color: #e2c98f; }
 .membre-actions { margin: 8px 0 4px; }
 .membre-actions .membre-matcher { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .9rem; text-decoration: none; }
+
+/* Discussion en direct pendant le live (27 déc. 2026) */
+.md-direct { background: #b3263f; color: #fff; border-color: #b3263f; }
+.md-chat { position: fixed; right: 16px; bottom: 16px; z-index: 80; width: min(380px, calc(100vw - 32px)); max-height: min(620px, calc(100vh - 32px)); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #fff; border: 2px solid #b3263f; border-radius: 20px; box-shadow: 0 12px 40px rgb(0 0 0 / 22%); }
+.md-chat[hidden] { display: none; }
+.md-chat header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.md-chat h2 { margin: 0; font-size: 1.05rem; color: #7d1736; }
+.md-chat h2 small { font-weight: 400; color: #5f4b52; }
+.md-chat-fil { flex: 1; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #fbf4f6; border-radius: 14px; }
+.md-chat-msg { margin: 0; max-width: 85%; padding: 8px 10px; border-radius: 14px; display: flex; flex-direction: column; gap: 2px; }
+.md-chat-msg.is-lamia { align-self: flex-end; background: #7d1736; color: #fff; }
+.md-chat-msg.is-membre { align-self: flex-start; background: #fff; color: #2f2228; border: 1px solid #e6cfd6; }
+.md-chat-msg small { font-size: .72rem; opacity: .85; }
+.md-chat textarea { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 8px; font: inherit; }
+.md-chat form, .md-chat [data-chat-debut] { display: grid; gap: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

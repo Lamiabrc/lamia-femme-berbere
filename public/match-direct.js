@@ -25,7 +25,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
   const carte = (p) => `<article class="md-carte${p.payant ? ' md-payant' : ''}">
     <div><b>${esc(p.prenom)}</b> · ${esc(p.age ?? '?')} ans${p.payant ? ' <span class="md-badge">Abonné</span>' : ''}${p.live ? ' <span class="md-badge md-live">Live</span>' : ''}${badgesMatch(p)}
     <br><small>n° ${esc(p.ref)} · ${esc([p.ville, p.pays].filter(Boolean).join(', '))}${p.religion ? ' · ' + esc(p.religion) : ''}</small></div>
-    <span class="md-actions"><button type="button" class="btn btn-line" data-md-profil="${esc(p.ref)}">Profil</button><button type="button" class="btn" data-md-matcher="${esc(p.ref)}">Matcher</button></span></article>`;
+    <span class="md-actions"><button type="button" class="btn md-direct" data-md-direct="${esc(p.ref)}" data-md-prenom="${esc(p.prenom)}" title="Lui écrire en direct pendant le live">🔴 En direct</button><button type="button" class="btn btn-line" data-md-profil="${esc(p.ref)}">Profil</button><button type="button" class="btn" data-md-matcher="${esc(p.ref)}">Matcher</button></span></article>`;
 
   const filtrer = () => {
     const q = norm($('[data-md-q]').value), sexe = $('[data-md-sexe]').value, src = $('[data-md-source]')?.value || '', pays = $('[data-md-pays]').value, rel = $('[data-md-religion]').value, enf = $('[data-md-enfants]').value;
@@ -101,8 +101,10 @@ export function monterMatchDirect({ appel, voirProfil }) {
     const ec = e.target.closest('[data-md-ecarter]'); if (ec) return ecarter(ec.dataset.mdEcarter, false);
     const re = e.target.closest('[data-md-remettre]'); if (re) return ecarter(re.dataset.mdRemettre, true);
     const dm = e.target.closest('[data-md-demander]'); if (dm) return demander(dm.dataset.mdDemander === 'envoi');
+    const di = e.target.closest('[data-md-direct]'); if (di) return direct.ouvrir(Number(di.dataset.mdDirect), di.dataset.mdPrenom || '');
     const b = e.target.closest('[data-md-matcher]'); if (b) matcher(b.dataset.mdMatcher);
   });
+  const direct = monterDiscussionDirecte({ appel });
 
   async function ouvrir(ref) {
     {
@@ -124,4 +126,64 @@ export function monterMatchDirect({ appel, voirProfil }) {
     if (ref) matcher(ref);
   }
   return { ouvrir, matcher, recharger() { charge = false; } };
+}
+
+// Discussion en direct pendant le live (Lamia, 27 déc. 2026) : Lamia retrouve une personne par son n° ou son prénom,
+// la prévient (« Lamia est en live sur ton profil ») et lui écrit dans sa conversation privée ; les réponses s'affichent ici.
+// Un seul email (au premier message), ensuite des notifications seulement. La conversation est relue toutes les 8 s,
+// seulement tant que le panneau est ouvert et l'onglet visible, 30 minutes au plus.
+export const MESSAGE_DIRECT = (prenom) => `🔴 ${prenom ? `${prenom}, j` : 'J'}e suis en live et je parle de ton profil en direct ! Réponds-moi ici : je lis tes messages pendant le live.`;
+export function monterDiscussionDirecte({ appel, doc = document, minuterie = { set: (f, t) => setInterval(f, t), clear: (t) => clearInterval(t) } }) {
+  const box = doc.createElement('aside');
+  box.className = 'md-chat'; box.hidden = true; box.setAttribute('aria-label', 'Discussion en direct');
+  doc.body.append(box);
+  let ref = 0, prenom = '', thread = null, timer = null, debut = 0, vus = '';
+  const arreter = () => { if (timer) minuterie.clear(timer); timer = null; };
+  const dessinerMessages = (messages = []) => {
+    const cle = messages.map((m) => m.id).join(); if (cle === vus) return; vus = cle;
+    const liste = box.querySelector('[data-chat-fil]');
+    liste.innerHTML = messages.slice(-40).map((m) => `<p class="md-chat-msg ${m.author === 'lamia' ? 'is-lamia' : 'is-membre'}"><span>${esc(m.body || '(fichier)')}</span><small>${esc(new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}</small></p>`).join('') || '<p class="aide">Pas encore de message.</p>';
+    liste.scrollTop = liste.scrollHeight;
+  };
+  const relire = async () => {
+    if (!thread || doc.hidden) return;
+    if (Date.now() - debut > 30 * 60e3) { arreter(); box.querySelector('[data-chat-etat]').textContent = 'Actualisation en pause : envoie un message pour la relancer.'; return; }
+    try { const d = await appel({ action: 'lamia_fil', thread_id: thread }); dessinerMessages(d.thread?.messages || []); } catch { /* nouvel essai au prochain tour */ }
+  };
+  const suivre = () => { debut = Date.now(); arreter(); timer = minuterie.set(relire, 8000); };
+  const envoyer = async (texte, suite) => {
+    const etat = box.querySelector('[data-chat-etat]');
+    etat.textContent = 'Envoi…';
+    try {
+      const d = await appel({ action: 'live_outil_membre_ecrire', ref, texte, direct: true, suite });
+      thread = d.thread_id || thread;
+      etat.textContent = suite ? 'Envoyé.' : `${prenom || 'La personne'} est prévenu·e${d.telephones ? ` sur ${d.telephones} téléphone${d.telephones > 1 ? 's' : ''}` : ' (pas de notification activée : elle verra le message en ouvrant l’appli)'}.`;
+      box.querySelector('[data-chat-debut]').hidden = true; box.querySelector('[data-chat-ecrire]').hidden = false;
+      await relire(); suivre();
+      return true;
+    } catch (err) { etat.textContent = err?.texte || 'Le message n’est pas parti. Réessaie.'; return false; }
+  };
+  box.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-chat-fermer]')) { box.hidden = true; arreter(); return; }
+    const go = e.target.closest('[data-chat-commencer]');
+    if (go) { go.disabled = true; await envoyer(box.querySelector('[data-chat-premier]').value.trim(), false); go.disabled = false; }
+  });
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const zone = e.target.elements.texte, texte = zone.value.trim(); if (!texte) return;
+    if (await envoyer(texte, true)) zone.value = '';
+  });
+  return {
+    ouvrir(n, nom) {
+      ref = n; prenom = nom; thread = null; vus = ''; arreter();
+      box.innerHTML = `<header><h2>🔴 En direct avec ${esc(prenom || 'ce membre')} <small>n° ${esc(ref)}</small></h2><button type="button" class="btn btn-line" data-chat-fermer aria-label="Fermer la discussion">✕</button></header>
+        <div class="md-chat-fil" data-chat-fil aria-live="polite"><p class="aide">Le premier message lui annonce que tu es en live sur son profil.</p></div>
+        <div data-chat-debut><label>Premier message<textarea data-chat-premier rows="3" maxlength="1500">${esc(MESSAGE_DIRECT(prenom))}</textarea></label><button type="button" class="btn md-direct" data-chat-commencer>Prévenir ${esc(prenom || 'la personne')} et commencer</button></div>
+        <form data-chat-ecrire hidden><label class="sr-only" for="md-chat-texte">Ton message</label><textarea id="md-chat-texte" name="texte" rows="2" maxlength="1500" placeholder="Ton message en direct…" required></textarea><button type="submit" class="btn md-direct">Envoyer</button></form>
+        <p class="aide" data-chat-etat role="status"></p>`;
+      box.hidden = false;
+      box.querySelector('[data-chat-premier]').focus();
+    },
+    fermer() { box.hidden = true; arreter(); },
+  };
 }

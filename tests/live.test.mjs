@@ -293,3 +293,30 @@ test('live Facebook : Lamia colle le lien, le public voit la vidéo ; un lien ho
   await appel(be, { action: 'live_outil_fermer' }, 'tl');
   assert.equal((await appel(be, { action: 'live_etat' })).body.facebook, '');
 });
+
+test('discussion en direct pendant le live : notification « en live sur ton profil », un seul email, puis messages sans email (27 déc. 2026)', async () => {
+  const { handleLive } = await import('../lib/live.mjs');
+  const appels = [];
+  const ecrire = async (mail, corps, prenom, options) => { appels.push({ mail, corps, prenom, options }); return { thread_id: '30000000-0000-4000-8000-000000000001', notification: 1, visiteur: Boolean(options?.email ?? true) }; };
+  const read = async (path) => path.startsWith('/rest/v1/annonces?ref=eq.173') ? [{ ref: 173, prenom: 'Nadia', email: 'nadia@exemple.fr', user_id: 'nadia' }] : [];
+  const ctx = { read, call: async () => ({ ok: true, json: async () => [] }), insert: async () => ({}), patch: async () => ({}), user: { id: 'lamia', email: 'lamia@exemple.fr', app_metadata: { role: 'admin' } }, admin: true, ecrire, env: { LIVE_OUTIL_CLE: 'cle' } };
+  const premier = await handleLive('live_outil_membre_ecrire', { cle: 'cle', ref: 173, texte: 'Je suis en live sur ton profil', direct: true }, ctx);
+  const corps = await premier.json();
+  assert.equal(premier.status, 200, JSON.stringify(corps)); assert.equal(corps.thread_id, '30000000-0000-4000-8000-000000000001'); assert.equal(corps.prenom, 'Nadia');
+  assert.equal(appels[0].options.email, true); assert.match(appels[0].options.push.title, /en live sur ton profil/);
+  await handleLive('live_outil_membre_ecrire', { cle: 'cle', ref: 173, texte: 'Tu cherches plutôt en France ?', direct: true, suite: true }, ctx);
+  assert.equal(appels[1].options.email, false); assert.match(appels[1].options.push.title, /en direct/);
+  await handleLive('live_outil_membre_ecrire', { cle: 'cle', ref: 173, texte: 'Message habituel' }, ctx);
+  assert.equal(appels[2].options, undefined, 'un message ordinaire garde son fonctionnement habituel');
+});
+
+test('le panneau « En direct » prévient d’abord, puis envoie les messages suivants sans email', async () => {
+  const { readFile } = await import('node:fs/promises'), vm = await import('node:vm');
+  const src = await readFile(new URL('../public/match-direct.js', import.meta.url), 'utf8');
+  const ligne = src.match(/export const MESSAGE_DIRECT = [^\n]+/)[0].replace('export const', 'globalThis.MESSAGE_DIRECT =');
+  const c = vm.createContext({}); vm.runInContext(ligne, c); const MESSAGE_DIRECT = c.MESSAGE_DIRECT;
+  assert.match(src, /data-md-direct=/, 'chaque profil a son bouton « En direct »');
+  assert.match(src, /suite: true|envoyer\(texte, true\)/, 'les messages suivants partent sans email');
+  assert.match(MESSAGE_DIRECT('Nadia'), /^🔴 Nadia, je suis en live et je parle de ton profil en direct/);
+  assert.match(MESSAGE_DIRECT(''), /^🔴 Je suis en live/);
+});
