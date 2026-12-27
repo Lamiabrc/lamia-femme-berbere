@@ -91,7 +91,7 @@ export function monterFichesAdmin({ appel, creation = null }) {
     if(!['envoi','succes'].includes(e.phase))apercu();
   }
   const sansCompte=()=>panel.querySelector('[data-creation-mode][value="live"]')?.checked===true;
-  panel.addEventListener('change',(e)=>{if(!e.target.matches('[data-creation-mode]'))return;const bloc=panel.querySelector('[data-creation-compte-bloc]');const sel=panel.querySelector('[data-creation-compte]');if(bloc)bloc.hidden=sansCompte();if(sel)sel.required=!sansCompte();if(piloteCreation)peindreCreation(piloteCreation.etat(),{actualiserListe:false});});
+  panel.addEventListener?.('change',(e)=>{if(!e.target.matches('[data-creation-mode]'))return;const bloc=panel.querySelector('[data-creation-compte-bloc]');const sel=panel.querySelector('[data-creation-compte]');if(bloc)bloc.hidden=sansCompte();if(sel)sel.required=!sansCompte();if(piloteCreation)peindreCreation(piloteCreation.etat(),{actualiserListe:false});});
   const piloteCreation=creation?creerCreationProfilCompte({session:creation.session,lister:creation.listerComptes,creer:appel,notifier:peindreCreation}):null;
   function choisirCompteCreation(id){
     if(!piloteCreation||piloteCreation.etat().phase==='envoi')return;
