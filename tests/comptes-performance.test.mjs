@@ -96,3 +96,19 @@ test('comptes HTTP : une panne 503 ou une réponse photo invalide affiche indisp
 test('comptes HTTP : une table obligatoire de forme invalide fait échouer le chargement', async () => {
   await assert.rejects(handleAdmin(post(), { env, fetcher: transport({ invalidTable: '/rest/v1/member_profiles' }) }), /comptes_lecture_invalide/);
 });
+
+test('comptes : chaque carte dit si la personne est en match et si elle a demandé les propositions de Lamia', async () => {
+  const u = (id, n) => ({ id, email: `m${n}@example.invalid`, email_confirmed_at: '2026-01-01', created_at: '2026-01-01' });
+  const r = await handleComptes('comptes_liste', {}, {
+    call: async () => ok({ users: [u(U1, 1), u(U2, 2)] }),
+    read: async (path) => {
+      if (path.startsWith('/rest/v1/annonces?')) { assert.match(path, /lamia:matching->accompagnement_lamia->actif/); return [{ id: 'a1', ref: 10, user_id: U1, email: 'm1@example.invalid', status: 'publiee', lamia: true }, { id: 'a2', ref: 20, user_id: U2, email: 'm2@example.invalid', status: 'publiee', lamia: null }]; }
+      if (path.startsWith('/rest/v1/annonce_interets?')) return [{ cible_ref: 20, annonces: { ref: 10 } }];
+      return [];
+    },
+    json: (data) => data, now: () => new Date('2026-12-27T12:00:00Z'),
+  });
+  const de = (id) => r.comptes.find((c) => c.id === id);
+  assert.equal(de(U1).matchs_en_cours, 1); assert.equal(de(U2).matchs_en_cours, 1);
+  assert.equal(de(U1).propositions_lamia, true); assert.equal(de(U2).propositions_lamia, false);
+});

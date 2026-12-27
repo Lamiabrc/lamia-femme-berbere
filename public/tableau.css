@@ -845,3 +845,11 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .membre-carte .membre-ouvrir strong { display: block; }
 .membre-carte .membre-ouvrir:hover { text-decoration: underline; }
 .membre-carte .membre-ouvrir:focus-visible { outline: 3px solid #2448b7; outline-offset: 3px; }
+
+/* Carte membre (Lamia, 27 déc. 2026) : en match ou libre, propositions de Lamia, bouton Matcher. */
+.membre-match { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.compte-badge.is-match { background: #fde7ee; color: #7d1736; border-color: #e7a9bb; }
+.compte-badge.is-libre { background: #e7f6ec; color: #1d5e34; border-color: #a9d8b8; }
+.compte-badge.is-lamia { background: #fbf1dc; color: #6b4e12; border-color: #e2c98f; }
+.membre-actions { margin: 8px 0 4px; }
+.membre-actions .membre-matcher { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .9rem; text-decoration: none; }

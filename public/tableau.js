@@ -462,6 +462,8 @@ async function pastilleJournal() {
 }
 // ---------------------------------------------------------------- Un membre par son numéro (les mêmes gestes que dans l'outil)
 const NOM_FORMULE = { passion: 'Passion', prestige: 'Prestige', coeur: 'Cœur' };
+// Places de match par formule (content/abonnements.mjs).
+const MATCHS_FORMULE = { decouverte: 1, passion: 3, prestige: 6 };
 const ERR_MEMBRE = { not_found: 'Aucun profil avec ce numéro.', injoignable: 'Cette personne n’a pas de compte sur le site : impossible d’ici.', offre_moderateur: 'Sa formule vient de son rôle de modérateur : elle se gère dans « Mes modérateurs » (page Application).', empty: 'Écris un message ou choisis un bouton.' };
 let membreVu = null;
 // Les demandes d’un membre actif : les anciens rappels vers des fiches sans compte sont retirés.
@@ -1109,7 +1111,6 @@ function peindreComptes() {
     kpi('Inscrits à une soirée', l.filter((c) => c.inscriptions.some((i) => i.statut !== 'cancelled')).length),
     kpi('Avec annonce', l.filter((c) => c.annonces.length).length),
     kpi('Email non confirmé', l.filter((c) => c.etat === 'att_email').length, 'à relancer quand les emails repartent'),
-    kpi('Testeurs Google Play', l.filter((c) => c.testeur_play).length, `${l.filter((c) => c.testeur_play && !c.testeur_play.ajoute_at).length} à ajouter à la liste`),
     kpi('Sans profil', l.filter((c) => c.sans_profil).length, 'à relancer ou à supprimer'),
   ].join('');
   for (const [k, f] of Object.entries(GROUPES_ETAT)) { const b = $(`[data-filtre="${k}"]`); if (b) b.dataset.n = String(l.filter(f).length); if (b) b.textContent = `${b.dataset.nom || b.textContent.replace(/ \(\d+\)$/, '')} (${b.dataset.n})`; }
@@ -1135,7 +1136,6 @@ function listeComptes() {
     soiree: (c) => c.inscriptions.some((i) => i.statut !== 'cancelled'),
     annonce: (c) => c.annonces.length,
     fiche: (c) => c.fiches.length,
-    testeur: (c) => c.testeur_play,
     incomplet,
     sansprofil: (c) => c.sans_profil,
   }[filtreComptes];
@@ -1179,6 +1179,8 @@ function listeComptes() {
       <header><button type="button" class="membre-ouvrir" data-compte-ouvrir="${esc(c.id)}"><strong>${esc(nomDe(c))}</strong></button>${(() => { const autre = [...c.annonces.map((a) => a.prenom), ...c.fiches.map((f) => f.pseudo)].find((x) => x && x.toLowerCase() !== String(nomDe(c)).toLowerCase()); return autre ? ` <small class="membre-autre">(annonce : ${esc(autre)})</small>` : ''; })()}${num ? `<span class="membre-num">n° ${esc(num)}</span>` : ''}</header>
       <p class="membre-qui">${esc(qui) || '<span class="compte-badge is-alerte">genre et âge ?</span>'}</p>
       <p class="membre-badges"><span class="compte-badge ${etat[1]}">${etat[0]}</span>${c.en_pause ? '<span class="compte-badge">Rencontres en pause</span>' : ''}${soirees ? `<span class="compte-badge is-bal">${soirees} soirée${soirees > 1 ? 's' : ''}</span>` : ''}${c.admin ? '<span class="compte-badge">toi (admin)</span>' : ''}${c.testeur_play ? '<span class="compte-badge is-bal">Testeur Play</span>' : ''}${c.sans_profil && c.relance_le ? `<span class="compte-badge is-alerte">Relancé·e le ${esc(date(c.relance_le, { day: 'numeric', month: 'short' }))}</span>` : ''}</p>
+      ${(() => { const max = MATCHS_FORMULE[c.formule] || 1, n = c.matchs_en_cours || 0; return `<p class="membre-match">${n >= max ? `<span class="compte-badge is-match" title="Toutes ses places de match sont prises">💞 En match · ${n}/${max}</span>` : `<span class="compte-badge is-libre" title="Peut recevoir un nouveau match">🟢 Libre pour matcher · ${n}/${max}</span>`}${c.propositions_lamia ? '<span class="compte-badge is-lamia" title="A demandé les propositions de Lamia">🤝 Propositions de Lamia</span>' : ''}</p>`; })()}
+      ${num ? `<p class="membre-actions"><a class="btn btn-line membre-matcher" href="#profil-${esc(num)}">💞 Matcher</a></p>` : ''}
       <small>${c.vu_le ? `Vu·e le ${esc(date(c.vu_le, { day: 'numeric', month: 'short' }))}` : 'Jamais reconnecté·e'} · inscrit·e le ${esc(date(c.cree_le, { day: 'numeric', month: 'short' }))}</small>
     </article>`;
   }).join('') : '<p class="aide">Aucun membre ne correspond.</p>';
@@ -1237,7 +1239,6 @@ function ouvrirCompte(id, { photosRef = null } = {}) {
     c.vu_le ? `dernière connexion le ${date(c.vu_le, { day: 'numeric', month: 'long' })}` : 'jamais reconnecté·e',
     c.email_confirme ? 'email confirmé' : 'email non confirmé',
     c.en_pause ? 'rencontres en pause (indépendamment de la validation)' : '',
-    c.testeur_play ? `testeur Google Play depuis le ${date(c.testeur_play.demande_at, { day: 'numeric', month: 'long' })}${c.testeur_play.ajoute_at ? ' (sur la liste)' : ' (pas encore sur la liste)'}` : '',
     c.source ? `venu·e de ${c.source}` : '',
   ].filter(Boolean).join(' · ');
   const f = $('[data-compte-form]');
