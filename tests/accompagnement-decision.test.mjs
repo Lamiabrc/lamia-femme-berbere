@@ -280,3 +280,22 @@ test('supprimer mon compte efface mes questionnaires et mes fils, sans toucher u
     assert.equal(m.db.annonces.find(x => x.id === 'autre-annonce').status, 'publiee');
   } finally { globalThis.fetch = original; viderEtatAbonnement(); }
 });
+
+test('abonnement pris après la demande : l’ouverture de « Profils par Lamia » l’accepte sans attendre le retour du membre (27 déc. 2026)', async () => {
+  const m = monde();
+  const r = await m.agir(adhesion); assert.equal(r.accompagnement_lamia.decision, 'en_attente');
+  m.abonnement('passion');
+  const liste = await m.agir({ action: 'annonce_accompagnement_admin' }, 'L');
+  assert.equal(liste.status, 200);
+  assert.equal(liste.demandes[0].accompagnement_lamia.decision, 'accepte');
+  assert.equal(liste.demandes[0].accompagnement_lamia.decision_origine, 'abonnement');
+  assert.equal(liste.demandes[0].accompagnement_lamia.statut, 'en_cours');
+  assert.equal(liste.demandes[0].engagement_a_confirmer, false);
+  assert.equal(m.db.propositions.length, 0); assert.equal(m.db.annonce_interets.length, 0);
+});
+
+test('sans abonnement actif, l’ouverture de la liste ne décide rien à la place de Lamia', async () => {
+  const m = monde(); await m.agir(adhesion);
+  const liste = await m.agir({ action: 'annonce_accompagnement_admin' }, 'L');
+  assert.equal(liste.demandes[0].accompagnement_lamia.decision, 'en_attente');
+});

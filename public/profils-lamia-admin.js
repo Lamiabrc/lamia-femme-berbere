@@ -35,6 +35,7 @@ export function demandesUniques(demandes) {
 
 function prochaineAction(d) {
   const a = d.accompagnement_lamia || {}, decision = a.decision || 'en_attente';
+  if (decision === 'en_attente' && d.engagement_a_confirmer) return 'Attendre que la personne confirme son engagement de sérieux dans l’appli. Tu peux le lui rappeler dans sa discussion.';
   if (decision === 'en_attente') return 'Lire ses réponses et sa discussion, puis accepter ou refuser l’aide gratuite.';
   if (decision === 'refuse') return 'Demande non retenue. La discussion privée reste accessible pour expliquer ta décision.';
   if (d.en_pause) return 'Les rencontres sont en pause : aucune proposition pendant cette pause.';
@@ -55,7 +56,7 @@ export function rendreDemandeProfilsLamia(d) {
     <header><h2>${esc(d.prenom || 'Membre')} · profil n° ${esc(d.ref)}</h2><span class="profils-lamia-etat" data-lamia-etat>${esc(ETATS_ACCOMPAGNEMENT[etat] || ETATS_ACCOMPAGNEMENT.a_voir)}</span></header>
     <p>${[d.genre === 'homme' ? 'Homme' : d.genre === 'femme' ? 'Femme' : '', d.age ? `${esc(d.age)} ans` : '', esc(d.ville), esc(d.pays)].filter(Boolean).join(' · ')}</p>
     <p class="aide">Demande du ${esc(JOUR(a.demande_at))} · ${esc(profil)}${d.en_pause ? ' · Rencontres en pause' : ''}</p>
-    <p class="profils-lamia-decision">${esc(DECISIONS[decision] || DECISIONS.en_attente)}${a.decision_origine === 'abonnement' ? ' · acceptation obtenue par abonnement' : ''}</p>
+    <p class="profils-lamia-decision">${esc(decision === 'en_attente' && d.engagement_a_confirmer ? 'En attente de son engagement de sérieux' : DECISIONS[decision] || DECISIONS.en_attente)}${a.decision_origine === 'abonnement' ? ' · acceptation obtenue par abonnement' : ''}</p>
     <p class="profils-lamia-prochaine"><strong>Action à faire</strong><br>${esc(prochaineAction(d))}</p>
     <p class="tdb-raccourcis">${conversation ? `<a class="btn btn-ink" href="${esc(conversation)}" target="_blank" rel="noopener">Lire / répondre à sa discussion</a>` : '<span class="aide">Discussion non disponible dans cette lecture : actualise la file.</span>'}<a class="btn btn-line" href="#profil-${esc(d.ref)}" data-voir-ref="${esc(d.ref)}">Voir le profil n° ${esc(d.ref)}</a><a class="btn btn-line" href="#photos-profil-${esc(d.ref)}">Voir ses photos</a></p>
     <details class="profils-lamia-questionnaire"><summary>Ses attentes et ses critères${reponses.length ? '' : ' · à préciser en discussion'}</summary>${reponses.length ? `<dl>${reponses.map(([k, titre]) => `<div><dt>${esc(titre)}</dt><dd>${esc(questionnaire[k])}</dd></div>`).join('')}</dl>` : '<p class="aide">Aucune réponse au questionnaire. La personne peut préciser sa recherche dans la discussion privée.</p>'}</details>
