@@ -19,6 +19,7 @@ function themeCelib(genre, garder = true) {
   if (!['homme', 'femme'].includes(genre)) return;
   if (garder) try { localStorage.setItem('lfb-mon-genre', genre); } catch { /* */ }
   document.body.classList.toggle('tayri-homme', genre === 'homme'); document.body.classList.toggle('tayri-femme', genre === 'femme');
+  if (!document.body.classList.contains('charte-couple')) { document.body.classList.toggle('charte-homme', genre === 'homme'); document.body.classList.toggle('charte-femme', genre !== 'homme'); }
   const h = document.querySelector('[data-tayri-hero]'); if (h) h.src = `/images/celib/hero-${genre}.webp`;
   document.querySelectorAll('[data-tayri-img]').forEach((im) => { im.src = `/images/celib/onglet-${im.dataset.tayriImg}-${genre}.webp`; });
 }
@@ -137,7 +138,7 @@ async function render() {
   document.body.classList.toggle('espace-est-admin', u.app_metadata?.role === 'admin');
   achats(session);
   const profilPret = monProfil(session, { forcer: false });
-  choixOuverture();
+  choixOuverture(session);
   mesFiches(session);
   interetsRecus(session, profilPret);
   avisLamia(session);
@@ -572,13 +573,23 @@ async function voirProfilMatch(ref, session) {
     montrer();
   } catch { boite.innerHTML = '<p>Son profil ne s’affiche pas pour le moment. Réessaie dans un instant.</p><p class="po-actions"><button type="button" class="po-btn" data-fermer>Fermer</button></p>'; }
 }
-// À la première ouverture (Lamia, 16 nov. 2026) : « Célibataire ou en couple ? », pour aller tout de suite au bon espace.
-function choixOuverture() {
-  try { if (localStorage.getItem('lfb-espace-choix')) return; } catch { return; }
+// « Où en es-tu ? » (Lamia, 27 déc. 2026) : à l'inscription, puis seulement après plus d'une semaine d'absence.
+// Un compte ancien qui ouvre l'appli sur un nouvel appareil ne la revoit pas.
+const SEMAINE_ABSENCE = 7 * 24 * 3600 * 1000;
+function doitDemanderParcours(session, maintenant = Date.now(), stockage = localStorage) {
+  let derniere = 0, choix = null;
+  try { derniere = Number(stockage.getItem('lfb-derniere-visite')) || 0; choix = stockage.getItem('lfb-espace-choix'); stockage.setItem('lfb-derniere-visite', String(maintenant)); } catch { return false; }
+  if (derniere) return maintenant - derniere > SEMAINE_ABSENCE;
+  const cree = Date.parse(session?.user?.created_at || '');
+  const nouveau = Number.isFinite(cree) && maintenant - cree < 2 * 24 * 3600 * 1000;
+  return nouveau && !choix;
+}
+function choixOuverture(session) {
   if (document.querySelector('.swipe-fenetre')) return;
-  const d = document.createElement('div'); d.className = 'swipe-fenetre choix-ouverture'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
-  d.innerHTML = `<div class="swipe-fenetre-boite"><p class="choix-coeur" aria-hidden="true">❤</p><h2>Où en es-tu ?</h2>
-    <p class="choix-boutons"><button type="button" class="po-btn" data-choix="celibataire">Je suis célibataire 💫</button><button type="button" class="po-btn choix-couple" data-choix="couple">Je suis en couple 💞</button></p></div>`;
+  if (!doitDemanderParcours(session)) return;
+  const d = document.createElement('div'); d.className = 'swipe-fenetre choix-ouverture'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'choix-ouverture-titre');
+  d.innerHTML = `<div class="swipe-fenetre-boite"><img class="choix-coeur" src="/images/marque/tayri-coeur.webp" width="96" height="96" alt=""><h2 id="choix-ouverture-titre">Où en es-tu ?</h2>
+    <p class="choix-boutons"><button type="button" class="po-btn" data-choix="celibataire">Je suis célibataire</button><button type="button" class="po-btn choix-couple" data-choix="couple">Je suis en couple</button></p></div>`;
   document.body.appendChild(d);
   d.addEventListener('click', (e) => {
     const b = e.target.closest('[data-choix]');
@@ -1531,9 +1542,10 @@ async function discussions(session) {
   };
   const afficher = () => {
     if (!lecture.courante()) return;
-    bloc.hidden = !liste.length;
+    bloc.hidden = false;
     resume();
-    if (!liste.length) return;
+    // Lamia, 27 déc. 2026 : une page Messages vide dit quoi faire, au lieu de rester blanche.
+    if (!liste.length) { box.innerHTML = '<div class="disc-vide"><img src="/images/marque/tayri-coeur.webp" width="72" height="72" alt=""><p><strong>Pas encore de discussion</strong></p><p>Quand un cœur est réciproque, votre discussion privée s’ouvre ici.</p><p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Découvrir les profils</a><a class="po-btn-verre" href="/profils-par-lamia/">Demander à Lamia</a></p></div>'; return; }
     const brouillons = Object.fromEntries([...box.querySelectorAll('[data-disc]')].map((a) => [a.dataset.disc, a.querySelector('textarea')?.value || '']));
     box.innerHTML = (aCompleter.length ? `<p class="disc-photos-requises"><strong>Bravo, c’est réciproque ! Complète ton profil pour ouvrir la discussion.</strong> Il te manque : ${esc(aCompleter.join(', '))}. <a class="po-btn" href="/mon-espace/#mon-profil">Compléter mon profil</a></p>` : '') + (photosRequises ? '<p class="disc-photos-requises"><strong>Ajoute tes 2 photos pour continuer.</strong> Sans photo validée, tu ne peux plus écrire dans tes discussions. <a class="text-link" href="#mon-profil">Modifier mon profil</a></p>' : '') + liste.filter((d) => d.ouverte || !d.vide || peutNumero(d) || d.echange || d.mon_numero).map(vue).join('');
     box.querySelectorAll('[data-disc]').forEach((a) => { const t = a.querySelector('textarea'); if (t && brouillons[a.dataset.disc]) t.value = brouillons[a.dataset.disc]; const f = a.querySelector('[data-disc-fil]'); f.scrollTop = f.scrollHeight; });

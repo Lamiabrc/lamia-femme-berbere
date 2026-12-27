@@ -2,7 +2,8 @@ import { FORMULES, euros } from './abonnements.mjs';
 
 export const COMPTE_UNIQUE = 'Un seul compte TAYRI pour les rencontres, tes achats, tes soirées et ton espace de couple.';
 export const CONFIDENTIALITE = 'Ton e-mail et ton téléphone ne sont jamais publics. Tes photos ne sont partagées qu’avec ton accord.';
-export const compteUniqueHtml = () => `<p class="parcours-compte">${COMPTE_UNIQUE}</p>`;
+// Lamia, 27 déc. 2026 : cet encadré ressemblait à un champ à remplir ; l'information est donnée à l'inscription.
+export const compteUniqueHtml = () => '';
 export const confidentialiteHtml = () => `<p class="parcours-confidentialite">${CONFIDENTIALITE} <a href="/confidentialite/">Consulte la Politique de confidentialité.</a></p>`;
 export function tarifsParcoursHtml() {
   const passion = FORMULES.find(f => f.id === 'passion');

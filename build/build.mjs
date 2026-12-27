@@ -250,6 +250,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="stylesheet" href="/assets/tayri.css?v=${VERSION}">
 </head>
 <body class="tayri-shell" data-tayri-univers="${universTayri(path, room)}" data-room="${esc(room?.slug || '')}" data-ambiance="${esc(ambianceDouce(ambiance || room?.slug || ''))}" data-accent="${esc(accent)}">
+<script>/* Charte (Lamia, 27 déc. 2026) : la couleur suit la personne — rose pour une femme, bleu pour un homme, couple à part. */(function(b){var g=null;try{g=localStorage.getItem('lfb-mon-genre')}catch(e){}b.classList.add(b.getAttribute('data-tayri-univers')==='couple'?'charte-couple':g==='homme'?'charte-homme':'charte-femme')})(document.body)</script>
 <a class="skip" href="#contenu">Aller au contenu</a>
 ${header(room, path)}
 <main id="contenu">
@@ -2419,7 +2420,7 @@ await cp(join(ROOT, 'content', 'liens-reseaux.mjs'), join(DIST, 'assets', 'liens
 await cp(join(ROOT, 'content', 'signalement.mjs'), join(DIST, 'assets', 'signalement.mjs'));
 await cp(join(ROOT, 'content', 'mots-amour.mjs'), join(DIST, 'assets', 'mots-amour.mjs'));
 await cp(join(ROOT, 'src', 'i18n.js'), join(DIST, 'assets', 'i18n.js'));
-await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-immersif.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
+await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-immersif.css','charte-lamia.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
 await mkdir(join(DIST, 'assets', 'i18n'), { recursive: true });
 await cp(join(ROOT, 'content', 'en', 'products.json'), join(DIST, 'assets', 'i18n', 'products-en.json'));

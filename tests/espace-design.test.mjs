@@ -23,7 +23,7 @@ test('Mon espace retrouve le bandeau et les cinq onglets, avec les liens et comp
 
 test('le changement de genre utilise de nouveau les médias réellement présents',async()=>{
   const hero={src:''},images=onglets.map(nom=>({src:'',dataset:{tayriImg:nom}})),classes=new Map(),stockage=new Map();
-  const c=vm.createContext({localStorage:{setItem:(k,v)=>stockage.set(k,v)},document:{body:{classList:{toggle:(k,v)=>classes.set(k,v)}},querySelector:()=>hero,querySelectorAll:()=>images}});
+  const c=vm.createContext({localStorage:{setItem:(k,v)=>stockage.set(k,v)},document:{body:{classList:{toggle:(k,v)=>classes.set(k,v),contains:()=>false}},querySelector:()=>hero,querySelectorAll:()=>images}});
   vm.runInContext(espace.slice(espace.indexOf('function themeCelib('),espace.indexOf('{ let g = null')),c);
   for(const genre of['homme','femme']){
     c.themeCelib(genre);
@@ -56,4 +56,14 @@ test('les deux synchronisations gardent le bandeau de l’admin en duo et respec
     vm.runInContext(menu+'\nmontrer(true, duo);',c);assert.equal(tete.hidden,cache,`menuCouple : ${role}, duo=${duo}`);
     assert.ok(liens.every(l=>l.hidden===false),'le lien Notre couple reste visible pour un espace existant');
   }
+});
+
+test('la charte suit la personne : rose par défaut, bleu pour un homme, couple à part',async()=>{
+  const css=await readFile(new URL('../src/charte-lamia.css',import.meta.url),'utf8');
+  for(const u of['charte-homme','charte-couple'])assert.match(css,new RegExp(`body\\.tayri-shell\\.${u} \\{`));
+  assert.match(build,/'accueil-immersif\.css','charte-lamia\.css'\]/,'la charte est chargée en dernier');
+  assert.match(build,/charte-couple'.*charte-homme'.*charte-femme'/s);
+  const hommes=new Map();const c=vm.createContext({localStorage:{setItem(){}},document:{body:{classList:{toggle:(k,v)=>hommes.set(k,v),contains:()=>false}},querySelector:()=>null,querySelectorAll:()=>[]}});
+  vm.runInContext(espace.slice(espace.indexOf('function themeCelib('),espace.indexOf('{ let g = null')),c);
+  c.themeCelib('homme');assert.equal(hommes.get('charte-homme'),true);assert.equal(hommes.get('charte-femme'),false);
 });

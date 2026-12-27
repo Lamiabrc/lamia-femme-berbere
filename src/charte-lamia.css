@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Charte unique TAYRI (Lamia, 27 déc. 2026)
+   Le thème de Mon espace (cœur-bijou, laurier-rose, montagnes kabyles, or)
+   devient le thème de toutes les pages. La couleur suit la personne :
+   rose pour une femme (et les visiteurs), bleu pour un homme, terre cuite pour un couple.
+   Une seule police, sans empattements. Ce fichier est chargé en dernier.
+   ========================================================================== */
+
+body.tayri-shell {
+  --ch-police: 'Nunito', 'Tifinagh', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ch-or: #c9a24a; --ch-or-clair: #f3dca2; --ch-or-fonce: #8a6a2a;
+  --ch-or-trait: #8a6a2a; /* bord des contrôles : 3:1 au moins sur le fond (WCAG 1.4.11) */
+  --ch-surface: rgb(255 255 255 / 88%);
+  --ch-ombre: 0 6px 22px rgb(90 40 60 / 10%);
+  --ch-rayon: 20px;
+  /* Femme et visiteurs */
+  --ch-fond-haut: #fbe7f0; --ch-fond-milieu: #f6dcec; --ch-fond-bas: #efe1f4;
+  --ch-titre: #8b1a3a; --ch-texte: #3f2530; --ch-doux: #76545f;
+  --ch-accent: #a3264a; --ch-accent-fonce: #7d1736; --ch-teinte: #fcedf3;
+  --ch-ligne: rgb(201 162 74 / 45%);
+  --ch-barre: rgb(255 247 250 / 92%); --ch-barre-texte: #8b1a3a;
+  --ch-bandeau: url('/images/charte/bandeau-femme.webp');
+}
+body.tayri-shell.charte-homme {
+  --ch-or-trait: #c9a24a;
+  --ch-fond-haut: #e7edf8; --ch-fond-milieu: #dfe7f5; --ch-fond-bas: #e9e6f0;
+  --ch-titre: #12285a; --ch-texte: #1f2a44; --ch-doux: #4f5d78;
+  --ch-accent: #1d4091; --ch-accent-fonce: #12285a; --ch-teinte: #edf1fa;
+  --ch-ombre: 0 6px 22px rgb(18 40 90 / 12%);
+  --ch-barre: #0d1f45; --ch-barre-texte: #f3dca2;
+  --ch-bandeau: url('/images/charte/bandeau-homme.webp');
+}
+body.tayri-shell.charte-couple {
+  --ch-fond-haut: #fbefe6; --ch-fond-milieu: #f8e7da; --ch-fond-bas: #f3e3d6;
+  --ch-titre: #8a3b1e; --ch-texte: #3e2a20; --ch-doux: #76584a;
+  --ch-accent: #b0532c; --ch-accent-fonce: #84391c; --ch-teinte: #fbf1ea;
+  --ch-ombre: 0 6px 22px rgb(110 60 30 / 11%);
+  --ch-barre: rgb(255 249 244 / 93%); --ch-barre-texte: #8a3b1e;
+  --ch-bandeau: url('/images/charte/bandeau-couple.webp');
+}
+
+/* Les anciennes palettes empilées lisent désormais la charte. */
+body.tayri-shell, body.tayri-shell[data-tayri-univers] {
+  --tayri-royal: var(--ch-accent); --tayri-royal-fonce: var(--ch-accent-fonce); --tayri-encre: var(--ch-texte);
+  --tayri-doux: var(--ch-doux); --tayri-fond-argent: var(--ch-fond-haut); --tayri-surface: var(--ch-surface);
+  --tayri-argent: var(--ch-teinte); --tayri-argent-clair: var(--ch-teinte); --tayri-ligne: var(--ch-ligne);
+  --tayri-rouge: var(--ch-accent); --tayri-rouge-pale: var(--ch-teinte);
+  --app-fond: transparent; --app-surface: var(--ch-surface); --app-encre: var(--ch-texte); --app-doux: var(--ch-doux);
+  --app-ligne: var(--ch-ligne); --app-rose: var(--ch-teinte); --app-bordeaux: var(--ch-accent);
+  --ty-bordeaux: var(--ch-accent); --ty-bleu: var(--ch-accent); --ty-violet: var(--ch-accent); --ty-accent: var(--ch-accent);
+  --ty-or: var(--ch-or); --ty-ivoire: var(--ch-fond-haut); --ty-teinte: var(--ch-teinte); --ty-encre: var(--ch-texte);
+  --ty-doux: var(--ch-doux); --ty-ligne: var(--ch-ligne);
+  --rm-fond: transparent; --rm-surface: var(--ch-surface); --rm-encre: var(--ch-texte); --rm-doux: var(--ch-doux);
+  --rm-ligne: var(--ch-ligne); --rm-bordeaux: var(--ch-accent); --rm-or: var(--ch-or); --rm-teinte: var(--ch-teinte);
+  --tc-fond: transparent; --tc-texte: var(--ch-texte); --tc-doux: var(--ch-doux); --tc-titre: var(--ch-titre);
+  --tc-or: var(--ch-or); --tc-or-clair: var(--ch-or-clair); --tc-verre: var(--ch-surface); --tc-verre-fort: var(--ch-surface);
+  --po-fg: var(--ch-texte); --po-muted: var(--ch-doux); --po-border: var(--ch-ligne); --po-accent: var(--ch-accent);
+  --serif: var(--ch-police); --sans: var(--ch-police); --po-title: var(--ch-police); --po-body: var(--ch-police);
+  --ink: var(--ch-texte); --muted: var(--ch-doux);
+}
+
+/* ---------- Fond de page : le ciel de Mon espace ---------- */
+html:has(body.tayri-shell) { background: var(--ch-fond-haut, #fbe7f0); }
+html body.tayri-shell, html body.tayri-shell[data-tayri-univers] {
+  background: linear-gradient(180deg, var(--ch-fond-haut) 0%, var(--ch-fond-milieu) 48%, var(--ch-fond-bas) 100%) fixed !important;
+  background-color: var(--ch-fond-milieu) !important;
+  color: var(--ch-texte) !important;
+  font-family: var(--ch-police) !important;
+}
+/* Le bandeau de Mon espace (cœur-bijou, filet kabyle, laurier-rose, montagnes) ouvre chaque page.
+   Mon espace a déjà le sien, avec ses cinq boutons ronds. */
+html body.tayri-shell:not([data-tayri-univers="compte"]):not([data-tayri-univers="outil"]):not(:has(.lamia-communaute-hero-immersive)) main#contenu::before {
+  content: ''; display: block; width: 100%; height: clamp(84px, 23.5vw, 168px);
+  background: var(--ch-bandeau) center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent);
+}
+/* Les grandes zones laissent voir le décor au lieu de peindre leur propre fond. */
+body.tayri-shell :is(main, #contenu, .po-app, .po-hero, .po-fond, .po-corps, .swipe-page, .swipe-page.tayri-celib, .tayri-accueil, .lamia-communaute, .tayri-reperes, .accueil-swipe, .story, .reseaux, .lamia-parcours),
+body.tayri-shell main:has(.tayri-celib) {
+  background-color: transparent !important; background-image: none !important;
+}
+body.tayri-shell .po-fond { display: none !important; }
+
+/* ---------- Une seule police ---------- */
+body.tayri-shell, body.tayri-shell :is(h1, h2, h3, h4, p, li, a, button, input, select, textarea, label, summary, small, strong, em, figcaption, span, b, .po-eyebrow),
+body.tayri-shell #contenu :is(h1, h2, h3, h4, h1 *, h2 *, h3 *, p, li, a, button, label, span, em, strong, small) {
+  font-family: var(--ch-police) !important;
+}
+body.tayri-shell #contenu :is(h1, h2, h3, h1 *, h2 *, h3 *) { font-style: normal !important; }
+
+/* ---------- Titres ---------- */
+body.tayri-shell #contenu :is(h1, h2, h3):not(.tayri-hero *):not(.tayri-header *) {
+  color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); letter-spacing: 0 !important; text-transform: none;
+}
+body.tayri-shell #contenu h1 { font-weight: 800 !important; font-size: clamp(1.75rem, 6.4vw, 2.6rem) !important; line-height: 1.15 !important; }
+body.tayri-shell #contenu h2 { font-weight: 800 !important; font-size: clamp(1.3rem, 4.8vw, 1.9rem) !important; line-height: 1.2 !important; }
+body.tayri-shell #contenu h3 { font-weight: 700 !important; }
+body.tayri-shell main :is(p, li, label, dd, dt, td, th, figcaption) { color: var(--ch-texte); }
+body.tayri-shell :is(.po-eyebrow, .lamia-communaute-marque, .tayri-eyebrow) {
+  color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent); font-weight: 800 !important; letter-spacing: .08em !important; font-size: .76rem !important; text-transform: uppercase;
+}
+body.tayri-shell main a:not([class]) { color: var(--ch-accent); }
+
+/* Le filet kabyle, signature de Mon espace, sous chaque grand titre de page. */
+body.tayri-shell main h1:not(.tayri-hero *)::after {
+  content: ''; display: block; width: 132px; height: 14px; margin: 10px 0 0;
+  background: url('/images/charte/bande.svg') repeat-x center / 42px 14px;
+}
+body.tayri-shell main :is([style*="text-align:center"], .centre, .po-hero-texte.centre) h1::after { margin-inline: auto; }
+
+/* ---------- Barre du haut : la même partout ---------- */
+html body.tayri-shell[data-tayri-univers] header.site-header.tayri-header,
+html body.tayri-shell header.site-header {
+  background: var(--ch-barre) !important; background-image: none !important;
+  border-bottom: 0 !important; box-shadow: 0 2px 14px rgb(0 0 0 / 6%) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  position: sticky; overflow: visible;
+}
+html body.tayri-shell header.site-header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 11px; pointer-events: none;
+  background: url('/images/charte/bande.svg') repeat-x left center / 33px 11px;
+  opacity: .9;
+}
+html body.tayri-shell[data-tayri-univers] .tayri-header :is(.brand, .brand strong, .site-nav a, .maison-menu > summary, .cloche, .parcours-annonces-mobile, .lang-link),
+html body.tayri-shell .tayri-header .brand strong {
+  color: var(--ch-barre-texte) !important; -webkit-text-fill-color: var(--ch-barre-texte);
+}
+html body.tayri-shell[data-tayri-univers] .tayri-header .brand small { color: var(--ch-doux) !important; -webkit-text-fill-color: var(--ch-doux); }
+html body.tayri-shell.charte-homme[data-tayri-univers] .tayri-header .brand small { color: #cfd8ec !important; -webkit-text-fill-color: #cfd8ec; }
+html body.tayri-shell .tayri-header .brand strong { font-weight: 800 !important; letter-spacing: .06em !important; }
+html body.tayri-shell[data-tayri-univers] .tayri-header :is(.maison-menu > summary, .parcours-annonces-mobile) {
+  background: transparent !important; border: 1.5px solid var(--ch-or-trait) !important; border-radius: 999px !important; box-shadow: none !important;
+}
+html body.tayri-shell[data-tayri-univers] .tayri-header .site-nav a[aria-current] { background: var(--ch-teinte) !important; color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent); }
+html body.tayri-shell.charte-homme[data-tayri-univers] .tayri-header .site-nav a[aria-current] { background: rgb(243 220 162 / 16%) !important; color: var(--ch-or-clair) !important; -webkit-text-fill-color: var(--ch-or-clair); }
+/* Un seul menu en haut sur mobile : « Annonces anonymes » est déjà dans Rencontres et dans le menu. */
+@media (max-width: 899px) { html body.tayri-shell[data-tayri-univers] header.tayri-header .parcours-annonces-mobile { display: none !important; } }
+
+/* ---------- Onglets de rubrique (Les Rencontres, Le Boudoir…) ---------- */
+body.tayri-shell .tayri-reperes { padding-top: 18px !important; }
+body.tayri-shell .tayri-rubriques a {
+  background: var(--ch-surface) !important; color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent);
+  border: 1px solid var(--ch-ligne) !important; border-radius: 999px !important; font-weight: 700 !important; box-shadow: none !important;
+}
+body.tayri-shell .tayri-rubriques a[aria-current] { background: var(--ch-accent) !important; color: #fff !important; -webkit-text-fill-color: #fff; border-color: var(--ch-accent) !important; }
+body.tayri-shell .tayri-fil, body.tayri-shell .tayri-fil a { color: var(--ch-doux) !important; }
+
+/* ---------- Boutons : un principal plein, un secondaire bordé ---------- */
+body.tayri-shell :is(.po-btn, .tayri-action, .btn-ink, .btn-primaire, .abo-bouton, .swipe-voir, .choix-boutons .po-btn, button[type=submit].btn, .accueil-cta):not(.link-button):not(.choix-couple) {
+  background: linear-gradient(180deg, var(--ch-accent), var(--ch-accent-fonce)) !important; background-image: linear-gradient(180deg, var(--ch-accent), var(--ch-accent-fonce)) !important;
+  color: #fff !important; -webkit-text-fill-color: #fff; border: 1.5px solid var(--ch-or) !important;
+  border-radius: 999px !important; font-weight: 800 !important; box-shadow: var(--ch-ombre) !important; text-shadow: none !important;
+}
+body.tayri-shell :is(.po-btn, .tayri-action, .btn-ink) :is(span, svg, .ico) { color: inherit !important; -webkit-text-fill-color: inherit; }
+body.tayri-shell :is(.po-btn-verre, .btn-line, .tayri-lien-doux, .lamia-communaute-decouvrir, .po-btn.choix-couple, .po-btn-secondaire) {
+  background: var(--ch-surface) !important; background-image: none !important; color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent);
+  border: 1.5px solid var(--ch-accent) !important; border-radius: 999px !important; font-weight: 800 !important; box-shadow: none !important;
+}
+
+/* ---------- Cartes ---------- */
+body.tayri-shell main :is(.abo-carte, .lamia-parcours-carte, .tayri-parcours-carte, .lamia-communaute-parcours-carte, .po-carte, .parcours-carte, .boutique-carte, .produit-carte, .abo-formule, .formule, .espace-carte, .swipe-info, .swipe-antighost, .conf-carte) {
+  background: var(--ch-surface) !important; background-image: none !important;
+  border: 1px solid var(--ch-ligne) !important; border-radius: var(--ch-rayon) !important; box-shadow: var(--ch-ombre) !important; color: var(--ch-texte) !important;
+}
+body.tayri-shell main .lamia-parcours-carte.is-lamia { border: 1.5px solid var(--ch-or) !important; }
+body.tayri-shell main :is(.lamia-parcours-carte, .lamia-communaute-parcours-carte, .tayri-parcours-carte) :is(strong, h2, h3) { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); }
+
+
+/* ---------- Lamia, bien visible ---------- */
+body.tayri-shell .po-lamia img { width: 112px !important; height: 112px !important; border-radius: 50% !important; border: 3px solid var(--ch-or) !important; object-fit: cover; box-shadow: var(--ch-ombre); }
+body.tayri-shell .po-lamia figcaption { color: var(--ch-titre) !important; font-weight: 800 !important; }
+
+/* ---------- Barre du bas : présente partout, aux couleurs de la personne ---------- */
+html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre {
+  background: var(--ch-barre) !important; background-image: none !important; border-top: 0 !important;
+  box-shadow: 0 -3px 16px rgb(0 0 0 / 8%) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; pointer-events: none;
+  background: url('/images/charte/bande.svg') repeat-x left center / 27px 9px;
+}
+html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre a, html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre a :is(b, span, svg) { color: var(--ch-barre-texte) !important; -webkit-text-fill-color: var(--ch-barre-texte); opacity: 1 !important; }
+html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre a[aria-current], html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre a[aria-current] :is(b, span, svg) { opacity: 1; font-weight: 800 !important; }
+html body.tayri-shell[data-tayri-univers] nav.barre-app.tayri-barre a[aria-current] { background: color-mix(in srgb, var(--ch-or) 22%, transparent) !important; border-radius: 16px !important; }
+
+/* ---------- « Où en es-tu ? » : le cœur du logo, aux couleurs de la personne ---------- */
+html body.tayri-shell .swipe-fenetre.choix-ouverture {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ch-fond-haut) 92%, transparent), color-mix(in srgb, var(--ch-fond-bas) 92%, transparent)) !important;
+}
+html body.tayri-shell .choix-ouverture .swipe-fenetre-boite {
+  background: var(--ch-surface) url('/images/charte/bande.svg') repeat-x left top 14px / 33px 11px !important;
+  border: 1.5px solid var(--ch-or) !important; border-radius: 28px !important; box-shadow: var(--ch-ombre) !important; padding-top: 34px !important;
+}
+html body.tayri-shell .choix-ouverture img.choix-coeur { display: block; width: 96px; height: 96px; margin: 4px auto 6px; animation: couple-bat 1.8s ease-in-out infinite; }
+html body.tayri-shell .choix-ouverture h2 { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); font-weight: 800 !important; }
+html body.tayri-shell .choix-ouverture .choix-boutons { display: grid; gap: 12px; }
+
+/* ---------- Pied de page ---------- */
+body.tayri-shell .site-footer { background: transparent !important; color: var(--ch-doux) !important; }
+body.tayri-shell .kabyle { background: url('/images/charte/bande.svg') repeat-x center / 42px 14px !important; height: 14px !important; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) { html body.tayri-shell .choix-ouverture img.choix-coeur { animation: none; } }
+
+/* ---------- Accueil : la scène vidéo reste, aux couleurs de la charte ---------- */
+html body.tayri-shell #contenu .lamia-communaute-hero-immersive :is(h1, .lamia-communaute-repere, .lamia-communaute-decouvrir) { color: #fff !important; -webkit-text-fill-color: #fff; text-shadow: 0 2px 14px rgb(0 0 0 / 45%) !important; }
+html body.tayri-shell .lamia-communaute-hero-immersive .lamia-communaute-marque { color: var(--ch-or-clair) !important; -webkit-text-fill-color: var(--ch-or-clair); letter-spacing: .22em !important; }
+html body.tayri-shell .lamia-communaute-hero-immersive h1::after { margin-top: 12px; }
+html body.tayri-shell .lamia-communaute-hero-immersive .lamia-communaute-decouvrir { background: transparent !important; border-color: #fff !important; }
+
+/* ---------- En-tête des pages : texte en pleine largeur, Lamia au-dessus sur mobile ---------- */
+@media (max-width: 699px) {
+  html body.tayri-shell[data-tayri-univers] .po-hero-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+  html body.tayri-shell[data-tayri-univers] .po-hero .po-lamia { order: -1; display: flex !important; align-items: center; gap: 12px; margin: 0 !important; }
+  html body.tayri-shell[data-tayri-univers] .po-hero .po-lamia img { width: 76px !important; height: 76px !important; }
+}
+
+/* ---------- Mon espace ---------- */
+/* « Se déconnecter » n'est plus le premier bouton de la page : un lien discret, à droite. */
+html body.tayri-shell .espace-sortie .btn-deconnexion {
+  background: transparent !important; background-image: none !important; color: var(--ch-doux) !important; -webkit-text-fill-color: var(--ch-doux);
+  border: 0 !important; box-shadow: none !important; padding: 6px 4px !important; font-size: .86rem !important; font-weight: 700 !important; min-height: 0 !important;
+}
+html body.tayri-shell .espace-sortie .btn-deconnexion .ico { width: 16px; height: 16px; }
+/* Messages vides */
+body.tayri-shell .disc-vide { text-align: center; padding: 22px 16px; background: var(--ch-surface); border: 1px solid var(--ch-ligne); border-radius: var(--ch-rayon); box-shadow: var(--ch-ombre); }
+body.tayri-shell .disc-vide img { display: block; margin: 0 auto 8px; }
+body.tayri-shell .disc-vide .po-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* ---------- Contrastes (audit WCAG AA du 27 déc. 2026) ---------- */
+body.tayri-shell #contenu :is(.bal-deroule strong, .bal-code strong) { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); }
+body.tayri-shell #contenu .confirmer-lien { color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent); }
+body.tayri-shell .site-footer .footer-sign { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); background: none !important; }
+body.tayri-shell #contenu .guide-non { color: var(--ch-doux) !important; -webkit-text-fill-color: var(--ch-doux); }
+body.tayri-shell #contenu .swipe-aide { color: var(--ch-doux) !important; -webkit-text-fill-color: var(--ch-doux); }
+body.tayri-shell #contenu .room-name { color: var(--ch-accent-fonce) !important; -webkit-text-fill-color: var(--ch-accent-fonce); font-size: .76rem !important; }
+/* Tableau des formules : fond clair, lignes nettes. */
+body.tayri-shell #contenu .abo-tableau-cadre { background: var(--ch-surface) !important; border: 1px solid var(--ch-ligne) !important; border-radius: var(--ch-rayon) !important; }
+body.tayri-shell #contenu .abo-tableau :is(th, td) { background: transparent !important; color: var(--ch-texte) !important; -webkit-text-fill-color: var(--ch-texte); border-color: var(--ch-ligne) !important; }
+body.tayri-shell #contenu .abo-tableau thead th { background: var(--ch-teinte) !important; color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); }
+body.tayri-shell #contenu .abo-tableau th.is-vedette { background: var(--ch-accent) !important; color: #fff !important; -webkit-text-fill-color: #fff; }
+/* Le Boudoir : ses panneaux sombres passent aux couleurs claires de la charte. */
+body.tayri-shell #contenu .bal :is(.member-panel, .bal-espace) { background: var(--ch-surface) !important; border: 1px solid var(--ch-ligne) !important; border-radius: var(--ch-rayon) !important; color: var(--ch-texte) !important; }
+body.tayri-shell #contenu .bal :is(.origin, .member-panel, .bal-espace) :is(p, li, strong, em, span, small, a.text-link, blockquote, cite, figcaption) { color: var(--ch-texte) !important; -webkit-text-fill-color: var(--ch-texte); }
+body.tayri-shell #contenu .bal .origin { color: var(--ch-texte) !important; }
+body.tayri-shell #contenu .bal blockquote { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); border-color: var(--ch-or) !important; }
+body.tayri-shell #contenu .bal a.text-link { color: var(--ch-accent) !important; -webkit-text-fill-color: var(--ch-accent); }
+body.tayri-shell #contenu p:has(> *):not([class]) { color: inherit; }
+body.tayri-shell #contenu .swipe-aide { opacity: 1 !important; }
+body.tayri-shell #contenu .disc-vide :is(p, strong) { color: var(--ch-texte) !important; -webkit-text-fill-color: var(--ch-texte); }
+body.tayri-shell #contenu .disc-vide strong { color: var(--ch-titre) !important; -webkit-text-fill-color: var(--ch-titre); font-size: 1.1rem; }
+/* Focus clavier toujours visible (WCAG 2.4.7) */
+body.tayri-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--ch-accent) !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px rgb(255 255 255 / 85%) !important; }

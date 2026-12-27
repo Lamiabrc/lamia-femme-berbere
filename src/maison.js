@@ -557,8 +557,8 @@ renderSocials();
   try {
     if (!JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.access_token) {
       const en = document.documentElement.lang === 'en';
-      const t = a.querySelector('[data-account-texte]'); if (t) t.textContent = en ? 'Sign in' : 'Connexion';
-      const moi = document.querySelector('[data-barre-compte] b'); if (moi) moi.textContent = en ? 'Sign in' : 'Connexion';
+      const t = a.querySelector('[data-account-texte]'); if (t) t.textContent = en ? 'Sign in' : 'Connecte-toi';
+      const moi = document.querySelector('[data-barre-compte] b'); if (moi) moi.textContent = en ? 'Sign in' : 'Connecte-toi';
     }
   } catch { /* */ }
   try {

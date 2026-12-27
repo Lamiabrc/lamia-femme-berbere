@@ -37,6 +37,7 @@ function theme(genre, garder = true) {
   if (!['homme', 'femme'].includes(genre)) return;
   if (garder) try { localStorage.setItem('lfb-mon-genre', genre); } catch { /* */ }
   document.body.classList.toggle('tayri-homme', genre === 'homme'); document.body.classList.toggle('tayri-femme', genre === 'femme');
+  if (!document.body.classList.contains('charte-couple')) { document.body.classList.toggle('charte-homme', genre === 'homme'); document.body.classList.toggle('charte-femme', genre !== 'homme'); }
   const h = document.querySelector('[data-tayri-hero]'); if (h) h.src = `/images/celib/hero-${genre}.webp`;
   document.querySelectorAll('[data-tayri-img]').forEach((i) => { i.src = i.dataset.tayriImg === 'coeur' ? `/images/celib/coeur-${genre}.webp` : `/images/celib/onglet-${i.dataset.tayriImg}-${genre}.webp`; });
 }
