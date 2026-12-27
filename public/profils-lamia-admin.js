@@ -68,17 +68,48 @@ export function rendreDemandeProfilsLamia(d) {
       <button type="submit" class="btn btn-line">Enregistrer le suivi</button>
     </form>
     ${peutProposer ? `<form class="profils-lamia-proposition" data-lamia-proposition>
-      <h3>Proposer un profil à ${esc(d.prenom || 'cette personne')}</h3>
-      <label>Numéro du profil à proposer<input name="cible" type="number" min="1" step="1" inputmode="numeric" required></label>
-      <p><button type="button" class="link-button" data-lamia-voir-cible>Voir ce profil avant l’envoi</button></p>
-      <label>Ton mot (facultatif, 300 caractères)<textarea name="message" rows="3" maxlength="300"></textarea></label>
+      <h3>Matcher ${esc(d.prenom || 'cette personne')} avec l’algorithme</h3>
+      <div class="lamia-algo" data-lamia-algo="${esc(d.ref)}"><p><button type="button" class="btn btn-ink" data-lamia-algo-voir>💞 Voir les propositions de l’algorithme</button></p><div data-lamia-algo-zone></div></div>
+      <input name="cible" type="hidden">
+      <label>Ton mot avec la proposition (facultatif, 300 caractères)<textarea name="message" rows="2" maxlength="300"></textarea></label>
       <p class="aide">La personne pourra accepter ou refuser dans son espace. Cette proposition n’ouvre pas de discussion.</p>
-      <button type="submit" class="btn btn-ink">Envoyer la proposition</button>
+      <details class="lamia-algo-main"><summary>Proposer un autre numéro à la main</summary>
+        <label>Numéro du profil<input name="cible_main" type="number" min="1" step="1" inputmode="numeric"></label>
+        <p><button type="button" class="link-button" data-lamia-voir-cible>Voir ce profil avant l’envoi</button> <button type="submit" class="btn btn-line" data-lamia-main>Envoyer la proposition</button></p>
+      </details>
     </form>` : '<p class="aide">Une proposition sera possible après publication du profil et reprise des rencontres.</p>'}
     </details>` : ''}
     <p class="form-status" role="status" data-lamia-carte-statut></p>
     <button type="button" class="btn btn-line" data-lamia-noter hidden>Réessayer d’enregistrer « Proposition envoyée »</button>
   </article>`;
+}
+
+// Propositions de l'algorithme (Lamia, 27 déc. 2026) : les profils compatibles avec leur photo et celle de la personne,
+// puis, s'il en manque, ceux « à un critère près » avec l'exigence à alléger pour avoir plus de choix.
+const EXIGENCES = [[/^age/i, 'l’âge recherché'], [/secteur|algerie/i, 'le secteur (pays) recherché'], [/enfant/i, 'les enfants'], [/taille/i, 'la taille minimum'],
+  [/situation administrative/i, 'la situation administrative'], [/situation matrimoniale/i, 'la situation matrimoniale'], [/sexe|duo/i, 'le sexe recherché'], [/etude|diplome|education/i, 'le niveau d’études'], [/.*/, 'l’hygiène de vie (tabac, alcool…)']];
+export const exigenceDe = (blocage) => { const t = String(blocage || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const nom = EXIGENCES.find(([re]) => re.test(t))[1]; return { nom, chezLautre: /en retour/i.test(t) }; };
+const DEJA = { relation: 'déjà en relation', dematche: 'déjà dématchés', pas_compatible: 'jugés pas compatibles', propose: 'déjà proposé' };
+export function rendrePropositionsAlgo(r, photos = {}) {
+  const img = (ref, alt) => photos[ref] ? `<img src="${esc(photos[ref])}" alt="${esc(alt)}" width="64" height="64" loading="lazy">` : `<span class="lamia-algo-sans" aria-hidden="true">?</span>`;
+  const moi = r.cible || {};
+  const ligne = (m, unCritere = false) => `<li class="lamia-algo-ligne${m.deja ? ' is-deja' : ''}">
+    <span class="lamia-algo-duo">${img(moi.ref, moi.prenom || 'Photo')}<b aria-hidden="true">💞</b>${img(m.ref, m.prenom || 'Photo')}</span>
+    <span class="lamia-algo-qui"><strong>${esc(m.prenom || 'Profil')} · ${esc(m.age ?? '?')} ans</strong> <small>n° ${esc(m.ref)} · ${esc([m.ville, m.pays].filter(Boolean).join(', '))}</small>
+      <small>${unCritere ? `<em>Bloque sur : ${esc(exigenceDe(m.blocages?.[0]).nom)}${exigenceDe(m.blocages?.[0]).chezLautre ? ' (exigence de l’autre personne)' : ''}</em>` : `Compatibilité ${esc(m.score)}/100${m.raisons?.length ? ` · ${esc(m.raisons.slice(0, 2).join(' · '))}` : ''}`}</small>
+      ${m.deja ? `<small class="lamia-algo-deja">${esc(DEJA[m.deja] || 'déjà vu')}</small>` : ''}${m.placesPleines ? '<small class="lamia-algo-deja">formule pleine</small>' : ''}</span>
+    <span class="lamia-algo-actions"><button type="button" class="btn ${unCritere ? 'btn-line' : 'btn-ink'}" data-lamia-algo-proposer="${esc(m.ref)}"${m.deja ? ' disabled' : ''}>${unCritere ? 'Proposer quand même' : '💞 Proposer ce match'}</button><button type="button" class="link-button" data-lamia-algo-fiche="${esc(m.ref)}">Voir</button></span>
+  </li>`;
+  const compat = r.compatibles || [], proches = r.unCritere || [];
+  const libres = compat.filter((m) => !m.deja);
+  // Les exigences qui bloquent le plus souvent : ce qu'il faudrait alléger pour avoir plus de choix.
+  const compte = new Map(); for (const m of proches) { const x = exigenceDe(m.blocages?.[0]); const k = `${x.nom}|${x.chezLautre}`; compte.set(k, (compte.get(k) || 0) + 1); }
+  const alleger = [...compte.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => { const [nom, autre] = k.split('|'); return `<li>${autre === 'true' ? `L’exigence des autres sur ${esc(nom)}` : `Son exigence sur <b>${esc(nom)}</b>`} : ${n} profil${n > 1 ? 's' : ''} en plus</li>`; }).join('');
+  return `${moi.manques?.length ? `<p class="aide">Infos manquantes chez ${esc(moi.prenom || 'cette personne')} (l’algorithme les ignore) : ${esc(moi.manques.join(', '))}.</p>` : ''}
+    <p class="lamia-algo-titre">${libres.length ? `${libres.length} profil${libres.length > 1 ? 's' : ''} compatible${libres.length > 1 ? 's' : ''}, du plus au moins compatible` : 'Aucun nouveau profil compatible pour le moment.'}</p>
+    ${compat.length ? `<ul class="lamia-algo-liste">${compat.map((m) => ligne(m)).join('')}</ul>` : ''}
+    ${libres.length < 3 && proches.length ? `<div class="lamia-algo-alleger"><p><strong>Pour avoir plus de choix</strong>, il faudrait alléger :</p><ul>${alleger}</ul><p class="aide">Tu peux le lui proposer dans sa discussion, ou proposer dès maintenant un profil à un critère près :</p>
+      <ul class="lamia-algo-liste">${proches.map((m) => ligne(m, true)).join('')}</ul></div>` : ''}`;
 }
 
 // Aucun suivi anticipé : l'envoi normal doit d'abord être confirmé par le serveur.
@@ -179,7 +210,8 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
         } else carte.outerHTML = rendreDemandeProfilsLamia(demande);
         dire(nouveau === 'accepte' ? 'Accompagnement gratuit accepté. Tu peux examiner les profils disponibles.' : 'Demande non retenue. Ton retour est visible dans son suivi.');
       } else if (proposition) {
-        const r = await proposerProfilLamia(appel, demande, { cible: f.elements.cible.value, message: f.elements.message.value }, () => g === generation);
+        const cible = e.submitter?.hasAttribute('data-lamia-main') ? f.elements.cible_main.value : f.elements.cible.value;
+        const r = await proposerProfilLamia(appel, demande, { cible, message: f.elements.message.value }, () => g === generation);
         if (g !== generation) return;
         if (r.erreurSuivi) {
           f.setAttribute('data-lamia-envoi-confirme', ''); carte.querySelector('[data-lamia-noter]').hidden = false;
@@ -205,13 +237,30 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     if (e.target.closest('[data-lamia-actualiser]')) return void charger();
     if (e.target.closest('[data-lamia-precedents]') && page > 0) return void charger(page - 1);
     if (e.target.closest('[data-lamia-suivants]') && suivante) return void charger(page + 1);
+    const algo = e.target.closest('[data-lamia-algo-voir]'), choix = e.target.closest('[data-lamia-algo-proposer]'), fiche = e.target.closest('[data-lamia-algo-fiche]');
+    if (fiche) return void voirProfil(Number(fiche.dataset.lamiaAlgoFiche));
+    if (choix) {
+      const f = choix.closest('[data-lamia-proposition]'); f.elements.cible.value = choix.dataset.lamiaAlgoProposer;
+      return void f.requestSubmit();
+    }
+    if (algo) {
+      const zone = algo.closest('[data-lamia-algo]'), ref = Number(zone.dataset.lamiaAlgo), sortie = zone.querySelector('[data-lamia-algo-zone]');
+      algo.disabled = true; sortie.innerHTML = '<p class="aide">L’algorithme cherche les profils compatibles…</p>';
+      try {
+        const r = await appel({ action: 'match_direct_compatibles', ref, limite: 12 });
+        const refs = [ref, ...(r.compatibles || []).map((m) => m.ref), ...(r.unCritere || []).map((m) => m.ref)];
+        const photos = (await appel({ action: 'annonce_photos_miniatures', refs }).catch(() => ({ photos: {} }))).photos || {};
+        sortie.innerHTML = rendrePropositionsAlgo(r, photos);
+      } catch (err) { sortie.innerHTML = `<p class="aide">${esc(ERREURS[err?.code] || 'L’algorithme ne répond pas pour le moment. Réessaie dans un instant.')}</p>`; }
+      algo.disabled = false; return;
+    }
     const voir = e.target.closest('[data-lamia-voir-cible]'), reprise = e.target.closest('[data-lamia-noter]');
     if (!voir && !reprise) return;
     if (perime && reprise) return;
     const carte = e.target.closest('[data-lamia-demande]'), demande = demandes.find((d) => d.id === carte?.dataset.lamiaDemande);
     if (!demande) return;
     const f = carte.querySelector('[data-lamia-proposition]'), st = carte.querySelector('[data-lamia-carte-statut]');
-    if (voir) { const ref = f.elements.cible.value; if (refValide(ref)) voirProfil(Number(ref)); else st.textContent = 'Indique le numéro du profil à consulter.'; return; }
+    if (voir) { const ref = f.elements.cible_main.value; if (refValide(ref)) voirProfil(Number(ref)); else st.textContent = 'Indique le numéro du profil à consulter.'; return; }
     const g = generation; verrouiller(true); st.textContent = 'Enregistrement du suivi de la proposition déjà envoyée…';
     try {
       const etat = await envoyerSuivi(demande, carte, 'propose'); if (g !== generation) return;

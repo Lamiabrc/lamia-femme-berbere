@@ -12,7 +12,8 @@ const differe = () => { let resolve; const promise = new Promise((ok) => { resol
 test('la carte admin montre le suivi, le lien profil et une proposition distincte de la discussion', () => {
   const html = rendreDemandeProfilsLamia(demande);
   assert.match(html, /Sara · profil n° 207/); assert.match(html, /href="#profil-207"/);
-  assert.match(html, /name="cible" type="number" min="1"/);
+  assert.match(html, /data-lamia-algo-voir/, 'les propositions de l’algorithme remplacent la saisie du numéro');
+  assert.match(html, /name="cible" type="hidden"/); assert.match(html, /name="cible_main" type="number" min="1"/);
   assert.match(html, /maxlength="300"/); assert.match(html, /n’ouvre pas de discussion/);
   assert.match(html, /value="propose" disabled/);
   assert.doesNotMatch(html, /outil_matcher|match_direct|live:|mailto:|paiement/);
@@ -216,4 +217,19 @@ test('chaque appel admin vérifie une session fraîche et ignore un compte chang
   changer = true; await assert.rejects(contexte.appelProfilsLamia({ action: 'annonce_accompagnement_admin' }), /forbidden/);
   session = { user: { id: 'membre', app_metadata: {} }, access_token: 'fixture-membre' };
   await assert.rejects(contexte.appelProfilsLamia({ action: 'annonce_accompagnement_admin' }), /forbidden/); assert.equal(appels, 2);
+});
+
+test('propositions de l’algorithme : photos des deux, compatibles d’abord, puis exigences à alléger (27 déc. 2026)', async () => {
+  const { rendrePropositionsAlgo, exigenceDe } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  assert.equal(exigenceDe('Age demande non respecte').nom, 'l’âge recherché');
+  assert.equal(exigenceDe('Secteur demande non respecte en retour').chezLautre, true);
+  const r = { cible: { ref: 36, prenom: 'Belkacem', manques: [] },
+    compatibles: [{ ref: 41, prenom: 'Radia', age: 40, pays: 'Algérie', score: 82, raisons: ['même religion'] }],
+    unCritere: [{ ref: 52, prenom: 'Nora', age: 45, blocages: ['Age demande non respecte'] }, { ref: 53, prenom: 'Lila', age: 46, blocages: ['Age demande non respecte'] }] };
+  const html = rendrePropositionsAlgo(r, { 36: 'https://x/36.webp', 41: 'https://x/41.webp' });
+  assert.match(html, /src="https:\/\/x\/36\.webp"/); assert.match(html, /src="https:\/\/x\/41\.webp"/);
+  assert.match(html, /Compatibilité 82\/100/); assert.match(html, /data-lamia-algo-proposer="41"/);
+  assert.match(html, /Son exigence sur <b>l’âge recherché<\/b> : 2 profils en plus/);
+  assert.match(html, /Proposer quand même/);
+  assert.match(rendrePropositionsAlgo({ cible: {}, compatibles: [], unCritere: [] }), /Aucun nouveau profil compatible/);
 });

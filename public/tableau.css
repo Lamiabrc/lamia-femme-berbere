@@ -911,3 +911,19 @@ body.tdb .tdb-carte { background: #fff !important; border-color: var(--cs-ligne)
   body.tdb .tdb-menu :is(button, a.tdb-lien)[aria-current="true"], body.tdb .tdb-menu :is(button, a.tdb-lien).is-on, body.tdb .tdb-menu :is(button, a.tdb-lien)[aria-pressed="true"] { background: #fbe1ea !important; color: #7d1736 !important; }
 }
 html body.tdb h1.tdb-titre, html body.tdb .tdb-main h1, html body.tdb .tdb-main h2 { font-family: 'Nunito', system-ui, sans-serif !important; font-style: normal !important; letter-spacing: 0 !important; }
+
+/* Propositions de l'algorithme dans « Profils par Lamia » (27 déc. 2026) */
+.lamia-algo-titre { margin: 10px 0 6px; font-weight: 800; color: #8b1a3a; }
+.lamia-algo-liste { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.lamia-algo-ligne { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px; background: #fff; border: 1px solid #ecd5dd; border-radius: 16px; }
+.lamia-algo-ligne.is-deja { opacity: .6; }
+.lamia-algo-duo { display: flex; align-items: center; gap: 4px; }
+.lamia-algo-duo img, .lamia-algo-sans { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #c9a24a; background: #fcedf3; }
+.lamia-algo-sans { display: inline-flex; align-items: center; justify-content: center; color: #76545f; font-weight: 800; }
+.lamia-algo-qui { display: grid; gap: 2px; min-width: 0; }
+.lamia-algo-qui small { color: #76545f; }
+.lamia-algo-deja { color: #8b1a3a !important; font-weight: 700; }
+.lamia-algo-actions { display: grid; gap: 4px; justify-items: end; }
+.lamia-algo-alleger { margin-top: 8px; padding: 10px 12px; background: #fbf1dc; border: 1px solid #e2c98f; border-radius: 16px; }
+.lamia-algo-alleger ul:first-of-type { margin: 4px 0 8px; }
+@media (max-width: 620px) { .lamia-algo-ligne { grid-template-columns: 1fr; } .lamia-algo-actions { justify-items: start; grid-auto-flow: column; } }
