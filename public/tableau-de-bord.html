@@ -560,7 +560,11 @@
     <div class="tdb-entete"><h1 class="tdb-titre">Créer un profil</h1><button class="btn btn-line" type="button" data-go="comptes">Les membres</button></div>
     <p class="lead">Tu peux préparer le profil. Choisis ensuite le compte du membre pour l’enregistrer. Utilise les informations qu’elle ou il t’a confirmées. La personne ajoute ses photos et donne elle-même ses accords. Chaque nouveau profil attend ton examen avant sa publication.</p>
     <div class="tdb-carte">
-      <label>Compte du membre <select data-creation-compte required><option value="">Choisir un compte existant</option></select></label>
+      <fieldset class="creation-mode"><legend>Cette personne</legend>
+        <label><input type="radio" name="creation_mode" value="compte" checked data-creation-mode> a déjà un compte TAYRI</label>
+        <label><input type="radio" name="creation_mode" value="live" data-creation-mode> n’a pas encore de compte (fiche du live : elle la confirme avec son lien)</label>
+      </fieldset>
+      <label data-creation-compte-bloc>Compte du membre <select data-creation-compte required><option value="">Choisir un compte existant</option></select></label>
       <p><button class="btn btn-line" type="button" data-creation-comptes-actualiser>Actualiser les comptes</button></p>
       <p class="aide" role="status" data-creation-compte-statut>Tu peux préparer le profil. Choisis ensuite le compte du membre pour l’enregistrer.</p>
       <div class="actions" data-creation-compte-actions></div>

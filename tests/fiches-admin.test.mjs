@@ -262,3 +262,11 @@ test('deux personnes qui ouvrent le même lien en même temps ne peuvent pas éc
 test('la création sur le site ne réactive aucune ancienne clé de liaison PC',async()=>{
   const b=base();assert.equal((await b.envoyer('outil_fiche_live',{cle:'ancienne-cle',profil:profil()})).status,403);assert.equal(b.fiches.length,0);
 });
+
+test('fiche du live sans compte : créée non publiée, sans compte lié, avec son lien à envoyer (27 déc. 2026)',async()=>{
+  const b=base();
+  const r=await b.envoyer('annonce_fiche_admin_creer',creation({sans_compte:true,user_id:MEMBRE.id,profil:{...profil(),pseudo:'Karim'}}));
+  assert.equal(r.status,200);assert.ok(r.fiche.ref);assert.ok(r.fiche.lien);
+  assert.equal(b.fiches.length,1);assert.equal(b.fiches[0].user_id,null);assert.equal(b.fiches[0].visible,false);assert.equal(b.fiches[0].pseudo,'Karim');
+  assert.deepEqual(b.appelsAuth,[]);
+});

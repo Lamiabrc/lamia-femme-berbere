@@ -77,11 +77,11 @@ export function monterFichesAdmin({ appel, creation = null }) {
     panel.querySelector('[data-creation-comptes-actualiser]').disabled=['chargement','envoi'].includes(e.phase);
     const c=e.selection,identiteServeurChangee=e.erreur?.code==='identite_compte_differente'&&!e.erreur.local,identiteARevoir=['infos_compte','invalid_birth_date'].includes(e.erreur?.code)||identiteServeurChangee;
     const preparee=comparerIdentitePreparee({genre:form.elements.genre?.value,age:form.elements.age?.value},c),ecart=Boolean(c&&!c.manques.length&&!preparee.conforme);
-    const pret=Boolean(c&&!c.manques.length&&!c.existant&&!identiteARevoir&&preparee.conforme),bloque=Boolean(c?.existant)||['envoi','succes'].includes(e.phase);
+    const pret=sansCompte()||Boolean(c&&!c.manques.length&&!c.existant&&!identiteARevoir&&preparee.conforme),bloque=Boolean(c?.existant)||['envoi','succes'].includes(e.phase);
     form.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=bloque||(el.type==='submit'&&(!pret||e.phase==='chargement'));});
     // Lamia, 27 déc. 2026 : à la dernière carte, le bouton grisé dit pourquoi et ramène au choix du compte (tout en haut de la page).
     const pourquoi=form.querySelector('[data-creation-pourquoi]');
-    if(pourquoi){const raison=e.phase==='chargement'?'Chargement des comptes…':!c?'Choisis d’abord le compte du membre : le profil est enregistré sur son compte.':c.existant?'Ce compte a déjà un profil : ouvre-le pour le compléter.':c.manques.length?`Il manque sur son compte : ${c.manques.join(', ')}. Corrige ses informations.`:identiteARevoir||!preparee.conforme?'Le genre ou l’âge préparé ne correspond pas à son compte.':'';
+    if(pourquoi){const raison=sansCompte()?'':e.phase==='chargement'?'Chargement des comptes…':!c?'Choisis d’abord le compte du membre : le profil est enregistré sur son compte.':c.existant?'Ce compte a déjà un profil : ouvre-le pour le compléter.':c.manques.length?`Il manque sur son compte : ${c.manques.join(', ')}. Corrige ses informations.`:identiteARevoir||!preparee.conforme?'Le genre ou l’âge préparé ne correspond pas à son compte.':'';
       pourquoi.hidden=pret||!raison||['envoi','succes'].includes(e.phase);pourquoi.innerHTML=raison?`${esc(raison)} <button type="button" class="link-button" data-creation-aller-compte>Choisir le compte ↑</button>`:'';}
     actions.innerHTML=c?.existant?`<button class="btn btn-line" type="button" data-creation-existant="${esc(c.existant)}">Ouvrir / compléter son profil existant</button>`:c&&(c.manques.length||identiteARevoir||ecart)?`<button class="btn btn-line" type="button" data-creation-corriger="${esc(c.id)}">Corriger ses informations</button>${ecart&&!identiteServeurChangee?'<button class="btn btn-line" type="button" data-creation-identite-compte>Utiliser le genre et l’âge du compte</button>':''}`:'';
     const genres={femme:'Femme',homme:'Homme'},comparaison=ecart?`Préparation : ${genres[preparee.genre]||'genre non renseigné'} · ${preparee.age===null?'âge non renseigné':preparee.age+' ans'}. Compte de ${c.nom} : ${genres[c.genre]} · ${c.age} ans. Corrige les informations du compte ou utilise explicitement son genre et son âge avant d’enregistrer.`:'';
@@ -90,6 +90,8 @@ export function monterFichesAdmin({ appel, creation = null }) {
     if(e.resultat){const r=panel.querySelector('[data-fiche-resultat]');r.hidden=false;r.innerHTML=`<h2>${e.resultat.deja?'Profil existant retrouvé':'Profil créé'} · n° ${esc(e.resultat.ref)}</h2><p>Ouvre son profil pour le relire et compléter les photos. Aucune publication automatique n’a été effectuée.</p><div class="actions"><button class="btn btn-ink" type="button" data-creation-existant="${esc(e.resultat.ref)}">Ouvrir son profil</button><button class="btn btn-line" type="button" data-creation-photos="${esc(e.resultat.ref)}">Compléter / contrôler les photos</button></div>`;}
     if(!['envoi','succes'].includes(e.phase))apercu();
   }
+  const sansCompte=()=>panel.querySelector('[data-creation-mode][value="live"]')?.checked===true;
+  panel.addEventListener('change',(e)=>{if(!e.target.matches('[data-creation-mode]'))return;const bloc=panel.querySelector('[data-creation-compte-bloc]');const sel=panel.querySelector('[data-creation-compte]');if(bloc)bloc.hidden=sansCompte();if(sel)sel.required=!sansCompte();if(piloteCreation)peindreCreation(piloteCreation.etat(),{actualiserListe:false});});
   const piloteCreation=creation?creerCreationProfilCompte({session:creation.session,lister:creation.listerComptes,creer:appel,notifier:peindreCreation}):null;
   function choisirCompteCreation(id){
     if(!piloteCreation||piloteCreation.etat().phase==='envoi')return;
@@ -155,6 +157,14 @@ export function monterFichesAdmin({ appel, creation = null }) {
   }
   form.addEventListener('submit', async(e) => {
     e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (!piloteCreation||btn.disabled||!form.reportValidity()) return;
+    // Fiche du live sans compte (Lamia, 27 déc. 2026) : la personne la confirme avec son lien, puis crée son accès.
+    if (sansCompte()) {
+      const st=form.querySelector('[data-fiche-statut]');btn.disabled=true;st.textContent='Création de la fiche…';
+      try{const r=await appel({action:'annonce_fiche_admin_creer',requete_id:crypto.randomUUID(),profil:corps().profil,sans_compte:true});montrer(r.fiche);st.textContent=`Fiche n° ${r.fiche.ref} créée. Copie son lien et envoie-le à la personne : elle confirme ses informations et crée son accès.`;charge=false;}
+      catch(err){st.textContent=err.code==='profil_existant'?'Une fiche existe déjà pour ce lien réseau : retrouve-la dans « Retrouver toutes les fiches ».':ERREURS[err.code]||'La fiche n’a pas pu être créée. Réessaie.';}
+      finally{btn.disabled=false;}
+      return;
+    }
     const resultat=await piloteCreation.envoyer(corps().profil);
     if(resultat){charge=false;await creation.apresCreation?.(resultat);}
   });
