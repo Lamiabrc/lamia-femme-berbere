@@ -8,11 +8,11 @@ L’arrivée immersive et le fichier vidéo V4 du couple kabyle sont conservés 
 
 Cette version a été promue sur `https://lamia-femme-berbere.com` après l’accord explicite de mise en production reçu dans la conversation. La résolution du domaine vers le bon déploiement a été vérifiée. Après promotion, les 162 pages et 61 ressources publiques contrôlées répondent correctement ; le bandeau membre, les cinq onglets, le nouveau module et l’arrivée immersive sont présents.
 
-## Dernier ajustement administratrice prêt à publier
+## Dernier ajustement administratrice publié
 
 La vérification réelle a révélé qu’un compte administratrice également lié à un espace couple pouvait encore avoir son bandeau masqué. Deux conditions d’affichage dans `src/espace.js` et `src/maison.js` exemptent désormais le rôle admin de ce masquage, tout en conservant le parcours des membres en duo. Les deux fragments réels sont testés : **18/18 tests ciblés réussis**, syntaxes valides et construction réussie. Aucun compte, couple ou droit serveur n’est modifié ; l’accueil et la vidéo restent inchangés.
 
-Ce dernier ajustement est prêt dans le déploiement `dpl_6cY2zZeZECQToXkDq9pXrmoeCyEZ`. Sa promotion a été bloquée par le contrôle automatique, qui exige un nouvel accord explicite pour le correctif supplémentaire découvert après l’autorisation précédente. La production reste sur `dpl_3PZq2afnUfQsLTcgVUVF1BNCDD5a` en attendant cet accord.
+Ce dernier ajustement a été promu après l’accord explicite reçu pour le déploiement `dpl_6cY2zZeZECQToXkDq9pXrmoeCyEZ`. Le domaine de production pointe sur cette version. Le bandeau et les cinq onglets ont été constatés sur le compte administratrice connecté ; l’accueil immersif a également été relu dans le navigateur. Les 162 pages et 66 ressources publiques du contrôle final répondent correctement.
 
 ## Livraison déjà déployée
 
