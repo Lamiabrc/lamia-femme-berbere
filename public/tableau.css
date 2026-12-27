@@ -869,3 +869,45 @@ body.tdb [data-panel="fiches"] [data-fiche-tiktok] { display:grid; gap:12px; mar
 .md-chat textarea { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 8px; font: inherit; }
 .md-chat form, .md-chat [data-chat-debut] { display: grid; gap: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ==========================================================================
+   Console aux couleurs de TAYRI (Lamia, 27 déc. 2026) : rose, bordeaux et or,
+   une seule police, cartes claires. Chargé en dernier dans tableau.css.
+   ========================================================================== */
+body.tdb {
+  --cs-titre: #8b1a3a; --cs-accent: #a3264a; --cs-accent-fonce: #7d1736; --cs-or: #c9a24a; --cs-or-trait: #8a6a2a;
+  --cs-texte: #3f2530; --cs-doux: #76545f; --cs-teinte: #fcedf3; --cs-surface: #fff; --cs-ligne: #ecd5dd;
+  font-family: 'Nunito', system-ui, sans-serif !important;
+  background: linear-gradient(180deg, #fbe7f0 0%, #f6dcec 50%, #efe1f4 100%) fixed !important; color: var(--cs-texte);
+}
+body.tdb :is(h1, h2, h3, h4, p, li, a, button, input, select, textarea, label, summary, small, strong, span, td, th) { font-family: 'Nunito', system-ui, sans-serif !important; }
+body.tdb :is(h1, h2, h3, .tdb-titre) { color: var(--cs-titre) !important; font-style: normal !important; }
+body.tdb .tdb-titre { font-weight: 800 !important; font-size: clamp(1.7rem, 3.4vw, 2.3rem) !important; }
+body.tdb .tdb-titre::after { width: 120px; height: 12px; border-radius: 0; background: url('/images/charte/bande.svg') repeat-x left center / 36px 12px !important; }
+/* Les chiffres : des cartes claires, le nombre en bordeaux (plus de brun ni de bleu). */
+body.tdb :is(.kpi, .tdb-gros) { background: var(--cs-surface) !important; color: var(--cs-texte) !important; border: 1px solid var(--cs-ligne) !important; box-shadow: 0 4px 16px rgb(90 40 60 / 8%); }
+body.tdb :is(.kpi, .tdb-gros) span { color: var(--cs-doux) !important; opacity: 1 !important; }
+body.tdb :is(.kpi, .tdb-gros) strong { color: var(--cs-titre) !important; }
+body.tdb :is(.kpi, .tdb-gros) small { color: var(--cs-doux) !important; opacity: 1 !important; }
+/* Boutons : principal bordeaux, secondaire bordé. */
+body.tdb :is(.btn-ink, .btn:not(.btn-line):not(.btn-deconnexion):not(.md-direct), .cl-btn.cl-plein) { background: linear-gradient(180deg, var(--cs-accent), var(--cs-accent-fonce)) !important; color: #fff !important; border: 1px solid var(--cs-or) !important; }
+body.tdb :is(.btn-line) { background: #fff !important; color: var(--cs-accent) !important; border: 1.5px solid var(--cs-accent) !important; }
+/* « Se déconnecter » et l'e-mail ne passent plus avant le travail : un petit lien discret. */
+body.tdb .tdb-moi [data-moi-email] { display: none !important; }
+body.tdb .tdb-moi .btn-deconnexion { background: transparent !important; color: var(--cs-doux) !important; border: 0 !important; box-shadow: none !important; padding: 4px 6px !important; font-size: .85rem !important; font-weight: 700 !important; min-height: 0 !important; }
+/* Menu : entrées secondaires en retrait, page en cours en rose. */
+body.tdb .tdb-menu .tdb-menu-sous { padding-left: 26px !important; font-weight: 500 !important; }
+body.tdb :is(.tdb-menu, .tdb-barre) :is(button, a)[aria-current="true"], body.tdb :is(.tdb-menu, .tdb-barre) :is(button, a).is-on, body.tdb .ma-menu nav a[aria-current=page] { background: var(--cs-teinte) !important; color: var(--cs-accent-fonce) !important; }
+body.tdb .tdb-groupe, .ma-groupe { color: #76545f !important; }
+body.tdb :is(.tdb-menu, .tdb-barre) .ico, .ma-ico { color: var(--cs-accent, #a3264a) !important; }
+/* La liste « À faire » se met à jour seule chaque minute : plus de bouton « Actualiser ». */
+body.tdb [data-actions-actualiser] { display: none !important; }
+body.tdb .tdb-carte { background: #fff !important; border-color: var(--cs-ligne) !important; border-radius: 20px !important; }
+@media (min-width: 1100px) {
+  body.tdb .tdb-menu { gap: 2px !important; }
+  body.tdb .tdb-menu :is(button, a.tdb-lien) { display: flex !important; align-items: center; gap: 8px; min-height: 0 !important; margin: 0 !important; padding: 8px 12px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: #3f2530 !important; font-weight: 700 !important; text-align: left; }
+  body.tdb .tdb-menu button.tdb-menu-sous { padding-left: 30px !important; font-weight: 500 !important; }
+  body.tdb .tdb-menu :is(button, a.tdb-lien):hover { background: #fcedf3 !important; }
+  body.tdb .tdb-menu :is(button, a.tdb-lien)[aria-current="true"], body.tdb .tdb-menu :is(button, a.tdb-lien).is-on, body.tdb .tdb-menu :is(button, a.tdb-lien)[aria-pressed="true"] { background: #fbe1ea !important; color: #7d1736 !important; }
+}
+html body.tdb h1.tdb-titre, html body.tdb .tdb-main h1, html body.tdb .tdb-main h2 { font-family: 'Nunito', system-ui, sans-serif !important; font-style: normal !important; letter-spacing: 0 !important; }

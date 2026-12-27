@@ -288,6 +288,8 @@ function peindreAFaireCarres(f) {
     [sig, `signalement${s(sig)} à traiter`, 'urgent', 'data-carte-signalements-ouvrir'],
     [f.confidences || 0, `confidence${s(f.confidences)} à répondre`, 'urgent', 'data-afaire-lien="/confidences-lamia/"'],
     [verif, `profil${s(verif)} à examiner avant publication`, 'action', verif === 1 ? `data-voir-ref="${esc(aValider[0].ref)}"` : 'data-afaire-valider'],
+    [f.demandes_lamia || 0, `demande${s(f.demandes_lamia)} « Profils par Lamia » à traiter`, 'action', 'data-go="profils-lamia"'],
+    [f.impayes || 0, `renouvellement${s(f.impayes)} d’abonnement en échec`, 'action', 'data-go="ventes"'],
     [f.commandes || 0, `commande${s(f.commandes)} à envoyer`, 'action', 'data-go="ventes"'],
     // La fiche concernée s'ouvre directement (avec ses boutons Modifier, Masquer, Supprimer).
     [(f.fiches_refs || []).length, `fiche${s((f.fiches_refs || []).length)} à modifier ou effacer`, 'action', (f.fiches_refs || []).length ? `data-voir-ref="${esc(f.fiches_refs[0])}"` : 'data-go="fiches"'],

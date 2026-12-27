@@ -23,32 +23,29 @@
     <div class="tdb-barre">
       <button type="button" data-tab="accueil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
       <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
-      <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils</button>
+      <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</button>
       <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Live</button>
     </div>
     <details class="tdb-plus" data-menu-plus>
       <summary>Menu <span class="tdb-pastille" data-journal-pastille hidden></span></summary>
       <div class="tdb-menu">
+        <!-- Console simplifiée (Lamia, 27 déc. 2026) : 7 entrées rangées par besoin, puis Journal et Signalements en bas. -->
         <button type="button" data-tab="accueil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#house"/></svg> Aujourd’hui</button>
-        <p class="tdb-groupe">Membres</p>
         <a class="tdb-lien" href="/confidences-lamia/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Messages</a>
-        <button type="button" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</button>
-        <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Profils et membres</button>
-        <button type="button" data-tab="profils-lamia"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Profils par Lamia</button>
-        <p class="tdb-groupe">Live</p>
-        <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Match en direct</button>
-        <button type="button" data-go="creer-profil"><svg class="ico" aria-hidden="true"><use href="/icones.svg#pencil"/></svg> Créer le profil d’un membre</button>
+        <button type="button" data-tab="comptes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</button>
+        <p class="tdb-groupe">Matchs</p>
+        <button type="button" class="tdb-menu-sous" data-tab="rencontres"><svg class="ico" aria-hidden="true"><use href="/icones.svg#circle-check"/></svg> À valider</button>
+        <button type="button" class="tdb-menu-sous" data-tab="activite"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs en cours</button>
+        <button type="button" class="tdb-menu-sous" data-tab="profils-lamia"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Profils par Lamia</button>
+        <button type="button" data-tab="match-direct"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg> Live</button>
         <p class="tdb-groupe">Ventes</p>
-        <button type="button" data-tab="ventes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Ventes</button>
-        <button type="button" data-tab="produits"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Boutique</button>
-        <button type="button" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg> Agence matrimoniale</button>
-        <p class="tdb-groupe">Soirées</p>
-        <button type="button" data-tab="soirees"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg> Soirées speed dating</button>
-        <p class="tdb-groupe">Suivi</p>
-        <button type="button" data-tab="activite"><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</button>
-        <button type="button" data-tab="couples"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Couples du site</button>
-        <button type="button" data-tab="application"><svg class="ico" aria-hidden="true"><use href="/icones.svg#smartphone"/></svg> Application <span class="tdb-pastille" data-journal-pastille hidden></span></button>
-        <button type="button" data-tab="alertes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#triangle-alert"/></svg> Alertes</button>
+        <button type="button" class="tdb-menu-sous" data-tab="ventes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#credit-card"/></svg> Ventes</button>
+        <button type="button" class="tdb-menu-sous" data-tab="produits"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gift"/></svg> Boutique</button>
+        <button type="button" class="tdb-menu-sous" data-tab="agence"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gem"/></svg> Agence matrimoniale</button>
+        <button type="button" data-tab="soirees"><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg> Soirées</button>
+        <p class="tdb-groupe tdb-groupe-bas">Suivi</p>
+        <button type="button" data-tab="application"><svg class="ico" aria-hidden="true"><use href="/icones.svg#file-text"/></svg> Journal <span class="tdb-pastille" data-journal-pastille hidden></span></button>
+        <button type="button" data-tab="alertes"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flag"/></svg> Signalements</button>
       </div>
     </details>
   </nav>
@@ -101,7 +98,6 @@
       <a href="/confidences-lamia/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#message-circle"/></svg> Confidences</strong><span>Lire et répondre</span></a>
       <a href="/confidences-lamia/#annonces"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Matchs et validations</strong><span>Valider, photos, demandes</span></a>
       <button type="button" data-go="activite"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#chart-column"/></svg> Activité</strong><span>Mises en relation, pilote</span></button>
-      <button type="button" data-go="couples"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Couples à deux</strong><span>Activité partagée et étapes</span></button>
       <button type="button" data-go="comptes"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#user"/></svg> Membres</strong><span>Activité, cadeaux, blocages</span></button>
       <button type="button" data-go="profils-lamia"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Profils par Lamia</strong><span>Les membres qui te confient leur recherche</span></button>
     </div>
@@ -110,7 +106,6 @@
       <a href="/admin-bal.html"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#theater"/></svg> Poste du bal</strong><span>Portes, tours, souhaits</span></a>
       <a href="/admin-soirees/"><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#ticket"/></svg> Soirées</strong><span>Inscrits, précommandes</span></a>
       <a href="#accueil" data-ouvrir-signalements><strong><svg class="ico" aria-hidden="true"><use href="/icones.svg#flag"/></svg> Signalements</strong><span>Profils signalés</span></a>
-      <a href="/pilotage.html"><strong>Pilotage</strong><span>Feuille de route</span></a>
       <a href="/" target="_blank" rel="noopener"><strong>Voir le site</strong><span>Comme un visiteur</span></a>
     </div></details>
     <div class="tdb-graphes" data-graphes><p class="aide">Les graphiques arrivent…</p></div>
