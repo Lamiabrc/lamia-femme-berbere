@@ -1613,7 +1613,7 @@ async function discussions(session) {
         // Le message s'affiche tout de suite, même si le rechargement est lent (17 nov. 2026).
         const disc = liste.find((x) => x.id === id);
         if (disc) { disc.messages = [...(disc.messages || []), { moi: true, texte: r.texte || texte, le: new Date().toISOString() }]; afficher(); }
-        if (r.masque) alert('Un numéro, un lien ou un email a été masqué dans ton message. Pour passer au téléphone, utilise « Échanger nos numéros ».');
+        if (r.masque) avisContactMasque(Boolean(disc?.echange) || !(disc?.numero_ok === undefined ? numeroBloque : disc?.numero_ok === false));
       } else if (e.target.matches('[data-disc-numero]')) {
         await appelProfil({ action: 'annonce_discussion_numero', id, telephone: e.target.telephone.value }, session);
       }
@@ -1758,3 +1758,22 @@ document.querySelectorAll('details.espace-pli[data-ouvre-si]').forEach((pli) => 
   new MutationObserver(voir).observe(temoin, { attributes: true, attributeFilter: ['hidden'] });
   voir();
 });
+
+// Numéro, Snap, Insta… masqué dans un message : on explique et on propose l'option qui débloque l'échange (Lamia, 28 déc. 2026).
+function avisContactMasque(libre) {
+  document.querySelector('.avis-contact')?.remove();
+  const d = document.createElement('dialog'); d.className = 'avis-contact';
+  const corps = libre
+    ? '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués. Pour passer au téléphone, utilise « Échanger nos numéros » en bas de la discussion : ton numéro n’est montré que quand vous l’avez partagé tous les deux.</p><p class="bal-actions"><button type="button" class="btn btn-ink" data-avis-numero>Échanger nos numéros</button><button type="button" class="btn btn-line" data-avis-fermer>Fermer</button></p>'
+    : window.LFB_PLAY
+      ? '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués, pour la sécurité de tous. L’échange de numéros n’est pas encore ouvert pour vous deux.</p><p class="bal-actions"><button type="button" class="btn btn-ink" data-avis-fermer>J’ai compris</button></p>'
+      : '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués, pour la sécurité de tous.</p><p><strong>Pour échanger vos numéros</strong> avec le bouton prévu :</p><ul><li>la formule <strong>Passion</strong> (9 € par mois) : numéros débloqués avec tes matchs, et 3 discussions à la fois. Si ton match l’a déjà, c’est ouvert pour vous deux ;</li><li>ou <strong>« Découvre ton match »</strong> (5 €, 7 jours, sans abonnement).</li></ul><p class="bal-actions"><a class="btn btn-ink" href="/abonnement/">Voir la formule Passion</a><a class="btn btn-line" href="/abonnement/#unites">Option à 5 €</a><button type="button" class="btn btn-line" data-avis-fermer>Plus tard</button></p>';
+  d.innerHTML = `<h2>Ton contact a été masqué</h2>${corps}`;
+  document.body.append(d);
+  d.addEventListener('click', (e) => {
+    if (e.target.closest('[data-avis-fermer]')) d.close();
+    if (e.target.closest('[data-avis-numero]')) { d.close(); document.querySelector('[data-disc-numero]')?.scrollIntoView({ block: 'center' }); document.querySelector('[data-disc-numero] input')?.focus(); }
+  });
+  d.addEventListener('close', () => d.remove());
+  try { d.showModal(); } catch { d.setAttribute('open', ''); }
+}

@@ -262,3 +262,10 @@ body.tayri-shell :is(a, button, input, select, textarea, summary, [tabindex]):fo
 
 /* Accueil : bouton « Se connecter » en second, contour (28 déc. 2026) */
 html body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions a.tayri-action.tayri-action-connexion[data-accueil-connexion] { background: #fff !important; background-image: none !important; color: #6d1532 !important; -webkit-text-fill-color: #6d1532; border: 2px solid #6d1532 !important; box-shadow: none !important; }
+
+/* Contact masqué : explication et option payante (28 déc. 2026) */
+dialog.avis-contact { max-inline-size: min(440px, 92vw); border: 1px solid #e7c6d0; border-radius: 18px; padding: 1.2rem 1.3rem; color: #3b1424; background: #fff; }
+dialog.avis-contact::backdrop { background: rgba(40, 10, 25, .45); }
+dialog.avis-contact h2 { margin: 0 0 .6rem; font-size: 1.15rem; color: #6d1532; }
+dialog.avis-contact ul { padding-inline-start: 1.1rem; }
+dialog.avis-contact .bal-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
