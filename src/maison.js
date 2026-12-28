@@ -1054,3 +1054,11 @@ renderSocials();
     setTimeout(() => { document.body.append(d); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }, 1200);
   } catch { /* */ }
 })();
+
+// Accueil : « Se connecter » à côté de « Créer mon profil » ; déjà connecté·e → « Mon espace » (28 déc. 2026).
+(function connexionAccueil() {
+  try {
+    const a = document.querySelector('[data-accueil-connexion]'); if (!a) return;
+    if (JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.refresh_token) a.textContent = 'Mon espace';
+  } catch { /* */ }
+})();

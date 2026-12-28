@@ -259,3 +259,6 @@ body.tayri-shell :is(a, button, input, select, textarea, summary, [tabindex]):fo
 .lfb-message-lamia { z-index: 60; }
 
 .disc-msg .disc-formules { display: table; margin: .6rem auto 0; font-style: normal; }
+
+/* Accueil : bouton « Se connecter » en second, contour (28 déc. 2026) */
+html body.tayri-shell[data-tayri-univers] .lamia-communaute-hero-immersive .lamia-communaute-actions a.tayri-action.tayri-action-connexion[data-accueil-connexion] { background: #fff !important; background-image: none !important; color: #6d1532 !important; -webkit-text-fill-color: #6d1532; border: 2px solid #6d1532 !important; box-shadow: none !important; }

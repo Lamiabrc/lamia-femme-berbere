@@ -93,7 +93,7 @@ export function accueilTayri({ apercus = '' } = {}) {
         <p class="lamia-communaute-marque">TAYRI</p>
         <h1 id="tayri-titre">${texte(tayriCommunaute.titre)}</h1>
         <p class="lamia-communaute-repere">Rencontre kabyle sérieuse, en vue du mariage</p>
-        <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer mon profil gratuitement</a><a class="lamia-communaute-decouvrir" href="#decouvrir-tayri">Découvrir TAYRI <span aria-hidden="true">↓</span></a></div>
+        <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer mon profil gratuitement</a><a class="tayri-action tayri-action-connexion" href="/mon-espace/" data-accueil-connexion>Se connecter</a><a class="lamia-communaute-decouvrir" href="#decouvrir-tayri">Découvrir TAYRI <span aria-hidden="true">↓</span></a></div>
       </div>
     </div>
     <div class="lamia-communaute-origine">
