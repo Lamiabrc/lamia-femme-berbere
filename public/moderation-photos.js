@@ -14,7 +14,7 @@ export function rendreModerationPhotos(a) {
   const active = ['avertissement','suspendu'].includes(m?.etat), refusImmediat = activationFicheAutomatique(a);
   // Photos déjà refusées : elles restent affichées « Refusée » après l'envoi (sinon tout repasse en vert).
   const refusees = new Set(active ? (m.photos || []).map((x) => Number(x.position)) : []);
-  return `<form class="photos-controle" data-photos-zone="${esc(a.ref)}" tabindex="-1" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-refus-immediat="${refusImmediat ? 1 : 0}" data-statut-profil="${esc(a.status || '')}">
+  return `<form class="photos-controle" data-photos-zone="${esc(a.ref)}" tabindex="-1" data-photo-controle="${esc(a.ref)}" data-revision="${esc(m?.revision || '')}" data-actif="${active ? 1 : 0}" data-refus-immediat="${refusImmediat ? 1 : 0}" data-statut-profil="${esc(a.status || '')}" data-deja-valide="${m?.etat === 'valide' && !active ? 1 : 0}">
     <h5>Photos du profil</h5><p>Fais glisser les photos : pour chacune, « Acceptée » ou « Refusée ». ${refusImmediat ? 'L’envoi d’un refus suspend immédiatement ce profil. La personne peut se connecter et remplacer ses photos.' : 'Le profil reste actif pendant que la personne remplace.'}</p>
     <div class="photos-glisseur" tabindex="0" aria-label="Photos privées du profil n° ${esc(a.ref)}">${photos.map((p) => `<fieldset class="photo-controle" data-photo-id="${esc(p.id)}">
       <legend>Photo ${esc(p.position)}</legend><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Photo ${esc(p.position)} du profil n° ${esc(a.ref)}" loading="lazy"></a>
@@ -25,7 +25,7 @@ export function rendreModerationPhotos(a) {
     ${active ? `<div class="photos-avis"><strong>${m.etat === 'suspendu' ? 'Profil masqué (suspension partielle)' : 'Avertissement envoyé · aucune suspension'}</strong><p>${esc(m.commentaire)}</p><ul>${(m.photos || []).map((p) => `<li>Photo ${esc(p.position)} : ${esc(p.commentaire || 'à remplacer')}${p.retiree ? ' · retirée' : ''}</li>`).join('')}</ul><p>Les photos de remplacement sont reçues, puis Lamia examine le profil avant sa remise en ligne.</p></div>` : ''}
     ${m?.etat === 'corrige' ? '<p class="photos-avis">Les photos signalées ont été remplacées. Tu peux les vérifier à nouveau.</p>' : ''}
     <p class="aide">${refusImmediat ? 'Si tu refuses une photo, les rencontres sont suspendues dès l’envoi du refus et la personne est prévenue. Lamia examine les photos de remplacement avant la reprise des rencontres.' : 'Si tu refuses une photo, la personne reçoit un message automatique et a 24 h pour la remplacer. Passé ce délai, son profil est masqué jusqu’au remplacement.'}</p>
-    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${refusees.size ? refusImmediat ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : active ? '✓ Accepter les photos et lever la restriction' : (a.status === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos')}</button>` : ''}
+    <div class="photos-actions">${m?.etat === 'valide' ? `<p class="photos-avis">✓ Photos validées${m.valide_at ? ` le ${new Date(m.valide_at).toLocaleDateString('fr-FR')}` : ''}. Pour en refuser une, marque-la « Refusée » puis envoie.</p>` : ''}${!a.photos_refusees_at || active ? `<button class="btn btn-ink" type="submit" value="avertir" data-photo-envoyer>${refusees.size ? refusImmediat ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : active ? '✓ Accepter les photos et lever la restriction' : '✓ Valider ces photos'}</button>` : ''}
     ${m?.etat === 'avertissement' ? '<button class="btn btn-line" type="submit" value="suspendre">Suspendre maintenant, sans attendre les 24 h</button>' : ''}${!a.photos_refusees_at && m?.etat !== 'avertissement' ? '<button class="btn btn-line" type="submit" value="immediat">Photo choquante : suspendre tout de suite</button>' : ''}</div>
     ${a.photos_refusees_at && !active ? '<p>Ancien refus de photos : les nouvelles photos attendent l’examen de Lamia avant remise en ligne.</p>' : ''}
     <p role="status" data-photo-statut></p>
@@ -130,7 +130,9 @@ function monterControlePhotos({ appel, apres, racine = document }) {
     const f = e.target.closest('[data-photo-controle]'); if (!f || e.target.type !== 'radio') return;
     const b = f.querySelector('[data-photo-envoyer]'); if (!b) return;
     const refus = [...f.querySelectorAll('[data-photo-selection]')].some((x) => x.checked);
-    b.textContent = refus ? f.dataset.refusImmediat === '1' ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : f.dataset.actif === '1' ? '✓ Accepter les photos et lever la restriction' : (f.dataset.statutProfil === 'a_verifier' ? '✓ Valider ce profil' : '✓ Valider ces photos');
+    // Fiche avec une carte « Valider » en haut : ce bouton ne sert qu'à envoyer un refus (28 déc. 2026).
+    if (f.dataset.sansValidation === '1') b.hidden = !refus;
+    b.textContent = refus ? f.dataset.refusImmediat === '1' ? 'Refuser et suspendre le profil' : 'Envoyer le refus' : f.dataset.actif === '1' ? '✓ Accepter les photos et lever la restriction' : '✓ Valider ces photos';
   });
   racine.addEventListener('click', (e) => {
     const b = e.target.closest('[data-photo-direction]'); if (!b) return;
@@ -198,4 +200,17 @@ export function rendreAvisPhotos(m) {
   return `<section class="espace-photos photos-avis" id="photos" aria-labelledby="titre-avis-photos"><h3 id="titre-avis-photos">${m.etat === 'suspendu' ? 'Tes photos restent à corriger' : 'Un mot de Lamia sur tes photos'}</h3>
     <p>${esc(m.commentaire)}</p><ul>${m.photos.map((p) => `<li><strong>Photo ${esc(p.position)}</strong> : ${esc(p.commentaire || 'à remplacer')}${p.presente ? ` <button class="link-button" type="button" data-photo-remplacer="${esc(p.id)}">Remplacer cette photo</button>` : ' · à ajouter ci-dessous'}</li>`).join('')}</ul>
     <p>${m.etat === 'suspendu' ? 'Ton profil n’est plus montré aux autres et tu ne peux plus répondre. Envoie les photos de remplacement : Lamia les examine avant de remettre ton profil en ligne.' : 'Merci de remplacer les photos signalées dans les 24 h. Ton profil reste actif pendant ce temps, puis il est masqué jusqu’au remplacement.'}</p><p role="status" data-photo-remplacer-statut></p></section>`;
+}
+
+// Une seule façon de valider sur une fiche (28 déc. 2026) : la carte « Valider » en haut. Dans les photos, le bouton
+// principal n'apparaît que pour envoyer un refus. Photos déjà validées : idem, rien à revalider.
+export function unSeulValider(racine) {
+  racine.querySelectorAll('[data-photo-controle]').forEach((f) => {
+    const ref = f.dataset.photoControle;
+    const doublon = racine.querySelector(`[data-valider-profil="${ref}"]`);
+    if (!doublon && f.dataset.dejaValide !== '1') return;
+    f.dataset.sansValidation = '1';
+    const b = f.querySelector('[data-photo-envoyer]');
+    if (b) b.hidden = ![...f.querySelectorAll('[data-photo-selection]')].some((x) => x.checked);
+  });
 }

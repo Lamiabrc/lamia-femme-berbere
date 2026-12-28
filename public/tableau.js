@@ -5,7 +5,7 @@ import { FAMILLES } from '/assets/rubriques.mjs';
 import { createClient } from '/vendor/supabase.mjs';
 import { monterFichesAdmin, etatFicheAdmin } from '/fiches-admin.js';
 import { monterMatchDirect } from '/match-direct.js';
-import { rendreModerationPhotos, monterModerationPhotos, ciblerControlePhotos } from '/moderation-photos.js';
+import { rendreModerationPhotos, monterModerationPhotos, ciblerControlePhotos, unSeulValider } from '/moderation-photos.js';
 import { rendreLectureProfil } from '/lecture-profil.js';
 import { monterCouplesAdmin } from '/couples-admin.js';
 import { monterProfilsLamiaAdmin } from '/profils-lamia-admin.js';
@@ -1257,7 +1257,8 @@ function ouvrirCompte(id, { photosRef = null } = {}) {
     : '<option value="">Aucune autre soirée à venir</option>';
   $('[data-compte-inscrire]').disabled = !dispo.length;
   $('[data-compte-liens]').innerHTML = [
-    ...c.annonces.map((a) => `<li><div><strong>Annonce n° ${esc(a.ref)}</strong><small>${esc(ANNONCE[a.status] || a.status)}${a.pause_at ? ' · rencontres en pause' : ''}${a.test ? ' · test' : ''}</small></div><button class="btn btn-line" type="button" data-rencontres-aller="annonces">Voir dans Rencontres</button></li>`),
+    ...(() => { const r = c.annonces.filter((a) => a.status === 'retiree'); return r.length && r.length < c.annonces.length + c.fiches.length ? [`<li><div><strong>${r.length} ancienne${r.length > 1 ? 's' : ''} annonce${r.length > 1 ? 's' : ''} retirée${r.length > 1 ? 's' : ''}</strong><small>${r.map((a) => `n° ${esc(a.ref)}`).join(' · ')}</small></div></li>`] : []; })(),
+    ...c.annonces.filter((a) => !(a.status === 'retiree' && c.annonces.some((x) => x.status !== 'retiree') || a.status === 'retiree' && c.fiches.length)).map((a) => `<li><div><strong>Annonce n° ${esc(a.ref)}</strong><small>${esc(ANNONCE[a.status] || a.status)}${a.pause_at ? ' · rencontres en pause' : ''}${a.test ? ' · test' : ''}</small></div><button class="btn btn-line" type="button" data-rencontres-aller="annonces">Voir dans Rencontres</button></li>`),
     ...c.fiches.map((x) => { const etat = etatFicheAdmin(x); return `<li><div><strong>Fiche de l’outil n° ${esc(x.ref)}</strong><small>${esc(etat.libelle)}${x.pause_at ? ' · rencontres en pause' : ''}</small><small>${esc(etat.infos)}</small></div></li>`; }),
   ].join('') || '<li>Ni annonce ni fiche de l’outil liée à ce compte.</li>';
   $$('[data-sp-un]').forEach((x) => { x.hidden = !c.sans_profil; x.disabled = false; });
@@ -1344,8 +1345,11 @@ function rendreDetail(d) {
   nomsRefs = d.noms || {};
   const carte = (titre, html, ouvert = false) => `<details class="tdb-repli" ${ouvert ? 'open' : ''}><summary>${titre}</summary><div>${html}</div></details>`;
   const pourquoi = d.journal?.length ? `<div class="tdb-carte fiche-pourquoi"><h3 style="margin-top:0">Pourquoi tu as reçu une alerte</h3><ul class="fiche-liste">${d.journal.slice(0, 4).map((j) => `<li><strong>${avecRefs(j.titre)}</strong><small>${esc(quand(j.created_at))}</small>${(j.lignes || []).map((l) => `<div>${avecRefs(l)}</div>`).join('')}</li>`).join('')}</ul></div>` : '';
-  const qui = [...(d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small>${lienReseauHtml(a.ref, a.matching?.contactReseau || a.matching?.tiktokLive)}</li>`), ...(d.fiches || []).map((f) => { const etat = etatFicheAdmin(f); return `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${esc(etat.libelle)}</small><small>${esc(etat.infos)}</small>${lienReseauHtml(f.ref, f.lien_reseau)}</li>`; })].join('');
-  const complet = [...(d.annonces || []).map(profilComplet), ...(d.fiches || []).map(ficheComplete)].join('');
+  // Anciens profils retirés (doublons d'inscription) : regroupés sur une ligne repliée, sans formulaire de lien (28 déc. 2026).
+  const retires = (d.annonces || []).filter((a) => a.status === 'retiree'), actifsA = (d.annonces || []).filter((a) => a.status !== 'retiree');
+  const anciens = retires.length && actifsA.length + (d.fiches || []).length ? `<li><details><summary>${retires.length} ancien${retires.length > 1 ? 's' : ''} profil${retires.length > 1 ? 's' : ''} retiré${retires.length > 1 ? 's' : ''}</summary><small>${retires.map((a) => `n° ${esc(a.ref)}`).join(' · ')}</small></details></li>` : '';
+  const qui = [...(anciens ? actifsA : d.annonces || []).map((a) => `<li><strong>Profil n° ${esc(a.ref)}</strong> · ${esc(a.prenom || '')}, ${esc(a.age ?? '?')} ans · ${esc(a.genre || '')}<small>${esc([a.ville, a.pays].filter(Boolean).join(', '))} · ${esc(ANNONCE[a.status] || a.status)}${a.test ? ' · test' : ''}${a.en_match ? ' · en match' : ''}</small>${lienReseauHtml(a.ref, a.matching?.contactReseau || a.matching?.tiktokLive)}</li>`), ...(d.fiches || []).map((f) => { const etat = etatFicheAdmin(f); return `<li><strong>Fiche de l’outil n° ${esc(f.ref)}</strong> · ${esc(f.age ?? '?')} ans · ${esc(f.genre || '')}<small>${esc([f.ville, f.pays].filter(Boolean).join(', '))} · ${esc(etat.libelle)}</small><small>${esc(etat.infos)}</small>${lienReseauHtml(f.ref, f.lien_reseau)}</li>`; }), anciens].join('');
+  const complet = [...(anciens ? actifsA : d.annonces || []).map(profilComplet), ...(d.fiches || []).map(ficheComplete)].join('');
   // Replié par défaut : la fiche se lit sans long défilement ; on ouvre le profil complet seulement si besoin (1er déc. 2026).
   const nums = [...(d.annonces || []).map((a) => `profil n° ${a.ref}`), ...(d.fiches || []).map((f) => `fiche n° ${f.ref}`)].join(' · ');
   // Photos en haut de la fiche, dépliées (Lamia, 27 déc. 2026 : « que je n'ai pas à les chercher »). Un clic ouvre en grand.
@@ -1360,7 +1364,7 @@ function rendreDetail(d) {
   const blocComplet = rendreLectureProfil(d) + (complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '');
   if (d.sans_compte) {
     box.innerHTML = `${photosHaut}${pourquoi}${carteMatchs}${cartePause(d)}${carteValider(d)}<div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui}</ul><p class="aide">Cette personne n’a pas de compte.${(d.fiches || []).some((f) => f.pseudo || f.lien_reseau) ? ` Pseudo : ${esc((d.fiches || []).map((f) => f.pseudo).filter(Boolean).join(', ') || '—')} · Lien réseau : ${esc((d.fiches || []).map((f) => f.lien_reseau).filter(Boolean).join(', ') || '—')}.` : ' Son prénom et ses contacts sont dans ton outil de live (cherche ce n° dans « Le site »).'}</p></div>${blocComplet}${(d.choisi_par || []).length ? `<div class="tdb-carte"><h3 style="margin-top:0">Choisie par</h3><ul class="fiche-liste">${d.choisi_par.map((x) => `<li>${refBouton(x.ref)} ${esc(x.prenom || '')}<small>${esc(STATUT_DEMANDE[x.statut] || x.statut)} · ${esc(quand(x.le))}</small></li>`).join('')}</ul></div>` : ''}`;
-    chargerMatchsAdmin(box);
+    chargerMatchsAdmin(box); unSeulValider(box);
     return;
   }
   const a = d.activite;
@@ -1390,7 +1394,7 @@ function rendreDetail(d) {
       ${(d.annonces || []).filter((x) => x.ref && ['publiee', 'a_verifier'].includes(x.status)).map((x) => `<p><button class="btn btn-line" type="button" data-suspendre="${esc(x.ref)}" data-etat="${x.status === 'publiee' ? 'suspendre' : 'remettre'}">${x.status === 'publiee' ? `Suspendre le profil n° ${esc(x.ref)}` : `Remettre en ligne le profil n° ${esc(x.ref)}`}</button></p>`).join('')}
       <p><button class="btn btn-line fiche-danger" type="button" data-bloquer-compte="${c.bloque ? 'non' : 'oui'}">${c.bloque ? 'Débloquer ce compte' : 'Bloquer ce compte'}</button></p>
       <p><button class="btn btn-line fiche-danger" type="button" data-supprimer-compte>Supprimer ce compte</button></p></div>`}`;
-  chargerMatchsAdmin(box);
+  chargerMatchsAdmin(box); unSeulValider(box);
 }
 // Matcher / dématcher depuis la fiche (Lamia, 27 déc. 2026).
 async function chargerMatchsAdmin(box) {
