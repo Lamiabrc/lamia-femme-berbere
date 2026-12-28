@@ -1069,6 +1069,7 @@ $('[data-espace-newpass]').addEventListener('submit', async (e) => {
 // Déconnexion fiable : on efface la session de ce navigateur même si le serveur ne répond pas.
 // Deux boutons : en haut de chaque écran de Mon espace et dans « Mon compte ».
 document.querySelectorAll('[data-espace-logout]').forEach((b) => b.addEventListener('click', async (e) => {
+  if (!confirm('Tu restes connecté·e même en fermant l’appli. Te déconnecter quand même ?')) return;
   e.currentTarget.disabled = true;
   e.currentTarget.textContent = 'Déconnexion…';
   synchroniserSessionEspace(null, { forcer: true });

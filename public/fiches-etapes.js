@@ -27,8 +27,6 @@ const RETIRES = ['m_niveauEtudeCategorie', 'religion_recherche', 'm_religionRech
 const UNIV = ['Universitaire', 'Bac+1', 'Bac+2', 'Bac+3', 'Bac+4', 'Bac+5', 'Doctorat', 'Autre universitaire'];
 const SI = {
   m_nbEnfants: (f) => f.enfants?.value === 'Oui',
-  m_niveauEtudeDetail: (f) => f.etudes?.value === 'Universitaire',
-  m_domaineEtude: (f) => UNIV.includes(f.etudes?.value),
   // Fumeur, alcool, chemma recherchés : inutiles pour le profil d'une femme.
   m_fumeurRecherche: (f) => f.genre?.value !== 'femme', m_alcoolRecherche: (f) => f.genre?.value !== 'femme', m_chemmaRecherche: (f) => f.genre?.value !== 'femme',
 };

@@ -863,7 +863,7 @@ page(
   <div data-espace-in hidden>
     <div class="espace-session">
       <p class="app-retour" data-vue-sub><a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg> Mon espace</a></p>
-      <p class="espace-sortie"><button class="btn btn-deconnexion" type="button" data-espace-logout><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Se déconnecter</button></p>
+      <!-- Déconnexion seulement dans « Mon compte » (28 déc. 2026) : en haut de chaque écran, on la touchait en voulant quitter l’appli. -->
     </div>
     <p class="lfb-azul" lang="ber" data-vue-home>ⴰⵣⵓⵍ</p>
     <div class="tayri-celib tayri-espace-tete">${enTeteCelib("", true)}</div>
