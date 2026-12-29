@@ -1360,7 +1360,7 @@ function rendreDetail(d) {
   })();
   const refMatch = (d.annonces || []).find((x) => ['publiee', 'a_verifier'].includes(x.status))?.ref || (d.fiches || [])[0]?.ref || (d.annonces || [])[0]?.ref;
   const carteMatchs = refMatch ? `<div class="tdb-carte admin-matchs" data-admin-matchs="${esc(refMatch)}"><h3 style="margin-top:0">💞 Ses matchs</h3><div data-admin-matchs-liste><p class="aide">Chargement…</p></div>
-    <form data-admin-matcher class="tdb-filtres-journal"><label>Matcher avec le n°<input name="b" inputmode="numeric" pattern="[0-9]+" required></label><button class="btn btn-ink" type="submit">💞 Matcher</button></form><p class="aide" data-admin-matchs-statut role="status"></p></div>` : '';
+    <form data-admin-matcher class="tdb-filtres-journal"><label>Matcher avec le n°<input name="b" inputmode="numeric" pattern="[0-9]+" required></label><button class="btn btn-ink" type="submit">💞 Matcher</button></form><p><button type="button" class="btn btn-line" data-admin-accompagner>🤝 Ajouter à Profils par Lamia</button></p><p class="aide" data-admin-matchs-statut role="status"></p></div>` : '';
   const blocComplet = rendreLectureProfil(d) + (complet ? `<details class="tdb-carte tdb-repli"><summary style="cursor:pointer"><h3 style="display:inline;margin:0">Son profil complet</h3> <span class="aide">${esc(nums)} · toucher pour ouvrir</span></summary>${complet}</details>` : '');
   if (d.sans_compte) {
     box.innerHTML = `${photosHaut}${pourquoi}${carteMatchs}${cartePause(d)}${carteValider(d)}<div class="tdb-carte"><h3 style="margin-top:0">À qui est ce profil</h3><ul class="fiche-liste">${qui}</ul><p class="aide">Cette personne n’a pas de compte.${(d.fiches || []).some((f) => f.pseudo || f.lien_reseau) ? ` Pseudo : ${esc((d.fiches || []).map((f) => f.pseudo).filter(Boolean).join(', ') || '—')} · Lien réseau : ${esc((d.fiches || []).map((f) => f.lien_reseau).filter(Boolean).join(', ') || '—')}.` : ' Son prénom et ses contacts sont dans ton outil de live (cherche ce n° dans « Le site »).'}</p></div>${blocComplet}${(d.choisi_par || []).length ? `<div class="tdb-carte"><h3 style="margin-top:0">Choisie par</h3><ul class="fiche-liste">${d.choisi_par.map((x) => `<li>${refBouton(x.ref)} ${esc(x.prenom || '')}<small>${esc(STATUT_DEMANDE[x.statut] || x.statut)} · ${esc(quand(x.le))}</small></li>`).join('')}</ul></div>` : ''}`;
@@ -1412,6 +1412,12 @@ document.addEventListener('click', async (e) => {
   b.disabled = true; st.textContent = 'Dématch en cours…';
   try { await conf({ action: 'annonce_admin_dematcher', ref: Number(zone.dataset.adminMatchs), avec: Number(b.dataset.adminDematcher) }); st.textContent = 'Match terminé : chacun a de nouveau une place.'; chargerMatchsAdmin(zone.parentElement); }
   catch { st.textContent = 'Le dématch n’a pas marché. Réessaie.'; b.disabled = false; }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-admin-accompagner]'); if (!b) return;
+  const zone = b.closest('[data-admin-matchs]'), st = zone.querySelector('[data-admin-matchs-statut]'); b.disabled = true;
+  try { const r = await conf({ action: 'annonce_accompagnement_live', ref: Number(zone.dataset.adminMatchs) }); st.textContent = r.deja ? 'Déjà dans Profils par Lamia, marqué « coché en live ».' : 'Ajouté à Profils par Lamia (coché en live).'; }
+  catch { st.textContent = 'Pas possible : seuls les profils avec un compte peuvent être accompagnés.'; b.disabled = false; }
 });
 document.addEventListener('submit', async (e) => {
   if (!e.target.matches('[data-admin-matcher]')) return;

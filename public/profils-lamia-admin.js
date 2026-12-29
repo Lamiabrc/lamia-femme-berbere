@@ -55,6 +55,7 @@ export function rendreDemandeProfilsLamia(d) {
   return `<article class="tdb-carte profils-lamia-carte" data-lamia-demande="${esc(d.id)}">
     <header><h2>${esc(d.prenom || 'Membre')} · profil n° ${esc(d.ref)}</h2><span class="profils-lamia-etat" data-lamia-etat>${esc(ETATS_ACCOMPAGNEMENT[etat] || ETATS_ACCOMPAGNEMENT.a_voir)}</span></header>
     <p>${[d.genre === 'homme' ? 'Homme' : d.genre === 'femme' ? 'Femme' : '', d.age ? `${esc(d.age)} ans` : '', esc(d.ville), esc(d.pays)].filter(Boolean).join(' · ')}</p>
+    <p class="profils-lamia-badges">${{ payant: '<span class="lamia-badge lamia-badge-payant">💳 A payé</span>', live: '<span class="lamia-badge lamia-badge-live">🔴 Coché en live</span>', gratuit: '<span class="lamia-badge">🤝 Demande gratuite</span>' }[d.source] || ''} ${d.en_match ? '<span class="lamia-badge lamia-badge-match">💞 En match</span>' : ''} <span class="lamia-badge">${d.propositions ? `${esc(d.propositions)} proposition${d.propositions > 1 ? 's' : ''} envoyée${d.propositions > 1 ? 's' : ''}` : 'Jamais proposé'}</span></p>
     <p class="aide">Demande du ${esc(JOUR(a.demande_at))} · ${esc(profil)}${d.en_pause ? ' · Rencontres en pause' : ''}</p>
     <p class="profils-lamia-decision">${esc(decision === 'en_attente' && d.engagement_a_confirmer ? 'En attente de son engagement de sérieux' : DECISIONS[decision] || DECISIONS.en_attente)}${a.decision_origine === 'abonnement' ? ' · acceptation obtenue par abonnement' : ''}</p>
     <p class="profils-lamia-prochaine"><strong>Action à faire</strong><br>${esc(prochaineAction(d))}</p>
@@ -132,6 +133,14 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   const $ = (s) => panel.querySelector(s);
   const liste = $('[data-lamia-liste]'), statut = $('[data-lamia-statut]'), filtre = $('[data-lamia-filtre]');
   const compteur = $('[data-lamia-compteur]');
+  // Classement et filtres (Lamia, 29 déc. 2026) : payé d'abord, puis cochés en live, puis demandes gratuites.
+  const fSource = $('[data-lamia-source]'), fMatchs = $('[data-lamia-matchs]');
+  const RANG = { payant: 0, live: 1, gratuit: 2 };
+  const garder = (d) => (!fSource?.value || d.source === fSource.value) && (!fMatchs?.value || (fMatchs.value === 'jamais' ? !d.propositions && !d.en_match : fMatchs.value === 'propose' ? d.propositions > 0 : d.en_match));
+  const classer = (l) => l.filter(garder).sort((a, b) => (RANG[a.source] ?? 3) - (RANG[b.source] ?? 3) || (a.en_match - b.en_match) || (a.propositions - b.propositions) || String(a.accompagnement_lamia?.demande_at || '').localeCompare(String(b.accompagnement_lamia?.demande_at || '')));
+  let toutes = [];
+  const afficher = () => { demandes = classer(toutes); liste.innerHTML = demandes.map(rendreDemandeProfilsLamia).join('') || '<p class="tdb-carte">Aucune demande avec ces filtres.</p>'; compter(); };
+  fSource?.addEventListener('change', afficher); fMatchs?.addEventListener('change', afficher);
   let demandes = [], page = 0, suivante = false, occupe = false, generation = 0, perime = false;
   let verrouilles = new Map();
   const pagination = () => {
@@ -159,12 +168,11 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     if (occupe) return;
     const g = ++generation; verrouiller(true); dire('Chargement des demandes de profils par Lamia…');
     try {
-      const d = confirmer(await appel({ action: 'annonce_accompagnement_admin', page: cible, taille: 24, ...(filtre.value ? { statut: filtre.value } : {}) }));
+      const d = confirmer(await appel({ action: 'annonce_accompagnement_admin', page: cible, taille: 100, ...(filtre.value ? { statut: filtre.value } : {}) }));
       if (g !== generation) return;
       if (!Array.isArray(d.demandes) || !Number.isSafeInteger(d.page) || d.page < 0 || typeof d.suivante !== 'boolean') throw erreur('temporary_failure');
-      demandes = demandesUniques(d.demandes); page = d.page; suivante = d.suivante; perime = false;
-      liste.innerHTML = demandes.map(rendreDemandeProfilsLamia).join('') || '<p class="tdb-carte">Aucune demande dans ce suivi.</p>';
-      compter(); dire(`File actualisée à ${new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}.`);
+      toutes = demandesUniques(d.demandes); page = d.page; suivante = d.suivante; perime = false;
+      afficher(); dire(`File actualisée à ${new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}.`);
     } catch (e) {
       if (g !== generation) return;
       if (['forbidden', 'login_required'].includes(e.code)) vider();

@@ -25,7 +25,7 @@ export function monterMatchDirect({ appel, voirProfil }) {
   const carte = (p) => `<article class="md-carte${p.payant ? ' md-payant' : ''}">
     <div><b>${esc(p.prenom)}</b> · ${esc(p.age ?? '?')} ans${p.payant ? ' <span class="md-badge">Abonné</span>' : ''}${p.live ? ' <span class="md-badge md-live">Live</span>' : ''}${badgesMatch(p)}
     <br><small>n° ${esc(p.ref)} · ${esc([p.ville, p.pays].filter(Boolean).join(', '))}${p.religion ? ' · ' + esc(p.religion) : ''}</small></div>
-    <span class="md-actions"><button type="button" class="btn md-direct" data-md-direct="${esc(p.ref)}" data-md-prenom="${esc(p.prenom)}" title="Lui écrire en direct pendant le live">🔴 En direct</button><button type="button" class="btn btn-line" data-md-profil="${esc(p.ref)}">Profil</button><button type="button" class="btn" data-md-matcher="${esc(p.ref)}">Matcher</button></span></article>`;
+    <span class="md-actions"><button type="button" class="btn md-direct" data-md-direct="${esc(p.ref)}" data-md-prenom="${esc(p.prenom)}" title="Lui écrire en direct pendant le live">🔴 En direct</button>${p.ref < 5001 ? `<button type="button" class="btn btn-line" data-md-accompagner="${esc(p.ref)}" title="L’ajouter à Profils par Lamia">🤝 Accompagner</button>` : ''}<button type="button" class="btn btn-line" data-md-profil="${esc(p.ref)}">Profil</button><button type="button" class="btn" data-md-matcher="${esc(p.ref)}">Matcher</button></span></article>`;
 
   const filtrer = () => {
     const q = norm($('[data-md-q]').value), sexe = $('[data-md-sexe]').value, src = $('[data-md-source]')?.value || '', pays = $('[data-md-pays]').value, rel = $('[data-md-religion]').value, enf = $('[data-md-enfants]').value;
@@ -101,6 +101,8 @@ export function monterMatchDirect({ appel, voirProfil }) {
     const ec = e.target.closest('[data-md-ecarter]'); if (ec) return ecarter(ec.dataset.mdEcarter, false);
     const re = e.target.closest('[data-md-remettre]'); if (re) return ecarter(re.dataset.mdRemettre, true);
     const dm = e.target.closest('[data-md-demander]'); if (dm) return demander(dm.dataset.mdDemander === 'envoi');
+    const ac = e.target.closest('[data-md-accompagner]');
+    if (ac) { ac.disabled = true; appel({ action: 'annonce_accompagnement_live', ref: Number(ac.dataset.mdAccompagner) }).then(() => { ac.textContent = '✓ Dans Profils par Lamia'; }).catch(() => { ac.textContent = 'Pas possible (profil sans compte ?)'; ac.disabled = false; }); return; }
     const di = e.target.closest('[data-md-direct]'); if (di) return direct.ouvrir(Number(di.dataset.mdDirect), di.dataset.mdPrenom || '');
     const b = e.target.closest('[data-md-matcher]'); if (b) matcher(b.dataset.mdMatcher);
   });

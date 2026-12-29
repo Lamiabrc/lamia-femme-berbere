@@ -947,3 +947,10 @@ body.tdb .creation-mode label { display: flex !important; flex-direction: row !i
 body.tdb .creation-mode label:has(input:checked) { border-color: #a3264a; background: #fcedf3; }
 body.tdb .creation-mode input[type="radio"] { width: 20px !important; height: 20px !important; min-height: 0 !important; margin: 0 !important; flex: 0 0 auto; accent-color: #a3264a; }
 .fiche-supprimee { border-left: 4px solid #8a6a2a !important; }
+
+/* Profils par Lamia : origine de la demande et matchs (29 déc. 2026) */
+.profils-lamia-badges { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0; }
+.lamia-badge { display: inline-block; padding: .15rem .6rem; border-radius: 999px; background: #f6eef1; color: #5a1530; font-size: .85rem; font-weight: 600; }
+.lamia-badge-payant { background: #fff3d6; color: #6b4a00; }
+.lamia-badge-live { background: #ffe3e6; color: #9b1c2e; }
+.lamia-badge-match { background: #e6f5ec; color: #1d6b3a; }

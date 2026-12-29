@@ -299,3 +299,18 @@ test('sans abonnement actif, l’ouverture de la liste ne décide rien à la pla
   const liste = await m.agir({ action: 'annonce_accompagnement_admin' }, 'L');
   assert.equal(liste.demandes[0].accompagnement_lamia.decision, 'en_attente');
 });
+
+test('29 déc. : cocher en live ajoute à Profils par Lamia ; la liste dit qui a payé, qui est coché en live et qui est gratuit', async () => {
+  const m = monde({ prevalide: false });
+  const ajout = await m.agir({ action: 'annonce_accompagnement_live', ref: 21 }, 'L');
+  assert.equal(ajout.status, 200);
+  const v = m.db.annonces[0].matching.accompagnement_lamia;
+  assert.equal(v.actif, true); assert.equal(v.source, 'live'); assert.equal(v.statut, 'en_cours'); assert.equal(decisionAccompagnement(m.db.annonces[0].matching).decision, 'accepte');
+  assert.equal(m.db.annonces[0].matching.zoneGeo, 'France');
+  let liste = await m.agir({ action: 'annonce_accompagnement_admin', taille: 100 }, 'L');
+  assert.equal(liste.status, 200); assert.equal(liste.demandes[0].source, 'live'); assert.equal(liste.demandes[0].propositions, 0); assert.equal(liste.demandes[0].en_match, false);
+  m.abonnement('passion');
+  liste = await m.agir({ action: 'annonce_accompagnement_admin', taille: 100 }, 'L');
+  assert.equal(liste.demandes[0].source, 'payant');
+  assert.equal((await m.agir({ action: 'annonce_accompagnement_live', ref: 21 }, 'S')).status, 403);
+});
