@@ -3147,6 +3147,7 @@ label.is-manquant { outline: 2px solid #6C5BA7; outline-offset: 3px; border-radi
 .swipe-info.is-choisi { background: rgba(47, 43, 61,.25); border-color: #9A95AB; }
 .swipe-flou { filter: blur(4px); user-select: none; margin-left: 6px; }
 .swipe-ta-choisi { position: absolute; top: 14px; right: 14px; z-index: 2; padding: .3rem .7rem; border-radius: 999px; background: #2F2B3D; color: #fff; font: 700 .85rem Inter, system-ui, sans-serif; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+.swipe-deja-match { margin: .4rem auto 0; padding: .35rem .8rem; max-width: 90%; border-radius: 999px; background: #FFF4E0; color: #7A4B00; font: 600 .85rem Inter, system-ui, sans-serif; text-align: center; }
 
 /* Swipe : filtres */
 .swipe-filtres-zone { margin-bottom: .6rem; }

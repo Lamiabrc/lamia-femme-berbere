@@ -73,6 +73,7 @@ function carte(a) {
     <span class="swipe-tampon is-oui" aria-hidden="true">Intéressé·e</span><span class="swipe-tampon is-non" aria-hidden="true">Pas pour moi</span>
     ${a.ta_choisi || a.coeur_message ? `<div class="swipe-coeur-mot">${rendreCoeurAnime(a.coeur_message || "")}</div>` : ''}
     ${a.ta_choisi ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Ce profil t’a choisi·e</span>' : ''}
+    ${a.deja_en_match ? '<p class="swipe-deja-match">Déjà en match : sa réponse risque de tarder.</p>' : ''}
     ${a.revu ? `<p class="swipe-seconde" role="group" aria-label="Tu l’avais passé : seconde chance pour le profil n° ${esc(a.ref)} ?"><span aria-hidden="true">Seconde chance ?</span><button type="button" data-seconde="oui"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> Oui</button><button type="button" data-seconde="non">Non</button></p>` : a.hors_criteres ? '<span class="swipe-ta-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#globe"/></svg> Un peu hors de tes critères</span>' : ''}
     <div class="swipe-resume">
       <svg class="swipe-bijou" viewBox="0 -22 180 276" aria-hidden="true" focusable="false"><use href="#bijou-${femme ? 'femme' : 'homme'}"/></svg>
@@ -473,7 +474,7 @@ async function choisir(choix, mot, origine = null, coeurConfirme = false) {
     profils = profils.filter((p) => p.ref !== ref); tous = tous.filter((p) => p.ref !== ref);
     infos(); afficher();
     if (r?.match) { historique = historique.filter((d) => d.profil.ref !== ref); garderDernier(); majAnnuler(); celebrerMatch(r.ref); }
-    else if (choix === 'oui') toast(r?.deja ? `Ton cœur vers le n° ${ref} est déjà enregistré.` : mot ? `Ton cœur animé et ton mot sont envoyés au n° ${ref}.` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}`);
+    else if (choix === 'oui') toast(r?.deja ? `Ton cœur vers le n° ${ref} est déjà enregistré.` : mot ? `Ton cœur animé et ton mot sont envoyés au n° ${ref}.` : `Cœur envoyé au n° ${ref}${palier ? ` · ${palier}` : ''}${profil?.deja_en_match ? '. Cette personne est déjà en match : sa réponse risque de tarder.' : ''}`);
     return true;
   } catch (err) {
     if (signalerSession(err)) return false;
