@@ -14,6 +14,8 @@ import { monterNotificationQuestionnaire } from '/notification-questionnaire-lam
 import { creerLectureProtegee, creerCacheMiniatures, besoinSyntheseAdmin } from '/chargement-membres-admin.mjs';
 import { creerActualisationChiffres } from '/cockpit-tableau.mjs';
 
+// Dernière visite lisible (29 déc. 2026) : « aujourd'hui », « hier », « il y a 3 jours ».
+const ilYa = (d) => { const j = Math.floor((Date.now() - new Date(d).getTime()) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? 'hier' : `il y a ${j} jours`; };
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', 'sb_publishable_hhPNMz5NsJJQW5OVEXG19A_ApmOIAzc');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1182,7 +1184,7 @@ function listeComptes() {
       <p class="membre-badges"><span class="compte-badge ${etat[1]}">${etat[0]}</span>${c.en_pause ? '<span class="compte-badge">Rencontres en pause</span>' : ''}${soirees ? `<span class="compte-badge is-bal">${soirees} soirée${soirees > 1 ? 's' : ''}</span>` : ''}${c.admin ? '<span class="compte-badge">toi (admin)</span>' : ''}${c.testeur_play ? '<span class="compte-badge is-bal">Testeur Play</span>' : ''}${c.sans_profil && c.relance_le ? `<span class="compte-badge is-alerte">Relancé·e le ${esc(date(c.relance_le, { day: 'numeric', month: 'short' }))}</span>` : ''}</p>
       ${(() => { const max = MATCHS_FORMULE[c.formule] || 1, n = c.matchs_en_cours || 0; return `<p class="membre-match">${n >= max ? `<span class="compte-badge is-match" title="Toutes ses places de match sont prises">💞 En match · ${n}/${max}</span>` : `<span class="compte-badge is-libre" title="Peut recevoir un nouveau match">🟢 Libre pour matcher · ${n}/${max}</span>`}${c.propositions_lamia ? '<span class="compte-badge is-lamia" title="A demandé les propositions de Lamia">🤝 Propositions de Lamia</span>' : ''}</p>`; })()}
       ${num ? `<p class="membre-actions"><a class="btn btn-line membre-matcher" href="#profil-${esc(num)}">💞 Matcher</a></p>` : ''}
-      <small>${c.vu_le ? `Vu·e le ${esc(date(c.vu_le, { day: 'numeric', month: 'short' }))}` : 'Jamais reconnecté·e'} · inscrit·e le ${esc(date(c.cree_le, { day: 'numeric', month: 'short' }))}</small>
+      <small>${c.vu_le ? `Vu·e ${esc(ilYa(c.vu_le))}` : 'Jamais reconnecté·e'} · inscrit·e le ${esc(date(c.cree_le, { day: 'numeric', month: 'short' }))}</small>
     </article>`;
   }).join('') : '<p class="aide">Aucun membre ne correspond.</p>';
   chargerMiniatures();
@@ -1237,7 +1239,7 @@ function ouvrirCompte(id, { photosRef = null } = {}) {
   $('[data-compte-nom]').textContent = nomDe(c);
   $('[data-compte-infos]').textContent = [
     `Compte créé le ${date(c.cree_le, { day: 'numeric', month: 'long', year: 'numeric' })}`,
-    c.vu_le ? `dernière connexion le ${date(c.vu_le, { day: 'numeric', month: 'long' })}` : 'jamais reconnecté·e',
+    c.vu_le ? `vu·e ${ilYa(c.vu_le)}` : 'jamais reconnecté·e',
     c.email_confirme ? 'email confirmé' : 'email non confirmé',
     c.en_pause ? 'rencontres en pause (indépendamment de la validation)' : '',
     c.source ? `venu·e de ${c.source}` : '',
