@@ -1062,3 +1062,24 @@ renderSocials();
     if (JSON.parse(localStorage.getItem('sb-tybwvxinigahhntfeeur-auth-token') || 'null')?.refresh_token) a.textContent = 'Mon espace';
   } catch { /* */ }
 })();
+
+// Accueil sur téléphone : « Pause » et « Scène de démonstration » se posent juste au-dessus des boutons,
+// sans jamais les recouvrir, quelle que soit la hauteur de l'écran (29 déc. 2026).
+(function placerControlesVideo() {
+  try {
+    const hero = document.querySelector('.lamia-communaute-hero-immersive'); if (!hero) return;
+    const pause = hero.querySelector('.lamia-video-pause'), cap = hero.querySelector('.lamia-communaute-film figcaption'), actions = hero.querySelector('.lamia-communaute-actions');
+    if (!actions || (!pause && !cap)) return;
+    const placer = () => {
+      const mobile = matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+      for (const el of [pause, cap]) if (el) { el.style.removeProperty('inset-block-start'); el.style.removeProperty('inset-block-end'); }
+      if (!mobile) return;
+      const base = hero.getBoundingClientRect().top, haut = actions.getBoundingClientRect().top - base;
+      const h1 = hero.querySelector('h1, .lamia-communaute-repere'), mini = h1 ? h1.getBoundingClientRect().bottom - base + 8 : 0;
+      const y = Math.max(mini, haut - 52);
+      if (pause) { pause.style.setProperty('inset-block-start', `${y}px`, 'important'); pause.style.setProperty('inset-block-end', 'auto', 'important'); }
+      if (cap) { cap.style.setProperty('inset-block-start', `${y + 12}px`, 'important'); cap.style.setProperty('inset-block-end', 'auto', 'important'); }
+    };
+    placer(); addEventListener('resize', placer); addEventListener('load', placer); setTimeout(placer, 800);
+  } catch { /* */ }
+})();
