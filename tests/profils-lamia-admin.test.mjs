@@ -109,13 +109,13 @@ function ecran(appel) {
 }
 const lecture = (b, lignes = [demande]) => ({ ok: true, page: b.page, taille: 24, suivante: b.page === 0, demandes: structuredClone(lignes) });
 
-test('la file demande des pages de 24 et le filtre repart à la première page', async () => {
+test('la file demande des pages de 100 (classées sur place) et le filtre repart à la première page', async () => {
   const appels = [], e = ecran(async (b) => { appels.push(b); return lecture(b); });
-  await e.ui.charger(); assert.deepEqual(appels[0], { action: 'annonce_accompagnement_admin', page: 0, taille: 24 });
+  await e.ui.charger(); assert.deepEqual(appels[0], { action: 'annonce_accompagnement_admin', page: 0, taille: 100 });
   assert.match(e.compteur.textContent, /1 demande sur cette page/); assert.match(e.page.textContent, /Page 1/);
   await e.panel.listeners.click(e.cible('[data-lamia-suivants]', {})); assert.equal(appels.at(-1).page, 1);
   e.filtre.value = 'en_cours'; e.filtre.listeners.change(); await new Promise(setImmediate);
-  assert.deepEqual(appels.at(-1), { action: 'annonce_accompagnement_admin', page: 0, taille: 24, statut: 'en_cours' });
+  assert.deepEqual(appels.at(-1), { action: 'annonce_accompagnement_admin', page: 0, taille: 100, statut: 'en_cours' });
 });
 
 test('une panne de lecture conserve les demandes et le logout invalide une réponse tardive', async () => {
