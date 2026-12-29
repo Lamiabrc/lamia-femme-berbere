@@ -2399,6 +2399,7 @@ await cp(join(ROOT, 'content', 'mots-amour.mjs'), join(DIST, 'assets', 'mots-amo
 await cp(join(ROOT, 'src', 'i18n.js'), join(DIST, 'assets', 'i18n.js'));
 await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-immersif.css','charte-lamia.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
+await cp(join(ROOT, 'src', 'lieux-obligatoires.mjs'), join(DIST, 'assets', 'lieux-obligatoires.mjs'));
 await mkdir(join(DIST, 'assets', 'i18n'), { recursive: true });
 await cp(join(ROOT, 'content', 'en', 'products.json'), join(DIST, 'assets', 'i18n', 'products-en.json'));
 const MOTIFS_EN = JSON.parse(await readFile(join(ROOT, 'content', 'en', 'patterns.json'), 'utf8'));

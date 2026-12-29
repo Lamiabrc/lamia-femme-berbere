@@ -99,6 +99,7 @@ export function choixPropres(m = {}) {
   return {
     origineTags: plusieurs(m.origineTags, O.origine, 3),
     villageOrigine: txt(m.villageOrigine, 80),
+    regionResidence: txt(m.regionResidence, 80),
     langue: txt(m.langue, 80),
     situation: un(m.situation, O.situation),
     enfants: un(m.enfants, O.enfants),
@@ -183,6 +184,7 @@ export function versOutil(a, { photoDataUrl = '', aujourdHui = new Date() } = {}
     origine: (m.origineTags || [])[0] || '',
     origineTags: m.origineTags || [],
     villageOrigine: m.villageOrigine || '',
+    regionResidence: m.regionResidence || '',
     communaute: (m.origineTags || [])[0] || '',
     langue: m.langue || '',
     situation: m.situation || '',

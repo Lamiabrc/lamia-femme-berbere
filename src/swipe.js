@@ -1,4 +1,5 @@
 // Swipe des profils vérifiés : à droite « ça m'intéresse », à gauche « pas pour moi ».
+import { demanderLieux } from './lieux-obligatoires.mjs';
 // Anonyme : on ne voit que des numéros de profil. Quand deux personnes se choisissent, Lamia est alertée et fait la mise en relation.
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
 // « Qui m'a choisi·e » (Passion, Prestige) : ces profils passent en tête.
@@ -120,7 +121,10 @@ function carte(a) {
 
 // ---------------------------------------------------------------- filtres (âge, religion, pratique, pays, enfants, tabac, pièce d'identité)
 const CLE_FILTRES = 'lfb-swipe-filtres';
-let filtres = { age_min: '', age_max: '', religion: '', pratique: '', pays: '', enfants: '', situation: '', etudes: '', non_fumeur: false, piece: false, inclure_inconnus: true };
+let filtres = { ville: '', region: '', origine: '', age_min: '', age_max: '', religion: '', pratique: '', pays: '', enfants: '', situation: '', etudes: '', non_fumeur: false, piece: false, inclure_inconnus: true };
+// Filtre par ville, région, région d'origine (29 déc. 2026) : appliqué par le serveur, les villes ne sont jamais envoyées.
+const lieuFiltre = () => ({ ville: filtres.ville || '', region: filtres.region || '', origine: filtres.origine || '', inconnus: Boolean(filtres.inclure_inconnus) });
+const cleLieu = () => JSON.stringify(lieuFiltre());
 const lireFiltres = () => { try { return JSON.parse(localStorage.getItem(CLE_FILTRES) || 'null'); } catch { return null; } };
 const garderFiltres = () => { try { localStorage.setItem(CLE_FILTRES, JSON.stringify(filtres)); } catch { /* */ } };
 // Statut marital et niveau d'études (demande d'une membre, 16 nov. 2026). Les valeurs varient un peu (accents, « Célibataire ») : on les ramène à une seule.
@@ -143,7 +147,7 @@ function correspond(p, sansPays = false) {
   if (f.piece && !p.piece_identite) return false;
   return true;
 }
-const nbFiltres = () => ['age_min', 'age_max', 'religion', 'pratique', 'pays', 'enfants', 'situation', 'etudes'].filter((k) => filtres[k]).length + (filtres.non_fumeur ? 1 : 0) + (filtres.piece ? 1 : 0);
+const nbFiltres = () => ['ville', 'region', 'origine', 'age_min', 'age_max', 'religion', 'pratique', 'pays', 'enfants', 'situation', 'etudes'].filter((k) => filtres[k]).length + (filtres.non_fumeur ? 1 : 0) + (filtres.piece ? 1 : 0);
 function appliquer() { profils = tous.filter((p) => correspond(p)); const b = document.querySelector('[data-filtres-ouvrir] b'); if (b) b.textContent = nbFiltres() ? `(${nbFiltres()})` : ''; afficher(); }
 // Recherche par numéro (« profil n° 123 » dit en live) : le profil passe en haut de la pile, prêt pour le cœur.
 const CLE_PROFIL = 'lfb-profil-cherche';
@@ -183,6 +187,9 @@ function monterFiltres() {
   zoneF.innerHTML = `<button type="button" class="swipe-filtres-bouton" data-filtres-ouvrir aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="/icones.svg#filtres"/></svg> Filtres <b></b></button>
     <form class="swipe-filtres" data-filtres hidden>
       <div class="swipe-filtres-grille">
+        <label>Ville<input name="ville" maxlength="80" value="${esc(filtres.ville || '')}" placeholder="Lyon, Alger…"></label>
+        <label>Région<input name="region" maxlength="80" value="${esc(filtres.region || '')}" placeholder="Île-de-France, Kabylie…"></label>
+        <label style="grid-column:1/-1">Région d’origine<input name="origine" maxlength="80" value="${esc(filtres.origine || '')}" placeholder="Béjaïa, Azazga…"></label>
         <label>Âge de<input name="age_min" type="number" min="18" max="99" inputmode="numeric" value="${esc(filtres.age_min)}" placeholder="18"></label>
         <label>à<input name="age_max" type="number" min="18" max="99" inputmode="numeric" value="${esc(filtres.age_max)}" placeholder="99"></label>
         <label>Religion<select name="religion">${opt(O.religion, filtres.religion)}</select></label>
@@ -198,7 +205,7 @@ function monterFiltres() {
       <p class="swipe-filtres-bas"><span data-filtres-nombre></span><button type="button" class="po-btn-verre" data-filtres-effacer>Tout effacer</button><button type="submit" class="po-btn">Voir les profils</button></p>
     </form>`;
   const form = zoneF.querySelector('[data-filtres]'), bouton = zoneF.querySelector('[data-filtres-ouvrir]');
-  const lire = () => { const F = form.elements; filtres = { age_min: F.age_min.value, age_max: F.age_max.value, religion: F.religion.value, pratique: F.pratique.value, pays: F.pays.value, enfants: F.enfants.value, situation: F.situation.value, etudes: F.etudes.value, non_fumeur: F.non_fumeur.checked, piece: F.piece.checked, inclure_inconnus: F.inclure_inconnus.checked }; };
+  const lire = () => { const F = form.elements; filtres = { ville: F.ville.value.trim(), region: F.region.value.trim(), origine: F.origine.value.trim(), age_min: F.age_min.value, age_max: F.age_max.value, religion: F.religion.value, pratique: F.pratique.value, pays: F.pays.value, enfants: F.enfants.value, situation: F.situation.value, etudes: F.etudes.value, non_fumeur: F.non_fumeur.checked, piece: F.piece.checked, inclure_inconnus: F.inclure_inconnus.checked }; };
   const compter = () => { lire(); const effectifs = new Map();
     let n = 0;
     for (const p of tous) {
@@ -213,8 +220,12 @@ function monterFiltres() {
     zoneF.querySelector('[data-filtres-nombre]').textContent = `${n} profil${n > 1 ? 's' : ''} correspond${n > 1 ? 'ent' : ''}`; };
   bouton.addEventListener('click', () => { form.hidden = !form.hidden; bouton.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden) compter(); });
   form.addEventListener('input', compter); form.addEventListener('change', compter);
-  form.addEventListener('submit', (e) => { e.preventDefault(); lire(); garderFiltres(); form.hidden = true; bouton.setAttribute('aria-expanded', 'false'); appliquer(); });
-  zoneF.querySelector('[data-filtres-effacer]').addEventListener('click', () => { filtres = { age_min: '', age_max: '', religion: '', pratique: '', pays: '', enfants: '', situation: '', etudes: '', non_fumeur: false, piece: false, inclure_inconnus: true }; garderFiltres(); monterFiltres(); appliquer(); });
+  form.addEventListener('submit', async (e) => { e.preventDefault(); const avant = cleLieu(); lire(); garderFiltres(); form.hidden = true; bouton.setAttribute('aria-expanded', 'false'); if (cleLieu() !== avant) await rechargerLieu(); appliquer(); });
+  zoneF.querySelector('[data-filtres-effacer]').addEventListener('click', () => { const avantLieu = cleLieu(); filtres = { ville: '', region: '', origine: '', age_min: '', age_max: '', religion: '', pratique: '', pays: '', enfants: '', situation: '', etudes: '', non_fumeur: false, piece: false, inclure_inconnus: true }; garderFiltres(); monterFiltres(); if (cleLieu() !== avantLieu) rechargerLieu().then(appliquer); else appliquer(); });
+}
+// Nouvelle liste du serveur quand le lieu change.
+async function rechargerLieu() {
+  try { const l = await api({ action: 'annonce_swipe_liste', lieu: lieuFiltre() }); tous = l.profils || []; } catch { /* la liste actuelle reste affichée */ }
 }
 
 function appliquerModeProfil(liste) {
@@ -610,8 +621,10 @@ addEventListener('keydown', (e) => {
     let adresse;
     let formule, algerie;
     let liste;
-    ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste' }));
+    { const g = lireFiltres(); if (g) filtres = { ...filtres, ...g }; }
+    ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste', lieu: lieuFiltre() }));
     appliquerModeProfil(liste);
+    if (liste.mes_lieux) demanderLieux(liste.mes_lieux, (v) => api({ action: 'annonce_lieux', ...v }));
     sincerite = liste.sincerite !== false; try { if (sincerite) localStorage.setItem('lfb-charte', '1'); } catch {}
     profilInvisible = Boolean(liste.invisible); aCompleterSwipe = liste.a_completer || [];
     chargeFait = true;

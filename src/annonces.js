@@ -122,8 +122,9 @@ export function formulaireHtml() {
     <p class="annonce-sous annonce-moi">Moi</p>
     <div class="annonce-grille">
       <label>Ta ville<input name="ville" maxlength="80" autocomplete="address-level2" required></label>
+      <label>Ta région<input name="regionResidence" maxlength="80" placeholder="Île-de-France, Kabylie…" required></label>
       <label>Ton pays de résidence<select name="pays">${opts(O.pays)}</select></label>
-      <label data-plus-tard>Ton village ou ta région d’origine <small>(facultatif)</small><input name="villageOrigine" maxlength="80"></label>
+      <label>Ta région ou ton village d’origine<input name="villageOrigine" maxlength="80" placeholder="Azazga, Béjaïa, Aït Yenni…" required></label>
       <label data-plus-tard>Bouger pour l’amour ?<select name="mobiliteGeographique">${opts(O.mobilite)}</select></label>
     </div>
     <p class="annonce-sous annonce-cherche">Je cherche</p>
@@ -453,6 +454,10 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     const naissance = verifierNaissance(f.birth_date.value);
     if (!naissance.ok) manque(naissance.error === 'mineur' ? 'Tu dois avoir 18 ans ou plus pour t’inscrire.' : 'Ta date de naissance : indique une date valide.', f.birth_date);
     if (!f.origineCourte.value) manque('Ton origine', f.origineCourte);
+    // Ville, région et région d'origine obligatoires (29 déc. 2026).
+    if (!live && f.ville.value.trim().length < 2) manque('Ta ville', f.ville);
+    if (!live && f.regionResidence.value.trim().length < 2) manque('Ta région', f.regionResidence);
+    if (!live && f.villageOrigine.value.trim().length < 2) manque('Ta région ou ton village d’origine', f.villageOrigine);
     if (live && !f.tiktok_live.value.trim()) manque('Ton pseudo ou lien TikTok du live', f.tiktok_live);
     if (!live) {
       if (medias.length < 2) manque('2 photos de toi', $('[data-medias]', form).closest('label'));
@@ -578,7 +583,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
         live, tiktok_live: f.tiktok_live.value,
         action: 'annonce_deposer', prenom: f.prenom.value, genre: form.querySelector('[name=genre]:checked').value, birth_date: f.birth_date.value,
         ville: f.ville.value, pays: f.pays.value, profil: historique?.profil || f.profil.value, recherche: f.recherche.value,
-        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value}, inscription_version: 2,
+        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value,regionResidence:f.regionResidence.value.trim(),villageOrigine:f.villageOrigine.value.trim()}, inscription_version: 2,
         age_min: f.age_min.value, age_max: f.age_max.value, email: session.user.email, sans_reseau: sansReseau(), telephone: sansReseau() ? f.telephone.value : '',
         majeur: true, publication: true, identite_ok: Boolean(identite.length && f.identite_ok.checked), website: f.zz_site.value, anonyme_ok: f.anonyme_ok.checked, photo_partage: f.photo_partage.checked, interet_ref: f.interet_ref.value,
         medias: fichiers.map((x) => ({ role: x.role, type: typeDe(x.blob), size: x.blob.size })),
@@ -622,7 +627,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
   });
 }
 
-const CHAMPS = ['villageOrigine', 'langue', 'situation', 'enfants', 'nbEnfants', 'ageEnfants', 'desirEnfants', 'niveauEtudeCategorie', 'niveauEtudeDetail', 'etudesPaysObtention', 'profession', 'tailleCm', 'religion', 'pratique', 'mobiliteGeographique', 'visionFinanciere', 'fumeur', 'sport', 'alcool', 'chemma', 'religionTexte', 'autresModeVie', 'zoneGeo', 'religionRecherche', 'pratiqueRecherche', 'etudesRecherche', 'rechercheFemmeHidjabiste', 'contactReseau', 'situationAdministrative', 'proprietaire', 'belleFamille', 'impressionEchange', 'tailleMinRechercheCm', 'fumeurRecherche', 'alcoolRecherche', 'sportRecherche', 'chemmaRecherche'];
+const CHAMPS = ['villageOrigine', 'regionResidence', 'langue', 'situation', 'enfants', 'nbEnfants', 'ageEnfants', 'desirEnfants', 'niveauEtudeCategorie', 'niveauEtudeDetail', 'etudesPaysObtention', 'profession', 'tailleCm', 'religion', 'pratique', 'mobiliteGeographique', 'visionFinanciere', 'fumeur', 'sport', 'alcool', 'chemma', 'religionTexte', 'autresModeVie', 'zoneGeo', 'religionRecherche', 'pratiqueRecherche', 'etudesRecherche', 'rechercheFemmeHidjabiste', 'contactReseau', 'situationAdministrative', 'proprietaire', 'belleFamille', 'impressionEchange', 'tailleMinRechercheCm', 'fumeurRecherche', 'alcoolRecherche', 'sportRecherche', 'chemmaRecherche'];
 const LISTES = ['origineTags', 'caracteristiques', 'origineRechercheTags', 'caracteristiquesRecherche', 'gestionEmotionnelle', 'rapportReseaux'];
 const CASES = ['kabyleUniquement', 'accepteDivorce', 'accepteVeuf', 'accepteEnfants', 'acceptePlusieursEnfants'];
 function lireMatching(form) {

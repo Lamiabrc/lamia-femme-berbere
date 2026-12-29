@@ -97,8 +97,17 @@ test('Lamia peut valider le parcours court sans exiger la présentation reporté
 
 test('inscription en 2 étapes (29 déc. 2026) : photos, compte et accords suffisent ; le reste se complète ensuite',async()=>{
  const rows=[];
- const r=await handleAnnonces('annonce_deposer',{inscription_version:2,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'',pays:'',email:user.email,majeur:true,publication:true,recherche:'',matching:{origineTags:['Kabyle (Algerie)'],zoneGeo:''},medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},{...base,insert:async(t,row)=>{rows.push({t,row});return {id,ref:901,...row};},call:async()=>Response.json({url:'/fictif'})});
+ const r=await handleAnnonces('annonce_deposer',{inscription_version:2,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'Lyon',pays:'',email:user.email,majeur:true,publication:true,recherche:'',matching:{origineTags:['Kabyle (Algerie)'],zoneGeo:'',regionResidence:'Rhône',villageOrigine:'Azazga'},medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},{...base,insert:async(t,row)=>{rows.push({t,row});return {id,ref:901,...row};},call:async()=>Response.json({url:'/fictif'})});
  assert.equal(r.status,200);const a=rows.find(x=>x.t==='annonces').row;
- assert.equal(a.matching.inscriptionVersion,1);assert.equal(a.ville,'');assert.equal(a.age_min,null);
+ assert.equal(a.matching.inscriptionVersion,1);assert.equal(a.matching.regionResidence,'Rhône');assert.equal(a.matching.villageOrigine,'Azazga');assert.equal(a.age_min,null);
+ assert.equal((await handleAnnonces('annonce_deposer',{inscription_version:2,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'Lyon',email:user.email,majeur:true,publication:true,matching:{origineTags:['Kabyle (Algerie)']},medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},base)).status,400);
  assert.equal((await handleAnnonces('annonce_deposer',{inscription_version:1,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'',pays:'',email:user.email,majeur:true,publication:true,matching:{origineTags:['Kabyle (Algerie)']},medias:[]},base)).status,400);
+});
+
+test('lieux obligatoires (29 déc. 2026) : les trois champs sont exigés et seuls ville, région et origine changent',async()=>{
+ const a={id,ref:902,status:'publiee',user_id:uid,email:user.email,prenom:'Nina',ville:'',matching:{religion:'islam'}};
+ const patches=[];const ctx={...base,read:async p=>p.includes('select=*')&&patches.length?[{...a,ville:'Lyon',matching:{religion:'islam',regionResidence:'Rhône',villageOrigine:'Azazga'}}]:[a],patch:async(t,f,row)=>{patches.push(row);return {ok:true};}};
+ assert.equal((await handleAnnonces('annonce_lieux',{ville:'Lyon',region:'',origine:'Azazga'},ctx)).status,400);
+ const r=await handleAnnonces('annonce_lieux',{ville:'Lyon',region:'Rhône',origine:'Azazga'},ctx);
+ assert.equal(r.status,200);assert.deepEqual(Object.keys(patches[0]).sort(),['matching','modifiee_at','ville']);assert.equal(patches[0].matching.religion,'islam');
 });

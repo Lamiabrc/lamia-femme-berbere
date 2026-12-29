@@ -10,6 +10,7 @@ import { MOTS_AMOUR, lireMot } from './mots-amour.mjs';
 import { rendreAvisPhotos, stylePhotos } from '/moderation-photos.js';
 import { lireCouple, effacerCouple } from './couple-synchronisation.mjs';
 import { creerLecturesEspace } from '/espace-lectures.mjs';
+import { demanderLieux } from './lieux-obligatoires.mjs';
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
 const aideQ = (texte) => `<details class="aide-q"><summary aria-label="Comprendre"><span aria-hidden="true">?</span></summary><p>${texte}</p></details>`;
@@ -614,6 +615,8 @@ async function monProfil(session, { forcer = true } = {}) {
     coeursEnvoyes(p, session);
     if (p?.mon_genre) themeCelib(p.mon_genre);
     if (!p) { await sansProfil(box, session, lecture); return; }
+    // Ville, région et région d'origine obligatoires (29 déc. 2026).
+    if (p.lieux && !p.test) demanderLieux(p.lieux, (v) => appelProfil({ action: 'annonce_lieux', ...v }, session, { forcer: true }));
     const photosManquantes = p.photos_disponibles !== false && (Number.isFinite(p.photos) ? p.photos < 2 : p.medias_ok === false);
     box.innerHTML = `<div class="espace-avatar" data-mon-avatar hidden></div>${p.test ? '<p class="espace-test"><svg class="ico" aria-hidden="true"><use href="/icones.svg#flask-conical"/></svg> <strong>Compte de test.</strong> Il sert uniquement à essayer l’application : il ne voit que les profils de test et ne contacte aucun vrai membre.</p><p class="espace-test-mode"><span>Voir l’espace :</span> <a class="btn btn-ink" href="/mon-espace/" aria-current="page">Célibataire</a> <a class="btn btn-line" href="/notre-couple/?test=1">En couple</a></p>' : ''}<article class="espace-achat"><div><p class="event-date">Profil n° ${esc(p.ref)}</p><h3>${esc(ETAT_PROFIL[p.status] || p.status)}${p.status === 'publiee' && p.piece_identite === true ? ' · Identité vérifiée' : ''}</h3>
       ${p.live ? `<p><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Profil créé en live${p.live_retrouve ? '' : ' (ta fiche est en vérification)'}.</p>` : ''}

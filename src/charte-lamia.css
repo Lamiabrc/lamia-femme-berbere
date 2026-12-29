@@ -273,3 +273,11 @@ dialog.avis-contact .bal-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 /* Inscription en 2 étapes (29 déc. 2026) */
 .parcours-ensuite { margin: 1.1rem 0 .4rem; padding: .7rem .9rem; border-radius: 12px; background: #fdf3f6; color: #5a1530; font-size: .95rem; }
 .inscription-confiance > summary { cursor: pointer; font-weight: 600; }
+
+/* Ville, région, région d'origine obligatoires (29 déc. 2026) */
+dialog.lieux-obligatoires { max-inline-size: min(440px, 92vw); border: 1px solid #e7c6d0; border-radius: 18px; padding: 1.2rem 1.3rem; color: #3b1424; background: #fff; }
+dialog.lieux-obligatoires::backdrop { background: rgba(40, 10, 25, .5); }
+dialog.lieux-obligatoires h2 { margin: 0 0 .5rem; font-size: 1.2rem; color: #6d1532; }
+dialog.lieux-obligatoires label { display: block; margin: .7rem 0; font-weight: 600; }
+dialog.lieux-obligatoires input { display: block; inline-size: 100%; box-sizing: border-box; margin-top: .3rem; padding: .6rem .7rem; border: 1px solid #c9a3b1; border-radius: 10px; font: inherit; }
+dialog.lieux-obligatoires .lieux-statut { color: #9b1c2e; min-block-size: 1.2em; }

@@ -32,7 +32,7 @@ for (const [cas, date, bloque] of [
 ]) {
   test(`inscription courte : ${cas} contrôlée avant de quitter la première carte`, () => {
     const f = Object.fromEntries(Object.entries({
-      prenom: 'Nina', birth_date: date, origineCourte: 'Kabyle (Algerie)', ville: 'Ville fictive', pays: 'France',
+      prenom: 'Nina', birth_date: date, origineCourte: 'Kabyle (Algerie)', ville: 'Ville fictive', regionResidence: 'Région fictive', villageOrigine: 'Village fictif', pays: 'France',
       age_min: '25', age_max: '45', zoneGeo: 'France', recherche: 'Une personne douce pour une rencontre sincère.',
       email: 'nina@example.test', inscription_password: 'mot-de-passe-fictif', majeur: '', publication: '', identite_ok: '',
     }).map(([nom, valeur]) => [nom, champ(valeur)]));
