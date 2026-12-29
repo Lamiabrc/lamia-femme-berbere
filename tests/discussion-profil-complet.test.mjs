@@ -10,3 +10,10 @@ test('Profil court : il manque les infos de matching ; profil complet ou fiche d
   assert.deepEqual(await profilACompleter(async () => [{ fiche_ref: 5100, matching: {} }], 'u'), []);
   assert.deepEqual(await profilACompleter(async () => { throw new Error('panne'); }, 'u'), []);
 });
+
+test('matchs de Lamia (29 déc. 2026) : demande refusée tant que le profil issu de l’inscription courte est incomplet', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/accompagnement-lamia.mjs', import.meta.url), 'utf8');
+  assert.match(src, /error: 'profil_a_completer'/);
+  assert.match(src, /a\.matching\?\.inscriptionVersion && \(await profilACompleter\(read, a\.user_id\)/);
+});

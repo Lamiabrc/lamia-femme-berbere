@@ -269,3 +269,7 @@ dialog.avis-contact::backdrop { background: rgba(40, 10, 25, .45); }
 dialog.avis-contact h2 { margin: 0 0 .6rem; font-size: 1.15rem; color: #6d1532; }
 dialog.avis-contact ul { padding-inline-start: 1.1rem; }
 dialog.avis-contact .bal-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* Inscription en 2 étapes (29 déc. 2026) */
+.parcours-ensuite { margin: 1.1rem 0 .4rem; padding: .7rem .9rem; border-radius: 12px; background: #fdf3f6; color: #5a1530; font-size: .95rem; }
+.inscription-confiance > summary { cursor: pointer; font-weight: 600; }

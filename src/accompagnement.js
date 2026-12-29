@@ -102,6 +102,7 @@ export function creerSuiviAccompagnement({ auth, appeler = api, afficher, ouvrir
       email_non_confirme: 'Confirme ton adresse email pour ouvrir ta discussion privée avec Lamia.',
       questionnaire_invalide: 'Le questionnaire n’a pas pu être enregistré. Vérifie tes réponses : 2 000 caractères maximum chacune.',
       questionnaire_requis: 'Complète tes besoins, tes critères et la raison de demander l’aide de Lamia, puis valide ton questionnaire avant de choisir.',
+      profil_a_completer: `Lamia te propose des matchs une fois ton profil complété. Il manque : ${((err.manques || err.data?.manques || []).join(', ')) || 'quelques informations'}. Touche « Compléter mon profil » dans Mon espace.`,
       voie_requise: 'Choisis une formule ou la liste d’attente gratuite pour continuer.',
       abonnement_indisponible: 'La vérification de ton abonnement est momentanément indisponible. Ta demande n’est pas encore confirmée. Réessaie dans un instant.',
     };

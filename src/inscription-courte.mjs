@@ -7,32 +7,30 @@ export function composerInscription(form, { optionsOrigine, esc, libelle = v => 
   form.classList.add('inscription-courte');
   const reste=document.createElement('div');reste.hidden=true;reste.dataset.inscriptionReste='';
   [...form.children].forEach(el=>reste.append(el));form.append(reste);
-  const cartes=['Toi','Ce que tu cherches','Tes photos et ton compte'].map((titre,i)=>{
+  // Inscription courte (Lamia, 29 déc. 2026) : 2 étapes seulement. Toi (prénom, naissance, genre, origine), puis tes 2 photos
+  // avec le choix de partage juste après, ton e-mail, ton mot de passe et les deux accords obligatoires. Le reste se fait
+  // ensuite avec « Compléter mon profil » dans Mon espace.
+  const cartes=['Toi','Tes photos et ton compte'].map((titre,i)=>{
     const c=document.createElement('section');c.className='annonce-etape inscription-carte';
     c.innerHTML=`<h3 tabindex="-1"><span>${i+1}</span> ${titre}</h3><div class="inscription-champs"></div>`;form.append(c);return c;
   });
   const f=form.elements, grille=i=>cartes[i].querySelector('.inscription-champs');
   const prendre=(nom,i,selector='label')=>{const el=form.querySelector(`[name=${nom}]`)?.closest(selector);if(el){el.hidden=false;el.removeAttribute('data-plus-tard');grille(i).append(el);}return el;};
-  const pseudo=prendre('prenom',0);pseudo.childNodes[0].textContent='Ton prénom ou ton pseudo ';pseudo.querySelector('small')?.remove();prendre('birth_date',0);prendre('genre',0,'fieldset');prendre('ville',0);prendre('pays',0);
+  const pseudo=prendre('prenom',0);pseudo.childNodes[0].textContent='Ton prénom ou ton pseudo ';pseudo.querySelector('small')?.remove();prendre('birth_date',0);prendre('genre',0,'fieldset');
   const origine=document.createElement('label');origine.className='inscription-large';origine.innerHTML=`Ton origine<select name="origineCourte"><option value="">Choisis…</option>${optionsOrigine.map(v=>`<option value="${esc(v)}">${esc(libelle(v))}</option>`).join('')}</select>`;grille(0).append(origine);
   origine.addEventListener('change',()=>{form.querySelectorAll('[name=origineTags]').forEach(x=>x.checked=x.value===f.origineCourte.value);});
-  const ages=f.age_min.closest('.annonce-ages');ages.classList.add('inscription-large');grille(1).append(ages);
-  const secteur=prendre('zoneGeo',1);secteur.dataset.champRecherche='';secteur.childNodes[0].textContent='Le secteur où tu cherches';
-  const recherche=prendre('recherche',1);recherche.classList.add('inscription-large');recherche.childNodes[0].textContent='Qui aimerais-tu rencontrer ? ';recherche.querySelector('small').textContent='Une phrase, 20 caractères minimum';f.recherche.rows=3;
-  const media=form.querySelector('[data-etape-medias]');[...media.children].filter(x=>x.tagName!=='H3').forEach(x=>grille(2).append(x));
-  grille(2).querySelector('.annonce-aide').textContent='Deux photos récentes de toi, visage visible. Lamia les examine avant de proposer ton profil. Elles restent privées et sont conservées dans ton brouillon sur cet appareil pendant 7 jours après la dernière sauvegarde ; tu peux les retirer.';
-  const suite=document.createElement('aside');suite.className='parcours-etapes inscription-large';suite.innerHTML='<h4>Et ensuite ?</h4><ol><li>Tu termines ton compte et tu confies ton profil à Lamia.</li><li>Lamia examine ton dossier et te demande un complément si nécessaire.</li><li>Tu retrouves l’état de ton profil dans Mon espace.</li><li>Une fois ton profil validé, tu peux confirmer tes intérêts. Une discussion s’ouvre si le choix est réciproque.</li></ol><p>Ton e-mail et ton téléphone ne sont jamais publics. Tes photos ne sont partagées qu’avec ton accord. <a href="/confidentialite/">Consulte la Politique de confidentialité</a>.</p>';grille(2).append(suite);
-  prendre('email',2);const mdp=document.createElement('label');mdp.dataset.inscriptionMdp='';mdp.innerHTML='Ton mot de passe <small>8 caractères minimum</small><input name="inscription_password" type="password" minlength="8" maxlength="72" autocomplete="new-password">';grille(2).append(mdp);
-  const connecte=form.querySelector('[data-connecte]');connecte.classList.add('inscription-large');grille(2).append(connecte);
-  prendre('majeur',2).querySelector('span').innerHTML='J’ai 18 ans ou plus et j’accepte les <a href="/conditions-utilisation/" target="_blank" rel="noopener">Conditions d’utilisation</a>. J’ai pris connaissance de la <a href="/confidentialite/" target="_blank" rel="noopener">Politique de confidentialité</a>.';
-  prendre('publication',2).querySelector('span').innerHTML='Je confie mon profil à Lamia pour examen et mise en relation. <a href="/confidentialite/" target="_blank" rel="noopener">Confidentialité</a>';
-  const accords=document.createElement('details');accords.className='inscription-large inscription-accords';accords.innerHTML='<summary>Mes choix de partage · facultatif</summary>';
-  for(const nom of ['anonyme_ok','photo_partage'])accords.append(f[nom].closest('label'));grille(2).append(accords);
-  const tarifs=document.createElement('aside');tarifs.className='parcours-tarifs inscription-large';tarifs.dataset.parcoursTarifs='';tarifs.innerHTML=TARIFS_INSCRIPTION;cartes[2].append(tarifs);
-  const rappel=document.createElement('aside');rappel.className='parcours-confiance inscription-rappel';rappel.innerHTML=garantiesInscriptionHtml();cartes[2].append(rappel);
-  const btn=form.querySelector('.annonce-envoyer');btn.textContent='Terminer mon profil';cartes[2].append(btn);
+  const media=form.querySelector('[data-etape-medias]');[...media.children].filter(x=>x.tagName!=='H3').forEach(x=>grille(1).append(x));
+  grille(1).querySelector('.annonce-aide').textContent='Deux photos récentes de toi, visage visible. Lamia les examine avant de proposer ton profil. Elles restent privées.';
+  const partage=prendre('photo_partage',1);partage.classList.add('inscription-large','inscription-partage');
+  partage.querySelector('span').innerHTML='Facultatif : quand j’ai un match, j’accepte que <strong>ma photo</strong> soit montrée à cette personne, et à elle seule. Jamais sur le site. Je peux changer d’avis dans Mon espace.';
+  prendre('email',1).classList.add('inscription-large');const mdp=document.createElement('label');mdp.dataset.inscriptionMdp='';mdp.className='inscription-large';mdp.innerHTML='Ton mot de passe <small>8 caractères minimum</small><input name="inscription_password" type="password" minlength="8" maxlength="72" autocomplete="new-password">';grille(1).append(mdp);
+  const connecte=form.querySelector('[data-connecte]');connecte.classList.add('inscription-large');grille(1).append(connecte);
+  prendre('majeur',1).querySelector('span').innerHTML='J’ai 18 ans ou plus et j’accepte les <a href="/conditions-utilisation/" target="_blank" rel="noopener">Conditions d’utilisation</a>. J’ai pris connaissance de la <a href="/confidentialite/" target="_blank" rel="noopener">Politique de confidentialité</a>.';
+  prendre('publication',1).querySelector('span').innerHTML='Je confie mon profil à Lamia pour examen et mise en relation. <a href="/confidentialite/" target="_blank" rel="noopener">Confidentialité</a>';
+  const suite=document.createElement('p');suite.className='parcours-ensuite inscription-large';suite.textContent='Ensuite, tu complètes ton profil depuis Mon espace (environ 5 minutes) : c’est ce qui permet à Lamia de te proposer des matchs.';cartes[1].append(suite);
+  const btn=form.querySelector('.annonce-envoyer');btn.textContent='Créer mon profil';cartes[1].append(btn);
   form.append(form.querySelector('[data-annonce-statut]'));
-  const note=document.createElement('aside');note.className='inscription-confiance parcours-confiance';note.innerHTML=garantiesInscriptionHtml();form.prepend(note);
+  const note=document.createElement('details');note.className='inscription-confiance parcours-confiance';note.innerHTML='<summary>🔒 Tes informations sont protégées</summary>'+garantiesInscriptionHtml();form.prepend(note);
   document.dispatchEvent(new CustomEvent('tayri:parcours-monte'));
   return {cartes,origine:f.origineCourte,connexion(s){
     mdp.hidden=Boolean(s);f.email.readOnly=Boolean(s);connecte.hidden=!s;

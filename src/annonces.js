@@ -455,14 +455,9 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     if (!f.origineCourte.value) manque('Ton origine', f.origineCourte);
     if (live && !f.tiktok_live.value.trim()) manque('Ton pseudo ou lien TikTok du live', f.tiktok_live);
     if (!live) {
-      if (!f.ville.value.trim()) manque('Ta ville', f.ville);
-      if (!f.pays.value) manque('Ton pays', f.pays);
       if (medias.length < 2) manque('2 photos de toi', $('[data-medias]', form).closest('label'));
     }
-    const amin=Number(f.age_min.value), amax=Number(f.age_max.value);
-    if (!(amin>=18&&amin<=99&&amax>=amin&&amax<=99)) manque('L’âge recherché : de 18 à 99 ans, minimum avant maximum', f.age_min);
-    if (!f.zoneGeo.value) manque('Le secteur où tu cherches', f.zoneGeo);
-    if (f.recherche.value.trim().length<20 || !texteCredible(f.recherche.value)) manque('Une phrase sur la personne que tu cherches (20 caractères minimum)', f.recherche);
+    // Inscription en 2 étapes (29 déc. 2026) : âge recherché, secteur et « qui tu cherches » se remplissent dans « Compléter mon profil ».
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) manque('Ton email', f.email);
     if (!sessionInitiale && f.inscription_password.value.length<8) manque('Un mot de passe de 8 caractères minimum', f.inscription_password);
     if (sansReseau() && !telephoneNormal(f.telephone.value)) manque(f.telephone.value.trim() ? 'Ton numéro de téléphone n’est pas valide (mets l’indicatif si tu n’es pas en France)' : 'Ton numéro de téléphone (puisque tu n’as pas de réseau social)', f.telephone);
@@ -583,7 +578,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
         live, tiktok_live: f.tiktok_live.value,
         action: 'annonce_deposer', prenom: f.prenom.value, genre: form.querySelector('[name=genre]:checked').value, birth_date: f.birth_date.value,
         ville: f.ville.value, pays: f.pays.value, profil: historique?.profil || f.profil.value, recherche: f.recherche.value,
-        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value}, inscription_version: 1,
+        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value}, inscription_version: 2,
         age_min: f.age_min.value, age_max: f.age_max.value, email: session.user.email, sans_reseau: sansReseau(), telephone: sansReseau() ? f.telephone.value : '',
         majeur: true, publication: true, identite_ok: Boolean(identite.length && f.identite_ok.checked), website: f.zz_site.value, anonyme_ok: f.anonyme_ok.checked, photo_partage: f.photo_partage.checked, interet_ref: f.interet_ref.value,
         medias: fichiers.map((x) => ({ role: x.role, type: typeDe(x.blob), size: x.blob.size })),

@@ -94,3 +94,11 @@ test('Lamia peut valider le parcours court sans exiger la présentation reporté
  const r=await handleAnnonces('annonce_admin_valider',{ref:900},{...base,admin:true,user:{id:'admin',app_metadata:{role:'admin'}},read:async p=>p.startsWith('/rest/v1/annonces?ref=eq.900')?[a]:p.includes('/annonce_files?annonce_id=')?[{kind:'photo'},{kind:'photo'}]:[],patch:async(t,q,row)=>{changements.push(row);return row;}});
  assert.equal(r.status,200);assert.ok(changements.some(v=>v.status==='publiee'));
 });
+
+test('inscription en 2 étapes (29 déc. 2026) : photos, compte et accords suffisent ; le reste se complète ensuite',async()=>{
+ const rows=[];
+ const r=await handleAnnonces('annonce_deposer',{inscription_version:2,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'',pays:'',email:user.email,majeur:true,publication:true,recherche:'',matching:{origineTags:['Kabyle (Algerie)'],zoneGeo:''},medias:[1,2].map(()=>({role:'media',type:'image/jpeg',size:1000}))},{...base,insert:async(t,row)=>{rows.push({t,row});return {id,ref:901,...row};},call:async()=>Response.json({url:'/fictif'})});
+ assert.equal(r.status,200);const a=rows.find(x=>x.t==='annonces').row;
+ assert.equal(a.matching.inscriptionVersion,1);assert.equal(a.ville,'');assert.equal(a.age_min,null);
+ assert.equal((await handleAnnonces('annonce_deposer',{inscription_version:1,prenom:'Nina',genre:'femme',birth_date:'1994-05-12',ville:'',pays:'',email:user.email,majeur:true,publication:true,matching:{origineTags:['Kabyle (Algerie)']},medias:[]},base)).status,400);
+});
