@@ -18,7 +18,7 @@ function page(extra = {}) {
     creditsCoeur: 0, achatCoeurActif: false, profilInvisible: false, aCompleterSwipe: [],
     quota: { limite: null, restants: null }, tous: [], profils: [], chargeFait: true,
     dejaCharge: true, enRecharge: false, tourAnnonce: false, tour: 1, coeurs: 0,
-    bandeau, compteur, zone, window: {}, esc: (v) => String(v ?? ''),
+    bandeau, compteur, zone, window: {}, esc: (v) => String(v ?? ''), bandeauPrivileges: () => '',
     document: { querySelector: (s) => s === '[data-swipe-boutons]' ? boutons : s === '[data-swipe-abo]' ? abonnement : null },
     message: (html) => messages.push(html), recharger: () => appels.push('recharger'),
     carte: (p) => `<article data-profil="${p.ref}"></article>`, glisser: () => appels.push('glisser'),

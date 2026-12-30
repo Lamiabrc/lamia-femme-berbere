@@ -1,5 +1,6 @@
 // Swipe des profils vérifiés : à droite « ça m'intéresse », à gauche « pas pour moi ».
 import { demanderLieux } from './lieux-obligatoires.mjs';
+import { bandeauPrivileges } from './privileges.mjs';
 // Anonyme : on ne voit que des numéros de profil. Quand deux personnes se choisissent, Lamia est alertée et fait la mise en relation.
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
 // « Qui m'a choisi·e » (Passion, Prestige) : ces profils passent en tête.
@@ -369,6 +370,7 @@ function boutonAbo(formule, algerie) {
     : formule === 'passion'
       ? '<a class="swipe-abo-btn" href="/abonnement/?formule=prestige"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Passer à Prestige</a>'
       : '<a class="swipe-abo-btn" href="/abonnement/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> S’abonner dès 9 €</a>';
+  z.innerHTML += bandeauPrivileges(formule, { algerie });
   z.hidden = false;
 }
 
