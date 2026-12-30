@@ -1471,12 +1471,12 @@ async function discussions(session) {
     };
     const msgs = d.messages.map((m) => { const mot = !m.lamia && !m.par_lamia ? lireMot(m.texte) : null; return `<p class="disc-msg ${m.moi ? 'is-moi' : ''}${m.par_lamia ? ' is-lamia' : m.lamia ? ' is-systeme' : ''}${mot ? ' is-mot' : ''}"><span>${m.par_lamia ? '<b class="disc-lamia">Lamia</b>' : ''}${mot ? motHtml(mot, m, d) : m.lamia && !m.par_lamia ? texteSysteme(m.texte) : esc(m.texte)}</span><small>${esc(heure(m.le))}</small></p>`; }).join('') || (d.ouverte ? `<p class="disc-vide">${salut ? `${esc(salut)}, dis` : 'Dis'} bonjour à ${esc(d.avec)}</p>` : '');
     const numeros = d.echange
-      ? `<div class="disc-numeros is-ok"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Vous avez échangé vos numéros. Celui de ${esc(d.avec)} : <a href="tel:${esc(d.son_numero)}"><strong>${esc(d.son_numero)}</strong></a></div>`
+      ? `<div class="disc-numeros is-ok"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Vous avez échangé vos numéros. Celui de ${esc(d.avec)} : ${/^\+\d+$/.test(d.son_numero || '') ? `<a href="tel:${esc(d.son_numero)}"><strong>${esc(d.son_numero)}</strong></a>` : `<strong>${esc(d.son_numero)}</strong>`}</div>`
       : d.mon_numero
         ? `<div class="disc-numeros"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Tu as donné ton numéro. ${esc(d.avec)} le verra dès qu’il ou elle aura donné le sien${d.il_a_partage ? '' : ' (on l’a prévenu·e)'}.</div>`
         : peutNumero(d) && numeroIndisponible ? `<p class="disc-numeros" role="status">L’échange de numéros est momentanément indisponible. Réessaie dans quelques instants.</p>`
         : peutNumero(d) && (d.numero_ok === undefined ? numeroBloque : d.numero_ok === false) ? `<div class="disc-numeros"><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> ${d.il_a_partage ? `<strong>${esc(d.avec)} a donné son numéro.</strong> ` : ''}${parrainage ? `Pour échanger vos numéros, invite ${parrainage.besoin} amis à s’inscrire sur TAYRI avec ton lien (${Math.min(parrainage.filleuls, parrainage.besoin)}/${parrainage.besoin}).${parrainage.code ? ` <button type="button" class="btn btn-ink" data-inviter="${esc(String(parrainage.code))}">Inviter mes amis</button>` : ''}` : `Pour échanger vos numéros, il suffit que l’un de vous deux soit abonné (Passion ou Prestige).${window.LFB_PLAY ? '' : ' <a class="btn btn-ink" href="/abonnement/">Voir les formules</a>'}`}</div>`
-        : peutNumero(d) ? `<form class="disc-numeros" data-disc-numero><label><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> ${d.il_a_partage ? `<strong>${esc(d.avec)} a donné son numéro</strong> : donne le tien pour le voir` : `${salut ? `${esc(salut)}, prêt${e}` : `Prêt${e}`} à passer au téléphone ? Donne ton numéro`} <input name="telephone" type="tel" autocomplete="tel" placeholder="06 12 34 56 78" required></label><button class="btn btn-ink" type="submit">Échanger nos numéros</button><small>Ton numéro n’est montré que quand vous l’avez donné tous les deux.</small></form>` : '';
+        : peutNumero(d) ? `<form class="disc-numeros" data-disc-numero><label><svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> ${d.il_a_partage ? `<strong>${esc(d.avec)} a donné son numéro</strong> : donne le tien pour le voir` : `${salut ? `${esc(salut)}, prêt${e}` : `Prêt${e}`} à passer au téléphone ? Donne ton numéro`} </label><span class="disc-contact-champs"><select name="canal" aria-label="Type de contact"><option value="telephone">Téléphone</option><option value="instagram">Instagram</option><option value="snapchat">Snapchat</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option></select><input name="telephone" type="text" autocomplete="tel" placeholder="06 12 34 56 78 ou ton pseudo" aria-label="Ton numéro ou ton pseudo" required></span><button class="btn btn-ink" type="submit">Échanger nos contacts</button><small>Ton contact n’est montré que quand vous l’avez donné tous les deux.</small></form>` : '';
     // Discussion ouverte bien encadrée (Lamia, 17 nov. 2026 : « sinon c'est fondu dans le fond »).
     const ecrire = d.ouverte && !d.dematch;
     return `<article class="disc${ecrire ? ' is-ouverte' : ''}" data-disc="${esc(d.id)}">
@@ -1556,10 +1556,29 @@ async function discussions(session) {
     resume();
     // Lamia, 27 déc. 2026 : une page Messages vide dit quoi faire, au lieu de rester blanche.
     const lienLamia = '<a class="disc-lien-lamia" href="/confidences/#conversation"><img src="/images/marque/tayri-coeur.webp" width="36" height="36" alt=""><span><strong>Lamia</strong><small>Ta conversation privée avec Lamia</small></span></a>';
-    if (!liste.length) { box.innerHTML = lienLamia + '<div class="disc-vide"><img src="/images/marque/tayri-coeur.webp" width="72" height="72" alt=""><p><strong>Pas encore de discussion</strong></p><p>Quand un cœur est réciproque, votre discussion privée s’ouvre ici.</p><p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Découvrir les profils</a><a class="po-btn-verre" href="/profils-par-lamia/">Demander à Lamia</a></p></div>'; return; }
+    if (!liste.length) { document.querySelector(".disc-barre-contact")?.remove(); box.innerHTML = lienLamia + '<div class="disc-vide"><img src="/images/marque/tayri-coeur.webp" width="72" height="72" alt=""><p><strong>Pas encore de discussion</strong></p><p>Quand un cœur est réciproque, votre discussion privée s’ouvre ici.</p><p class="po-actions"><a class="po-btn" href="/rencontres/swipe/">Découvrir les profils</a><a class="po-btn-verre" href="/profils-par-lamia/">Demander à Lamia</a></p></div>'; return; }
     const brouillons = Object.fromEntries([...box.querySelectorAll('[data-disc]')].map((a) => [a.dataset.disc, a.querySelector('textarea')?.value || '']));
     box.innerHTML = lienLamia + (aCompleter.length ? `<p class="disc-photos-requises"><strong>Bravo, c’est réciproque ! Complète ton profil pour ouvrir la discussion.</strong> Il te manque : ${esc(aCompleter.join(', '))}. <a class="po-btn" href="/mon-espace/#mon-profil">Compléter mon profil</a></p>` : '') + (photosRequises ? '<p class="disc-photos-requises"><strong>Ajoute tes 2 photos pour continuer.</strong> Sans photo validée, tu ne peux plus écrire dans tes discussions. <a class="text-link" href="#mon-profil">Modifier mon profil</a></p>' : '') + liste.filter((d) => d.ouverte || !d.vide || peutNumero(d) || d.echange || d.mon_numero).map(vue).join('');
+    barreContact();
     box.querySelectorAll('[data-disc]').forEach((a) => { const t = a.querySelector('textarea'); if (t && brouillons[a.dataset.disc]) t.value = brouillons[a.dataset.disc]; const f = a.querySelector('[data-disc-fil]'); f.scrollTop = f.scrollHeight; });
+  };
+  // Bouton toujours visible, hors du cadre de la discussion (Lamia, 30 déc. 2026) : échanger son téléphone ou ses réseaux.
+  // Contact bloqué par la formule : il ouvre l'explication avec Passion ou l'option à 5 € ; sinon, il mène au formulaire d'échange.
+  const barreContact = () => {
+    document.querySelector('.disc-barre-contact')?.remove();
+    const cible = liste.find((d) => d.ouverte && !d.dematch && !d.echange && peutNumero(d));
+    if (!cible) return;
+    const bloque = cible.numero_ok === undefined ? numeroBloque : cible.numero_ok === false;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'disc-barre-contact';
+    b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="/icones.svg#phone"/></svg> Échanger téléphone ou réseaux avec ${esc(cible.avec)}`;
+    b.addEventListener('click', () => {
+      if (bloque && !window.LFB_PLAY) return void avisContactMasque(false);
+      const art = document.querySelector(`[data-disc="${CSS.escape(cible.id)}"]`);
+      const zone = art?.querySelector('[data-disc-numero]') || art?.querySelector('.disc-numeros');
+      (zone || art)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      zone?.querySelector('input')?.focus({ preventScroll: true });
+    });
+    document.body.append(b);
   };
   let aCompleter = [];
   let versionLecture = 0;
@@ -1618,11 +1637,11 @@ async function discussions(session) {
         if (disc) { disc.messages = [...(disc.messages || []), { moi: true, texte: r.texte || texte, le: new Date().toISOString() }]; afficher(); }
         if (r.masque) avisContactMasque(Boolean(disc?.echange) || !(disc?.numero_ok === undefined ? numeroBloque : disc?.numero_ok === false));
       } else if (e.target.matches('[data-disc-numero]')) {
-        await appelProfil({ action: 'annonce_discussion_numero', id, telephone: e.target.telephone.value }, session);
+        await appelProfil({ action: 'annonce_discussion_numero', id, telephone: e.target.telephone.value, canal: e.target.canal?.value || 'telephone' }, session);
       }
       await charger();
     } catch (err) {
-      alert(err.code === 'telephone_invalide' ? 'Ce numéro ne semble pas valide. Exemple : 06 12 34 56 78 ou +213 5 12 34 56 78.' : err.code === 'au_revoir_fini' ? 'Tu as écrit tes deux messages d’au revoir.' : err.code === 'raison_requise' ? 'Choisis une raison.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : err.code === 'profil_a_completer' ? `Bravo, c’est réciproque ! Complète d’abord ton profil pour ouvrir la discussion (il te manque : ${(err.data?.manques || []).join(', ')}). Va dans « Mon profil ».` : err.code === 'photos_requises' ? 'Ajoute tes 2 photos (dans « Modifier mon profil ») pour continuer la discussion.' : err.code === 'numero_indisponible' ? 'L’échange de numéros est momentanément indisponible. Réessaie dans quelques instants.' : err.code === 'numero_formule' ? 'Pour échanger vos numéros, il suffit que l’un de vous deux soit abonné (Passion ou Prestige).' : err.code === 'rate_limited' ? 'Doucement Réessaie dans quelques minutes.' : e.target.matches('[data-disc-numero]') ? 'Ton numéro n’a pas pu être enregistré. Réessaie.' : 'Le message n’est pas parti. Réessaie.');
+      alert(err.code === 'reseau_invalide' ? 'Ce pseudo ou ce lien ne semble pas valide. Exemple : @prenom.kabyle ou le lien de ton profil.' : err.code === 'telephone_invalide' ? 'Ce numéro ne semble pas valide. Exemple : 06 12 34 56 78 ou +213 5 12 34 56 78.' : err.code === 'au_revoir_fini' ? 'Tu as écrit tes deux messages d’au revoir.' : err.code === 'raison_requise' ? 'Choisis une raison.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : err.code === 'profil_a_completer' ? `Bravo, c’est réciproque ! Complète d’abord ton profil pour ouvrir la discussion (il te manque : ${(err.data?.manques || []).join(', ')}). Va dans « Mon profil ».` : err.code === 'photos_requises' ? 'Ajoute tes 2 photos (dans « Modifier mon profil ») pour continuer la discussion.' : err.code === 'numero_indisponible' ? 'L’échange de numéros est momentanément indisponible. Réessaie dans quelques instants.' : err.code === 'numero_formule' ? 'Pour échanger vos numéros, il suffit que l’un de vous deux soit abonné (Passion ou Prestige).' : err.code === 'rate_limited' ? 'Doucement Réessaie dans quelques minutes.' : e.target.matches('[data-disc-numero]') ? 'Ton numéro n’a pas pu être enregistré. Réessaie.' : 'Le message n’est pas parti. Réessaie.');
     }
     bouton.disabled = false;
   });
@@ -1770,7 +1789,7 @@ function avisContactMasque(libre) {
     ? '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués. Pour passer au téléphone, utilise « Échanger nos numéros » en bas de la discussion : ton numéro n’est montré que quand vous l’avez partagé tous les deux.</p><p class="bal-actions"><button type="button" class="btn btn-ink" data-avis-numero>Échanger nos numéros</button><button type="button" class="btn btn-line" data-avis-fermer>Fermer</button></p>'
     : window.LFB_PLAY
       ? '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués, pour la sécurité de tous. L’échange de numéros n’est pas encore ouvert pour vous deux.</p><p class="bal-actions"><button type="button" class="btn btn-ink" data-avis-fermer>J’ai compris</button></p>'
-      : '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués, pour la sécurité de tous.</p><p><strong>Pour échanger vos numéros</strong> avec le bouton prévu :</p><ul><li>la formule <strong>Passion</strong> (9 € par mois) : numéros débloqués avec tes matchs, et 3 discussions à la fois. Si ton match l’a déjà, c’est ouvert pour vous deux ;</li><li>ou <strong>« Découvre ton match »</strong> (5 €, 7 jours, sans abonnement).</li></ul><p class="bal-actions"><a class="btn btn-ink" href="/abonnement/">Voir la formule Passion</a><a class="btn btn-line" href="/abonnement/#unites">Option à 5 €</a><button type="button" class="btn btn-line" data-avis-fermer>Plus tard</button></p>';
+      : '<p>Dans les messages, les numéros, Snap, Insta et emails sont masqués, pour la sécurité de tous.</p><p><strong>Pour échanger vos numéros ou vos réseaux</strong> avec le bouton prévu :</p><ul><li>la formule <strong>Passion</strong> (9 € par mois) : numéros et réseaux débloqués avec tes matchs, et 3 discussions à la fois. Si ton match l’a déjà, c’est ouvert pour vous deux ;</li><li>ou <strong>« Découvre ton match »</strong> (5 €, 7 jours, sans abonnement).</li></ul><p class="bal-actions"><a class="btn btn-ink" href="/abonnement/">Voir la formule Passion</a><a class="btn btn-line" href="/abonnement/#unites">Option à 5 €</a><button type="button" class="btn btn-line" data-avis-fermer>Plus tard</button></p>';
   d.innerHTML = `<h2>Ton contact a été masqué</h2>${corps}`;
   document.body.append(d);
   d.addEventListener('click', (e) => {

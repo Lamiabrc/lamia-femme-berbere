@@ -81,6 +81,16 @@ export function secteurLisible(v) {
 
 // Nettoie les choix envoyés par le formulaire : ne garde que des valeurs connues de l'outil.
 // Numéro de téléphone (pour qui n'a aucun réseau social) : renvoie un numéro propre au format international, ou '' s'il n'est pas valide.
+// Contact à échanger dans une discussion (30 déc. 2026) : un téléphone, ou un pseudo / lien Instagram, Snapchat, TikTok ou Facebook.
+export const RESEAUX_CONTACT = { instagram: 'Instagram', snapchat: 'Snapchat', tiktok: 'TikTok', facebook: 'Facebook' };
+export function contactNormal(v, canal = 'telephone') {
+  if (!canal || canal === 'telephone') return telephoneNormal(v);
+  const nom = RESEAUX_CONTACT[canal]; if (!nom) return '';
+  const t = String(v || '').trim().replace(/\s+/g, ' ');
+  const lien = /^https?:\/\/(www\.|m\.)?(instagram\.com|snapchat\.com|tiktok\.com|facebook\.com|fb\.com)\/\S{1,100}$/i.test(t);
+  const pseudo = /^@?[\p{L}\d._-]{2,40}$/u.test(t);
+  return lien || pseudo ? `${nom} : ${lien ? t : `@${t.replace(/^@/, '')}`}` : '';
+}
 export function telephoneNormal(v) {
   let t = String(v || '').replace(/[\s.\-()\/]/g, '');
   if (t.startsWith('00')) t = `+${t.slice(2)}`;

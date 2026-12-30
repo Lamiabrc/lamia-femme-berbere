@@ -281,3 +281,10 @@ dialog.lieux-obligatoires h2 { margin: 0 0 .5rem; font-size: 1.2rem; color: #6d1
 dialog.lieux-obligatoires label { display: block; margin: .7rem 0; font-weight: 600; }
 dialog.lieux-obligatoires input { display: block; inline-size: 100%; box-sizing: border-box; margin-top: .3rem; padding: .6rem .7rem; border: 1px solid #c9a3b1; border-radius: 10px; font: inherit; }
 dialog.lieux-obligatoires .lieux-statut { color: #9b1c2e; min-block-size: 1.2em; }
+/* Bouton fixe « Échanger téléphone ou réseaux » (30 déc. 2026) : toujours visible, hors du cadre de la discussion */
+.disc-barre-contact { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 55; display: inline-flex; align-items: center; gap: .45rem; max-width: calc(100% - 24px); padding: .7rem 1.1rem; border: 2px solid #C9A24B; border-radius: 999px; background: linear-gradient(180deg, #A8325A, #7E1C3E); color: #fff; font: 700 .95rem/1.2 Inter, system-ui, sans-serif; box-shadow: 0 8px 20px rgba(60, 10, 30, .3); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.disc-barre-contact .ico { width: 1.1em; height: 1.1em; flex: none; }
+@media (max-width: 760px) { .disc-barre-contact { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+.disc-contact-champs { display: flex; gap: .4rem; flex-wrap: wrap; margin: .4rem 0; }
+.disc-contact-champs select { flex: 0 0 auto; }
+.disc-contact-champs input { flex: 1 1 12rem; min-width: 0; }

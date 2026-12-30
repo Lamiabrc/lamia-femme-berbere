@@ -29,3 +29,14 @@ test('un profil déjà en match en Découverte passe après les autres, avec un 
   assert.match(swipe, /Déjà en match : sa réponse risque de tarder\./);
   assert.match(swipe, /profil\?\.deja_en_match \? '\. Cette personne est déjà en match/);
 });
+
+test('contact échangé : téléphone ou réseau social, et bouton fixe hors de la discussion', async () => {
+  const { contactNormal } = await import('../content/matching-options.mjs');
+  assert.equal(contactNormal('06 12 34 56 78'), '+33612345678');
+  assert.equal(contactNormal('@lamia.kabyle', 'instagram'), 'Instagram : @lamia.kabyle');
+  assert.equal(contactNormal('https://www.tiktok.com/@lamia', 'tiktok'), 'TikTok : https://www.tiktok.com/@lamia');
+  assert.equal(contactNormal('pas un pseudo !', 'snapchat'), '');
+  const espace = readFileSync(new URL('../src/espace.js', import.meta.url), 'utf8');
+  assert.match(espace, /const barreContact = \(\) =>/);
+  assert.match(espace, /if \(bloque && !window\.LFB_PLAY\) return void avisContactMasque\(false\);/);
+});
