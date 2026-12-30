@@ -1,6 +1,8 @@
 // Swipe des profils vérifiés : à droite « ça m'intéresse », à gauche « pas pour moi ».
 import { demanderLieux } from './lieux-obligatoires.mjs';
 import { bandeauPrivileges, boutonEssai, brancherEssai } from './privileges.mjs';
+import { offresPlay, offresPlayHtml, brancherPlay } from './play-billing.mjs';
+brancherPlay(() => jetonCourant());
 brancherEssai(() => jetonCourant());
 // Anonyme : on ne voit que des numéros de profil. Quand deux personnes se choisissent, Lamia est alertée et fait la mise en relation.
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
@@ -365,7 +367,9 @@ async function limiteAtteinte() {
 function boutonAbo(formule, algerie) {
   const z = document.querySelector('[data-swipe-abo]');
   if (z && modeTest) { z.innerHTML = ''; z.hidden = true; return; }
-  if (!z || formule === 'prestige' || window.LFB_PLAY) return;
+  if (!z || formule === 'prestige') return;
+  // Appli Google Play : seulement les abonnements Google Play, s'ils existent (30 déc. 2026).
+  if (window.LFB_PLAY) { offresPlay().then((l) => { const h = offresPlayHtml(l, formule); if (h) { z.innerHTML = h; z.hidden = false; } }); return; }
   z.innerHTML = algerie
     ? '<a class="swipe-abo-btn" href="/salon/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Plus de matchs : viens au live</a>'
     : formule === 'passion'

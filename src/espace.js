@@ -12,6 +12,10 @@ import { lireCouple, effacerCouple } from './couple-synchronisation.mjs';
 import { creerLecturesEspace } from '/espace-lectures.mjs';
 import { demanderLieux } from './lieux-obligatoires.mjs';
 import { vitrinePrivileges, boutonEssai, brancherEssai } from './privileges.mjs';
+import { offresPlay, offresPlayHtml, brancherPlay, restaurerAchatsPlay } from './play-billing.mjs';
+const jetonEspace = async () => (await supabase.auth.getSession()).data.session?.access_token;
+brancherPlay(jetonEspace);
+if (window.LFB_PLAY) restaurerAchatsPlay(jetonEspace);
 brancherEssai(async () => (await supabase.auth.getSession()).data.session?.access_token);
 
 // Un petit « ? » à ouvrir au lieu d'un paragraphe d'explication (Lamia, 16 nov. 2026 : « trop de texte »).
@@ -990,9 +994,10 @@ async function suivi(el, p, session) {
     : `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> ${cp.nombre} personne${cp.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</h3>${p.essai_passion && !window.LFB_PLAY ? `<p>${boutonEssai('Découvre qui : 7 jours de Passion offerts')}</p>` : ''}<p>Découvre qui avec la formule <a class="text-link" href="/abonnement/?formule=passion">Passion</a>${peutPayer ? ', ou pour 2 € pendant 24 heures' : ''}.</p>${peutPayer ? boutonService('qui_choisi', 'Voir qui t’a choisi·e pendant 24 heures', '2 €', 'Voir qui · 2 €') : ''}`;
   const finAvant = p.en_avant_jusqu_a ? new Date(p.en_avant_jusqu_a).toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long' }) : '';
   const blocAvant = finAvant ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Ton profil est mis en avant</h3><p>En tête du swipe jusqu’au ${esc(finAvant)}.</p>` : peutPayer ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Mets ton profil en avant</h3><p>7 jours en tête du swipe.</p>${boutonService('profil_avant', 'Profil mis en avant pendant 7 jours', '5 €', 'Mettre en avant · 5 €')}` : '';
-  el.innerHTML = `<h3>Mon suivi</h3>${badgeFormule}<ul>${lignes}</ul>${blocChoisi}${blocAvant}${blocPhoto}${vitrinePrivileges(cle, { play: Boolean(window.LFB_PLAY), algerie: Boolean(p.algerie) })}${p.essai_passion && !window.LFB_PLAY && !cp.nombre ? `<p class="privileges-essai">${boutonEssai()}</p>` : ''}
+  el.innerHTML = `<h3>Mon suivi</h3>${badgeFormule}<ul>${lignes}</ul>${blocChoisi}${blocAvant}${blocPhoto}${vitrinePrivileges(cle, { play: Boolean(window.LFB_PLAY), algerie: Boolean(p.algerie) })}${p.essai_passion && !window.LFB_PLAY && !cp.nombre ? `<p class="privileges-essai">${boutonEssai()}</p>` : ''}${window.LFB_PLAY ? '<div data-play-offres></div>' : ''}
     <p><a class="po-btn" href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Swiper les profils</a></p>
     <h3>Mes cœurs</h3>${demandes}`;
+  if (window.LFB_PLAY) offresPlay().then((l) => { const z = el.querySelector('[data-play-offres]'); const h = offresPlayHtml(l, cle); if (z && h) z.innerHTML = vitrinePrivileges(cle, { algerie: true }) + h; });
   el.querySelectorAll('[data-photo-acheter]').forEach((b) => b.addEventListener('click', async () => {
     const ref = b.dataset.photoAcheter, st = el.querySelector(`[data-photo-statut="${ref}"]`);
     if (!el.querySelector(`[data-photo-cgv="${ref}"]`)?.checked) { st.textContent = 'Coche la case des conditions de vente pour continuer.'; return; }
@@ -1025,6 +1030,8 @@ function monAbonnement(etat, session) {
         <div class="espace-achat-droite"><button class="btn btn-ink" type="button" data-gerer-abo>${a.resiliation_prevue ? 'Gérer mon abonnement' : 'Me désabonner ou changer'}</button></div></article><p class="aide">${a.resiliation_prevue ? 'Ta résiliation est enregistrée : rien ne sera plus prélevé.' : 'Pour te désabonner : touche ce bouton, puis « Annuler l’abonnement » sur la page sécurisée de Stripe. Ta formule reste active jusqu’à la fin de la période déjà payée.'}</p><p class="form-status" data-gerer-statut></p>`
     : `<p>${unites ? `À l’unité : ${esc(unites)}. ` : ''}Formule Découverte (gratuite) : 1 match en cours à la fois. <a class="text-link" href="/abonnement/">Voir les formules</a></p>`;
   box.querySelector('[data-gerer-abo]')?.addEventListener('click', async (e) => {
+    // Abonnement pris dans l'appli Google Play : il se gère dans Google Play (30 déc. 2026).
+    if (a?.source === 'play') { location.href = `https://play.google.com/store/account/subscriptions?sku=${encodeURIComponent(a.formule)}&package=com.lamiafemmeberbere.lfb`; return; }
     if (!lecture.courante()) return;
     const st = box.querySelector('[data-gerer-statut]'); e.target.disabled = true; st.textContent = 'Ouverture…';
     try {

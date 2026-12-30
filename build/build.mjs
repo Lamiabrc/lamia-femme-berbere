@@ -2401,6 +2401,7 @@ await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires(
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
 await cp(join(ROOT, 'src', 'lieux-obligatoires.mjs'), join(DIST, 'assets', 'lieux-obligatoires.mjs'));
 await cp(join(ROOT, 'src', 'privileges.mjs'), join(DIST, 'assets', 'privileges.mjs'));
+await cp(join(ROOT, 'src', 'play-billing.mjs'), join(DIST, 'assets', 'play-billing.mjs'));
 await mkdir(join(DIST, 'assets', 'i18n'), { recursive: true });
 await cp(join(ROOT, 'content', 'en', 'products.json'), join(DIST, 'assets', 'i18n', 'products-en.json'));
 const MOTIFS_EN = JSON.parse(await readFile(join(ROOT, 'content', 'en', 'patterns.json'), 'utf8'));

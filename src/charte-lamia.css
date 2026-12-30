@@ -321,3 +321,5 @@ a.btn-privilege[href^="/abonnement"]::before { content: none; }
 .privilege-pastille b { color: #B8892E; }
 .disc-video { margin: .4rem 0; text-align: center; }
 .btn-privilege.is-prestige::after { content: "★★ Prestige"; }
+.play-offres { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: .6rem 0 .2rem; }
+.play-offres-aide { text-align: center; font-size: .8rem; }

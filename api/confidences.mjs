@@ -1,3 +1,4 @@
+import { synchroniserPlay } from '../lib/play-billing.mjs';
 import { handleConfidences } from '../lib/confidences.mjs';
 import { json } from '../lib/event-tickets.mjs';
 import { envoyerNouveautes } from '../lib/nouveautes.mjs';
@@ -34,6 +35,8 @@ export async function GET(request) {
   }
   try {
     const nouveautes = await envoyerNouveautes();
+    // Abonnements Google Play : renouvellements, résiliations et fins (30 déc. 2026).
+    await synchroniserPlay().catch(() => null);
     // Rappel aux discussions qui se terminent demain.
     const r = await handleConfidences(new Request('https://lamia-femme-berbere.com/api/confidences/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'annonce_rappels_cron' }) }), { cron: true }).catch(() => null);
     // Filet de sécurité : les rappels des salons tournent aussi une fois par jour d'ici.
