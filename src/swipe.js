@@ -1,6 +1,7 @@
 // Swipe des profils vérifiés : à droite « ça m'intéresse », à gauche « pas pour moi ».
 import { demanderLieux } from './lieux-obligatoires.mjs';
-import { bandeauPrivileges } from './privileges.mjs';
+import { bandeauPrivileges, boutonEssai, brancherEssai } from './privileges.mjs';
+brancherEssai(() => jetonCourant());
 // Anonyme : on ne voit que des numéros de profil. Quand deux personnes se choisissent, Lamia est alertée et fait la mise en relation.
 // Swipe sans limite. Matchs en même temps : 1 en Découverte (Lamia en débloque d'autres en live), 3 avec une formule.
 // « Qui m'a choisi·e » (Passion, Prestige) : ces profils passent en tête.
@@ -15,7 +16,7 @@ import { actionClavierSwipe, bornerHistoriqueSwipe, lireHistoriqueSwipe, ecrireH
 const supabase = createClient('https://tybwvxinigahhntfeeur.supabase.co', PUBLIC_KEY);
 const zone = document.querySelector('[data-swipe]');
 const compteur = document.querySelector('[data-swipe-compteur]');
-let infosAbo = {}, creditsCoeur = 0, coeursPayants = false, achatCoeurActif = false, utilisateurCourant = null;
+let essaiPassion = false, infosAbo = {}, creditsCoeur = 0, coeursPayants = false, achatCoeurActif = false, utilisateurCourant = null;
 let modeTest = false, maRef = null;
 const lireSession = creerLecteurSessionSwipe(supabase.auth, { compte: () => utilisateurCourant });
 function signalerSession(err) {
@@ -243,7 +244,7 @@ function infos() {
   }
   if (choisi.nombre) lignes.push(choisi.refs.length
     ? `<p class="swipe-info is-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <strong>${choisi.nombre} personne${choisi.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</strong> : ${choisi.nombre > 1 ? 'elles sont' : 'elle est'} en tête de ta pile, marquée${choisi.nombre > 1 ? 's' : ''}.</p>`
-    : `<p class="swipe-info is-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <strong>${choisi.nombre} personne${choisi.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</strong> <span class="swipe-flou" aria-hidden="true">n° ••• · n° •••</span><br><a href="/abonnement/?formule=passion">Découvre qui avec la formule Passion</a></p>`);
+    : `<p class="swipe-info is-choisi"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur-plein"/></svg> <strong>${choisi.nombre} personne${choisi.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</strong> <span class="swipe-flou" aria-hidden="true">n° ••• · n° •••</span><br>${essaiPassion ? boutonEssai('Découvre qui : 7 jours de Passion offerts') : '<a href="/abonnement/?formule=passion">Découvre qui avec la formule Passion</a>'}</p>`);
   // Matchs en cours : la carte avec sa jauge dorée, comme sur la maquette.
   const cm = document.querySelector('[data-tayri-matchs]');
   if (cm) { cm.hidden = !matchs.limite; if (matchs.limite) { const pct = Math.min(100, Math.round((matchs.actifs / matchs.limite) * 100)); cm.innerHTML = `<span class="tayri-matchs-coeurs" aria-hidden="true">${'♥'.repeat(Math.min(matchs.actifs, 10)) || '♡'}</span><div><p>Mes matchs en cours : <strong>${matchs.actifs} sur ${matchs.limite}</strong></p><div class="tayri-jauge" role="progressbar" aria-label="Matchs en cours" aria-valuemin="0" aria-valuemax="${matchs.limite}" aria-valuenow="${matchs.actifs}"><i style="width:${pct}%"></i></div>${matchs.actifs >= matchs.limite ? '<p class="tayri-matchs-plein">Au complet : termine un match dans ton espace pour en commencer un autre.</p>' : ''}</div>`; } }
@@ -369,7 +370,7 @@ function boutonAbo(formule, algerie) {
     ? '<a class="swipe-abo-btn" href="/salon/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#video"/></svg> Plus de matchs : viens au live</a>'
     : formule === 'passion'
       ? '<a class="swipe-abo-btn" href="/abonnement/?formule=prestige"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Passer à Prestige</a>'
-      : '<a class="swipe-abo-btn" href="/abonnement/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> S’abonner dès 9 €</a>';
+      : essaiPassion ? boutonEssai() : '<a class="swipe-abo-btn" href="/abonnement/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> S’abonner dès 9 €</a>';
   z.innerHTML += bandeauPrivileges(formule, { algerie });
   z.hidden = false;
 }
@@ -627,6 +628,7 @@ addEventListener('keydown', (e) => {
     let liste;
     { const g = lireFiltres(); if (g) filtres = { ...filtres, ...g }; }
     ({ profils: tous, quota, choisi, matchs = matchs, adresse, formule, algerie } = liste = await api({ action: 'annonce_swipe_liste', lieu: lieuFiltre() }));
+    essaiPassion = liste.essai_passion === true && !window.LFB_PLAY;
     appliquerModeProfil(liste);
     if (liste.mes_lieux) demanderLieux(liste.mes_lieux, (v) => api({ action: 'annonce_lieux', ...v }));
     sincerite = liste.sincerite !== false; try { if (sincerite) localStorage.setItem('lfb-charte', '1'); } catch {}

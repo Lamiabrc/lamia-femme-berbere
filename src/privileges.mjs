@@ -44,3 +44,32 @@ export function bandeauPrivileges(formule = 'decouverte', { play = false, algeri
   const lien = (p) => (algerie ? '' : ` href="/abonnement/?formule=${p.niveau}"`);
   return `<div class="privileges-bandeau" aria-label="Privilèges à débloquer">${manquants.map((p) => `<${algerie ? 'span' : 'a'} class="privilege-pastille"${lien(p)}><b aria-hidden="true">${ETOILES[p.niveau]}</b> ${esc(p.titre)}</${algerie ? 'span' : 'a'}>`).join('')}</div>`;
 }
+
+// Bouton doré de l'essai et sa fenêtre (conditions claires avant le paiement).
+export const boutonEssai = (texte = 'Essayer Passion 7 jours offerts') => `<button type="button" class="btn btn-privilege" data-essai-passion>${esc(texte)}</button>`;
+export function brancherEssai(jeton) {
+  if (typeof document === 'undefined' || document.__essaiBranche) return;
+  document.__essaiBranche = true;
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-essai-passion]')) return;
+    const d = document.createElement('dialog'); d.className = 'avis-contact essai-passion';
+    d.innerHTML = `<h2>★ 7 jours de Passion offerts</h2><ul><li>Vois qui t’a choisi·e</li><li>3 discussions à la fois</li><li>Échange de téléphone ou réseaux avec tes matchs</li><li>Les photos de tes matchs, avec leur accord</li></ul><p><strong>0 € aujourd’hui.</strong> Ensuite 9 € par mois, sans engagement. Tu peux résilier à tout moment avant la fin des 7 jours depuis Mon espace : rien ne sera prélevé. On te prévient 3 jours avant.</p><label class="cl-case"><input type="checkbox" data-essai-cgv> J’accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a></label><p class="form-status" role="status" data-essai-statut></p><p class="bal-actions"><button type="button" class="btn btn-privilege" data-essai-go>Commencer mon essai gratuit</button><button type="button" class="btn btn-line" data-essai-fermer>Plus tard</button></p>`;
+    document.body.append(d);
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', async (ev) => {
+      if (ev.target.closest('[data-essai-fermer]')) return d.close();
+      const go = ev.target.closest('[data-essai-go]'); if (!go) return;
+      const st = d.querySelector('[data-essai-statut]');
+      if (!d.querySelector('[data-essai-cgv]').checked) { st.textContent = 'Coche les conditions de vente pour continuer.'; return; }
+      go.disabled = true; st.textContent = 'Ouverture du paiement sécurisé…';
+      try {
+        const r = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await jeton()}` }, body: JSON.stringify({ action: 'abonnement_payer', essai: true, cgv_accepted: true }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.url) { location.href = j.url; return; }
+        st.textContent = j.error === 'essai_deja_utilise' ? 'Tu as déjà profité d’un essai ou d’un abonnement : retrouve les formules sur la page Abonnement.' : j.error === 'login_required' ? 'Reconnecte-toi pour commencer ton essai.' : 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.';
+      } catch { st.textContent = 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.'; }
+      go.disabled = false;
+    });
+    try { d.showModal(); } catch { d.setAttribute('open', ''); }
+  });
+}

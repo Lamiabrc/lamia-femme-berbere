@@ -20,3 +20,15 @@ test('Prestige a tout ; rien dans l’appli Play ; pas de lien de paiement depui
   assert.doesNotMatch(vitrinePrivileges('decouverte', { algerie: true }), /href=/);
   assert.equal(bandeauPrivileges('prestige'), '');
 });
+
+test('essai Passion : bouton doré, fenêtre claire, une fois par personne côté serveur', async () => {
+  const { boutonEssai } = await import('../src/privileges.mjs');
+  assert.match(boutonEssai(), /btn-privilege[^>]*data-essai-passion/);
+  const { readFileSync } = await import('node:fs');
+  const abo = readFileSync(new URL('../lib/abonnements.mjs', import.meta.url), 'utf8');
+  assert.match(abo, /trial_period_days: ESSAI_JOURS/);
+  assert.match(abo, /essai_deja_utilise/);
+  assert.match(abo, /customer\.subscription\.trial_will_end/);
+  const priv = readFileSync(new URL('../src/privileges.mjs', import.meta.url), 'utf8');
+  assert.match(priv, /0 € aujourd’hui/);
+});
