@@ -5123,3 +5123,6 @@ body.tayri-homme .tayri-celib :is(.swipe-compteur, .swipe-aide, .swipe-adresse, 
 .espace[data-vue="coeurs"][data-coeurs-onglet="recus"] [data-coeurs-panel="envoyes"] { display: none !important; }
 body:has(.espace) .barre-app.tayri-barre, body:has(.swipe-page) .barre-app.tayri-barre { display: none !important; }
 .coeur-mot summary { padding: 8px 0; cursor: pointer; font-size: 14px; }
+/* Badge doré « Identité vérifiée » sur la carte (30 déc. 2026) */
+.swipe-verifie { position: absolute; top: 14px; left: 14px; z-index: 2; display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border-radius: 999px; background: linear-gradient(180deg, #F3D98B, #B8892E); color: #3A2606; font: 700 .85rem Inter, system-ui, sans-serif; box-shadow: 0 6px 14px rgba(120, 80, 10, .3); }
+.swipe-verifie .ico { width: 1em; height: 1em; }
