@@ -288,3 +288,13 @@ dialog.lieux-obligatoires .lieux-statut { color: #9b1c2e; min-block-size: 1.2em;
 .disc-contact-champs { display: flex; gap: .4rem; flex-wrap: wrap; margin: .4rem 0; }
 .disc-contact-champs select { flex: 0 0 auto; }
 .disc-contact-champs input { flex: 1 1 12rem; min-width: 0; }
+/* Bouton doré = privilège d'une formule payante (Lamia, 30 déc. 2026) : la personne voit tout de suite ce que sa formule lui offre. */
+.btn-privilege, .disc-barre-contact.privilege { position: relative; background: linear-gradient(180deg, #F3D98B 0%, #D9AE4E 55%, #B8892E 100%) !important; color: #3A2606 !important; border: 1px solid #A87A22 !important; box-shadow: 0 6px 16px rgba(120, 80, 10, .28), inset 0 1px 0 rgba(255, 255, 255, .6); font-weight: 700; text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.btn-privilege::after, .disc-barre-contact.privilege::after { content: "★ Formule"; position: absolute; top: -9px; right: 10px; padding: 1px 7px; border-radius: 999px; background: #3A2606; color: #F3D98B; font: 700 .62rem/1.5 Inter, system-ui, sans-serif; letter-spacing: .02em; text-shadow: none; }
+.disc-barre-contact.privilege { overflow: visible; }
+.swipe-boutons .privilege { box-shadow: 0 0 0 3px #D9AE4E, 0 6px 16px rgba(120, 80, 10, .3) !important; }
+.swipe-boutons .privilege::after { content: "★"; position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #D9AE4E; color: #3A2606; font: 700 11px/18px Inter, system-ui, sans-serif; text-align: center; }
+.swipe-boutons .privilege { position: relative; }
+.swipe-ta-choisi { background: linear-gradient(180deg, #F3D98B, #B8892E) !important; color: #3A2606 !important; }
+.disc-barre-contact.privilege { white-space: normal; text-align: center; justify-content: center; width: max-content; max-width: calc(100% - 24px); }
+.btn-privilege { margin-top: 10px; }
