@@ -1487,6 +1487,8 @@ async function discussions(session) {
       ${d.ses_autres_matchs > 0 ? `<p class="disc-honnete">Par honnêteté : ${esc(d.avec)} a aussi ${d.ses_autres_matchs} autre${d.ses_autres_matchs > 1 ? 's' : ''} match${d.ses_autres_matchs > 1 ? 's' : ''} en cours.</p>` : ''}
       ${d.mes_autres_matchs > 0 ? `<p class="disc-honnete">De ton côté, tu as ${d.mes_autres_matchs} autre${d.mes_autres_matchs > 1 ? 's' : ''} match${d.mes_autres_matchs > 1 ? 's' : ''} en cours : ${esc(d.avec)} le voit aussi.</p>` : ''}
       ${vueParcours(d)}
+      ${videoService && d.video && !d.video.par_moi ? '<p class="disc-video"><button type="button" class="btn btn-privilege" data-disc-video>📹 Rejoindre l’appel vidéo</button></p>'
+        : videoService && d.video_possible && (videoDroit || !window.LFB_PLAY) ? `<p class="disc-video"><button type="button" class="btn btn-privilege is-prestige" data-disc-video${videoDroit ? '' : ' data-video-verrou'}>📹 ${d.video?.par_moi ? 'Revenir dans l’appel vidéo' : `Appel vidéo avec ${esc(d.avec)}`}</button></p>` : ''}
       <div class="disc-fil" data-disc-fil>${msgs || (d.effacee ? '<p>Messages effacés pour toi.</p>' : '')}</div>
       ${d.messages.length ? '<p><button type="button" class="link-button" data-disc-effacer>Effacer pour moi</button></p>' : ''}
       ${d.dematch ? `<div class="disc-dematch-etat">${d.dematch.par_moi
@@ -1537,7 +1539,7 @@ async function discussions(session) {
     const art = box.querySelector(`[data-disc="${CSS.escape(id)}"]`);
     (dem ? art?.querySelector('[data-disc-dematch-form]') : art)?.scrollIntoView({ behavior: 'smooth', block: dem ? 'center' : 'start' });
   });
-  let photosRequises = false, numeroBloque = false, numeroIndisponible = false, parrainage = null;
+  let videoDroit = false, videoService = false, photosRequises = false, numeroBloque = false, numeroIndisponible = false, parrainage = null;
   // Mots d'amour animés (12 déc. 2026) : le panneau ouvert, l'offre, et les lettres scellées déjà ouvertes (sur ce téléphone).
   let motsPremium = false, motsOuvert = null, motsOffre = false;
   const lettresOuvertes = (() => { try { return new Set(JSON.parse(localStorage.getItem('lfb-lettres') || '[]')); } catch { return new Set(); } })();
@@ -1590,7 +1592,7 @@ async function discussions(session) {
     try {
       const r = await appelProfil({ action: 'annonce_discussions' }, session);
       if (!lecture.courante() || demande !== versionLecture) return;
-      liste = r.discussions || []; motsPremium = Boolean(r.mots_premium); photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null;
+      liste = r.discussions || []; motsPremium = Boolean(r.mots_premium); videoDroit = Boolean(r.video_droit); videoService = Boolean(r.video_service); photosRequises = Boolean(r.photos_requises); aCompleter = r.profil_a_completer || []; numeroBloque = r.numero_ok === false; numeroIndisponible = Boolean(r.numero_indisponible); parrainage = r.parrainage || null;
       if (document.documentElement.lang !== 'en') { salut = r.adresse || ''; e = r.accord ?? e; const nom = $('[data-espace-nom]'), h1 = nom?.closest('h1'); if (salut && h1) { h1.replaceChildren(nom); nom.textContent = salut; } }
       afficher();
     } catch {
@@ -1656,6 +1658,24 @@ async function discussions(session) {
   ecouter(box, 'click', async (e) => {
     if (!lecture.courante()) return;
     const discId = e.target.closest('[data-disc]')?.dataset.disc;
+    // Appel vidéo (30 déc. 2026) : privilège Prestige pour lancer ; rejoindre est ouvert à tous.
+    const videoBtn = e.target.closest('[data-disc-video]');
+    if (videoBtn && discId) {
+      if (videoBtn.hasAttribute('data-video-verrou')) return void avisPrestigeVideo();
+      const fen = window.open('', '_blank');
+      videoBtn.disabled = true;
+      try {
+        const r = await appelProfil({ action: 'annonce_discussion_video', id: discId }, session);
+        if (fen) fen.location.href = r.url; else location.href = r.url;
+        await charger();
+      } catch (err) {
+        fen?.close();
+        if (err.code === 'video_prestige') avisPrestigeVideo();
+        else alert(err.code === 'video_trop_tot' ? 'Échangez d’abord quelques messages tous les deux : l’appel vidéo s’ouvre ensuite.' : err.code === 'discussion_fermee' ? 'Cette discussion est terminée.' : 'L’appel vidéo n’a pas pu s’ouvrir. Réessaie dans un instant.');
+      }
+      videoBtn.disabled = false;
+      return;
+    }
     const effacer = e.target.closest('[data-disc-effacer]');
     if (effacer && discId) {
       const disc = liste.find(x => x.id === discId);
@@ -1784,6 +1804,17 @@ document.querySelectorAll('details.espace-pli[data-ouvre-si]').forEach((pli) => 
 });
 
 // Numéro, Snap, Insta… masqué dans un message : on explique et on propose l'option qui débloque l'échange (Lamia, 28 déc. 2026).
+// Appel vidéo réservé à Prestige : la fenêtre dit ce que c'est et mène à la formule (jamais dans l'appli Play).
+function avisPrestigeVideo() {
+  if (window.LFB_PLAY) return;
+  document.querySelector('.avis-contact')?.remove();
+  const d = document.createElement('dialog'); d.className = 'avis-contact';
+  d.innerHTML = '<h2>★★ L’appel vidéo, privilège Prestige</h2><p>Voyez-vous et parlez-vous en vidéo, <strong>sans jamais donner ton numéro</strong>. La salle est privée, pour vous deux seulement, et rien n’est enregistré.</p><p>Avec Prestige, tu lances l’appel ; ton match le rejoint, même sans abonnement.</p><p class="bal-actions"><a class="btn btn-privilege" href="/abonnement/?formule=prestige">Passer à Prestige</a><button type="button" class="btn btn-line" data-avis-fermer>Plus tard</button></p>';
+  document.body.append(d);
+  d.addEventListener('click', (e) => { if (e.target.closest('[data-avis-fermer]')) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  try { d.showModal(); } catch { d.setAttribute('open', ''); }
+}
 function avisContactMasque(libre) {
   document.querySelector('.avis-contact')?.remove();
   const d = document.createElement('dialog'); d.className = 'avis-contact';

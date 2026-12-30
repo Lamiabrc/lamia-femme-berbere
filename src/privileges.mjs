@@ -11,6 +11,7 @@ export const PRIVILEGES = [
   { niveau: 'passion', titre: '3 cœurs avec ton mot par mois', detail: 'Ton cœur animé arrive en tête, avec ta phrase.' },
   { niveau: 'passion', titre: 'Revenir sur 10 profils', detail: 'Tu as passé trop vite ? Reviens en arrière.' },
   { niveau: 'passion', titre: 'Aide de Lamia acceptée d’office', detail: 'Ta demande d’accompagnement est acceptée automatiquement.' },
+  { niveau: 'prestige', titre: 'Appel vidéo avec tes matchs', detail: 'Voyez-vous sans donner ton numéro. Ton match te rejoint même sans abonnement.' },
   { niveau: 'prestige', titre: 'Profil en vitrine tout le mois', detail: 'En tête de Découvrir et prioritaire dans le matching.' },
   { niveau: 'prestige', titre: 'Tes cœurs arrivent en premier', detail: 'Chez les personnes que tu choisis.' },
   { niveau: 'prestige', titre: 'Mode discret', detail: 'Ton profil n’est visible que par les personnes que tu choisis.' },

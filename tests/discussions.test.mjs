@@ -372,3 +372,24 @@ test('effacement individuel, sans supprimer le match ni les nouveaux messages',a
   assert.equal((await lire(A)).messages.length,1);
   assert.equal(db.discussion_messages.length,2);
 });
+
+test('appel vidéo : Prestige lance, l’autre rejoint sans abonnement ; pas avant un vrai échange', async () => {
+  const { db, pushes, ctx } = base();
+  await ouvrirDiscussion(ctx, { interetId: 'video', a: { user_id: A, ref: 3 }, b: { user_id: B, ref: 27 } });
+  const salles = [];
+  const video = { ok: true, salle: async (nom, exp) => { salles.push([nom, exp]); return { name: nom, url: `https://tayri.daily.co/${nom}` }; }, jeton: async () => 'jeton' };
+  const prestige = { ...ctx, user: { id: A }, video, droitVideo: async () => true };
+  const libre = { ...ctx, user: { id: B }, video, droitVideo: async () => false };
+  let [st, r] = await json(await actionDiscussion('annonce_discussion_video', { id: D }, prestige));
+  assert.equal(st, 409); assert.equal(r.error, 'video_trop_tot');
+  db.discussions[0].engagee_at = '2026-11-01T10:00:00Z';
+  [st, r] = await json(await actionDiscussion('annonce_discussion_video', { id: D }, libre));
+  assert.equal(st, 402); assert.equal(r.error, 'video_prestige');
+  [st, r] = await json(await actionDiscussion('annonce_discussion_video', { id: D }, prestige));
+  assert.equal(st, 200); assert.match(r.url, /daily\.co\/tayri-.*\?t=jeton/);
+  assert.equal(db.discussions[0].video_par, 'a'); assert.equal(pushes.length > 0, true);
+  [st, r] = await json(await actionDiscussion('annonce_discussion_video', { id: D }, libre));
+  assert.equal(st, 200, 'l’autre rejoint sans abonnement');
+  [, r] = await json(await actionDiscussion('annonce_discussions', {}, libre));
+  assert.equal(r.discussions[0].video.par_moi, false);
+});
