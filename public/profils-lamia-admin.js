@@ -21,7 +21,7 @@ const ERREURS = {
   engagement_requis: 'Cette personne doit confirmer son engagement de sérieux dans son parcours avant l’accompagnement. Tu peux lui expliquer dans la discussion privée.',
 };
 const gardeDemande = (d) => ({ demande_at: d.accompagnement_lamia?.demande_at, demande_version: d.accompagnement_lamia?.demande_version ?? 0 });
-const dansFiltre = (filtre, suivi) => !filtre || (filtre === 'a_faire' ? ['a_voir', 'en_cours'].includes(suivi.statut) : filtre === suivi.statut);
+const dansFiltre = (filtre, suivi) => !filtre || (filtre === 'a_faire' ? ['a_voir', 'en_cours'].includes(suivi.statut) : filtre === 'a_marier' ? ['a_voir', 'en_cours', 'propose'].includes(suivi.statut) : filtre === suivi.statut);
 
 export function demandesUniques(demandes) {
   const uniques = new Map();
@@ -63,16 +63,16 @@ export function rendreDemandeProfilsLamia(d) {
     <details class="profils-lamia-questionnaire"><summary>Ses attentes et ses critères${reponses.length ? '' : ' · à préciser en discussion'}</summary>${reponses.length ? `<dl>${reponses.map(([k, titre]) => `<div><dt>${esc(titre)}</dt><dd>${esc(questionnaire[k])}</dd></div>`).join('')}</dl>` : '<p class="aide">Aucune réponse au questionnaire. La personne peut préciser sa recherche dans la discussion privée.</p>'}</details>
     ${a.motif_refus ? `<p class="aide"><strong>Ton retour à la personne :</strong> ${esc(a.motif_refus)}</p>` : ''}
     ${decision === 'en_attente' ? `<form class="profils-lamia-decision-form" data-lamia-decision><label>Si tu refuses, ton explication à la personne (facultatif)<textarea name="motif" rows="2" maxlength="1000"></textarea></label><div class="tdb-raccourcis"><button type="submit" class="btn btn-ink" name="decision" value="accepte">Accepter l’aide gratuite</button><button type="submit" class="btn btn-line" name="decision" value="refuse">Ne pas retenir cette demande</button></div></form>` : ''}
-    ${accepte ? `<details class="profils-lamia-outils"${etat === 'a_voir' || etat === 'en_cours' ? ' open' : ''}><summary>Recherche et proposition</summary>
+    ${accepte ? `<details class="profils-lamia-outils"${etat === 'traite' ? '' : ' open'}><summary>Recherche et proposition</summary>
     <form class="profils-lamia-suivi" data-lamia-suivi>
       <label>Suivi de la demande<select name="statut">${Object.entries(ETATS_ACCOMPAGNEMENT).map(([v, libelle]) => `<option value="${v}"${v === etat ? ' selected' : ''}${v === 'propose' ? ' disabled' : ''}>${libelle}</option>`).join('')}</select></label>
       <button type="submit" class="btn btn-line">Enregistrer le suivi</button>
     </form>
     ${peutProposer ? `<form class="profils-lamia-proposition" data-lamia-proposition>
       <h3>Matcher ${esc(d.prenom || 'cette personne')} avec l’algorithme</h3>
+      <label>Ton mot avec la proposition (facultatif, 300 caractères)<textarea name="message" rows="2" maxlength="300"></textarea></label>
       <div class="lamia-algo" data-lamia-algo="${esc(d.ref)}"><p><button type="button" class="btn btn-ink" data-lamia-algo-voir>💞 Voir les propositions de l’algorithme</button></p><div data-lamia-algo-zone></div></div>
       <input name="cible" type="hidden">
-      <label>Ton mot avec la proposition (facultatif, 300 caractères)<textarea name="message" rows="2" maxlength="300"></textarea></label>
       <p class="aide">La personne pourra accepter ou refuser dans son espace. Cette proposition n’ouvre pas de discussion.</p>
       <details class="lamia-algo-main"><summary>Proposer un autre numéro à la main</summary>
         <label>Numéro du profil<input name="cible_main" type="number" min="1" step="1" inputmode="numeric"></label>
@@ -147,11 +147,18 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   // Classement et filtres (Lamia, 29 déc. 2026) : payé d'abord, puis cochés en live, puis demandes gratuites.
   const fSource = $('[data-lamia-source]'), fMatchs = $('[data-lamia-matchs]');
   const RANG = { payant: 0, live: 1, gratuit: 2 };
-  const garder = (d) => (!fSource?.value || d.source === fSource.value) && (!fMatchs?.value || (fMatchs.value === 'jamais' ? !d.propositions && !d.en_match : fMatchs.value === 'propose' ? d.propositions > 0 : d.en_match));
+  // Recherche (Lamia, 30 déc. 2026) : prénom, n°, ville, pays, sans accents.
+  const fRecherche = $('[data-lamia-recherche]');
+  const sansAccent = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const correspond = (d) => { const q = sansAccent(fRecherche?.value).trim(); if (!q) return true; const t = sansAccent([d.prenom, d.ref, `n° ${d.ref}`, d.ville, d.pays].join(' ')); return q.split(/\s+/).every((m) => t.includes(m.replace(/^n°?/, ''))); };
+  // Les propositions de l'algorithme restent affichées après une actualisation (elles disparaissaient).
+  const algoCache = new Map();
+  const restaurerAlgo = () => { if (!algoCache.size) return; panel.querySelectorAll('[data-lamia-algo]').forEach((z) => { const h = algoCache.get(z.dataset?.lamiaAlgo); const zone = h && z.querySelector?.('[data-lamia-algo-zone]'); if (zone) zone.innerHTML = h; }); };
+  const garder = (d) => correspond(d) && (!fSource?.value || d.source === fSource.value) && (!fMatchs?.value || (fMatchs.value === 'jamais' ? !d.propositions && !d.en_match : fMatchs.value === 'propose' ? d.propositions > 0 : d.en_match));
   const classer = (l) => l.filter(garder).sort((a, b) => (RANG[a.source] ?? 3) - (RANG[b.source] ?? 3) || (a.en_match - b.en_match) || (a.propositions - b.propositions) || String(a.accompagnement_lamia?.demande_at || '').localeCompare(String(b.accompagnement_lamia?.demande_at || '')));
   let toutes = [];
-  const afficher = () => { demandes = classer(toutes); liste.innerHTML = demandes.map(rendreDemandeProfilsLamia).join('') || '<p class="tdb-carte">Aucune demande avec ces filtres.</p>'; compter(); };
-  fSource?.addEventListener('change', afficher); fMatchs?.addEventListener('change', afficher);
+  const afficher = () => { demandes = classer(toutes); liste.innerHTML = demandes.map(rendreDemandeProfilsLamia).join('') || `<p class="tdb-carte">${fRecherche?.value.trim() ? 'Personne ne correspond à cette recherche dans cette liste. Choisis « Tous les suivis » pour chercher partout.' : 'Aucune demande avec ces filtres.'}</p>`; restaurerAlgo(); compter(); };
+  fSource?.addEventListener('change', afficher); fMatchs?.addEventListener('change', afficher); fRecherche?.addEventListener('input', afficher);
   let demandes = [], page = 0, suivante = false, occupe = false, generation = 0, perime = false;
   let verrouilles = new Map();
   const pagination = () => {
@@ -198,7 +205,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
     if (!dansFiltre(filtre.value, suivi)) {
       demandes = demandes.filter((d) => d.id !== demande.id); carte.remove(); compter();
       if (!demandes.length) liste.innerHTML = '<p class="tdb-carte">Aucune autre demande sur cette page. Actualise ou consulte la page suivante.</p>';
-    } else carte.outerHTML = rendreDemandeProfilsLamia(demande);
+    } else { carte.outerHTML = rendreDemandeProfilsLamia(demande); restaurerAlgo(); }
   }
   async function envoyerSuivi(demande, carte, nouveau) {
     if (!Object.hasOwn(ETATS_ACCOMPAGNEMENT, nouveau)) throw erreur('bad_request');
@@ -237,7 +244,12 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
           st.textContent = `Proposition envoyée. Son suivi n’a pas été enregistré. ${messageErreur(r.erreurSuivi)} Utilise le bouton de reprise du suivi, sans renvoyer la proposition.`;
           if (['preference_concurrente', 'demande_retiree', 'demande_absente'].includes(r.erreurSuivi.code)) { perime = true; dire('Proposition envoyée ; la demande a changé. Actualise pour reprendre le suivi sans renvoyer.', true); }
         } else {
-          noter(demande, carte, r.suivi); f.reset(); st.textContent = 'Proposition envoyée et suivi enregistré. La personne reste libre de répondre.';
+          // La carte reste là (Lamia, 30 déc. 2026) : on peut proposer un autre profil tout de suite.
+          demande.accompagnement_lamia = r.suivi; demande.propositions = (demande.propositions || 0) + 1;
+          carte.querySelector('[data-lamia-etat]').textContent = ETATS_ACCOMPAGNEMENT[r.suivi.statut] || '';
+          const ligneAlgo = carte.querySelector(`[data-lamia-algo-proposer="${CSS.escape(String(cible))}"]`)?.closest('.lamia-algo-ligne');
+          if (ligneAlgo) { ligneAlgo.classList.add('is-deja'); ligneAlgo.querySelector('.lamia-algo-qui')?.insertAdjacentHTML('beforeend', '<span class="lamia-etats"><span class="lamia-etat is-propose">✉️ Proposé à l’instant</span></span>'); ligneAlgo.querySelector('[data-lamia-algo-proposer]').disabled = true; const z = carte.querySelector('[data-lamia-algo]'); if (z) algoCache.set(z.dataset.lamiaAlgo, z.querySelector('[data-lamia-algo-zone]').innerHTML); }
+          f.reset(); st.textContent = `Proposition du n° ${cible} envoyée. La personne reste libre de répondre. Tu peux en proposer une autre.`;
           dire('Proposition envoyée et suivi enregistré.');
         }
       } else {
@@ -253,7 +265,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   });
   panel.addEventListener('click', async (e) => {
     if (occupe) return;
-    if (e.target.closest('[data-lamia-actualiser]')) return void charger();
+    if (e.target.closest('[data-lamia-actualiser]')) { algoCache.clear(); return void charger(); }
     if (e.target.closest('[data-lamia-precedents]') && page > 0) return void charger(page - 1);
     if (e.target.closest('[data-lamia-suivants]') && suivante) return void charger(page + 1);
     const algo = e.target.closest('[data-lamia-algo-voir]'), choix = e.target.closest('[data-lamia-algo-proposer]'), fiche = e.target.closest('[data-lamia-algo-fiche]');
@@ -269,7 +281,7 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
         const r = await appel({ action: 'match_direct_compatibles', ref, limite: 12 });
         const refs = [ref, ...(r.compatibles || []).map((m) => m.ref), ...(r.unCritere || []).map((m) => m.ref)];
         const photos = (await appel({ action: 'annonce_photos_miniatures', refs }).catch(() => ({ photos: {} }))).photos || {};
-        sortie.innerHTML = rendrePropositionsAlgo(r, photos);
+        sortie.innerHTML = rendrePropositionsAlgo(r, photos); algoCache.set(String(ref), sortie.innerHTML);
       } catch (err) { sortie.innerHTML = `<p class="aide">${esc(ERREURS[err?.code] || 'L’algorithme ne répond pas pour le moment. Réessaie dans un instant.')}</p>`; }
       algo.disabled = false; return;
     }
@@ -292,6 +304,8 @@ export function monterProfilsLamiaAdmin({ appel, racine = document, voirProfil =
   return { charger, rafraichir() {
     // Un rafraîchissement automatique ne doit pas effacer un mot ou une cible en cours de saisie.
     if ([...panel.querySelectorAll('textarea,input')].some((e) => String(e.value || '').trim())) return;
+    // Pendant que Lamia travaille sur des propositions, pas d'actualisation automatique (le bouton Actualiser reste là).
+    if (algoCache.size) return;
     return charger();
   }, effacer() { generation += 1; perime = false; verrouiller(false); vider(); dire(''); } };
 }

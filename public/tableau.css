@@ -959,3 +959,18 @@ body.tdb .creation-mode input[type="radio"] { width: 20px !important; height: 20
 .lamia-etat { display: inline-block; padding: .2rem .55rem; border-radius: 999px; background: #F3EEF6; color: #3B2A44; font: 600 .82rem/1.3 Inter, system-ui, sans-serif; }
 .lamia-etat.is-match { background: #FDE6EC; color: #8B1A3A; }
 .lamia-etat.is-propose { background: #FFF1D6; color: #7A4B00; }
+/* Profils par Lamia sur téléphone (30 déc. 2026) : recherche en tête, propositions lisibles */
+.lamia-recherche { flex: 1 1 100%; }
+.lamia-recherche input { width: 100%; font-size: 16px; padding: 10px 12px; border-radius: 12px; }
+@media (max-width: 600px) {
+  .profils-lamia-liste { gap: 12px; }
+  .profils-lamia-carte { padding: 14px; }
+  .profils-lamia-carte h2 { font-size: 18px; }
+  .lamia-algo-ligne { grid-template-columns: 1fr; gap: 8px; }
+  .lamia-algo-duo { justify-content: center; }
+  .lamia-algo-duo img, .lamia-algo-sans { width: 56px; height: 56px; }
+  .lamia-algo-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .lamia-algo-actions .btn { width: 100%; }
+  .profils-lamia-carte .tdb-raccourcis { display: grid; gap: 8px; }
+  .profils-lamia-carte .tdb-raccourcis .btn { width: 100%; text-align: center; }
+}
