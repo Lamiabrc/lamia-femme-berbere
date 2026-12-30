@@ -91,6 +91,17 @@ const EXIGENCES = [[/^age/i, 'l’âge recherché'], [/secteur|algerie/i, 'le se
   [/situation administrative/i, 'la situation administrative'], [/situation matrimoniale/i, 'la situation matrimoniale'], [/sexe|duo/i, 'le sexe recherché'], [/etude|diplome|education/i, 'le niveau d’études'], [/.*/, 'l’hygiène de vie (tabac, alcool…)']];
 export const exigenceDe = (blocage) => { const t = String(blocage || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const nom = EXIGENCES.find(([re]) => re.test(t))[1]; return { nom, chezLautre: /en retour/i.test(t) }; };
 const DEJA = { relation: 'déjà en relation', dematche: 'déjà dématchés', pas_compatible: 'jugés pas compatibles', propose: 'déjà proposé' };
+// État du profil en clair, lisible sur téléphone (Lamia, 30 déc. 2026) : déjà en match, déjà proposé (quand, réponse), propositions en attente.
+const jourCourt = (d) => { try { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch { return ''; } };
+const REPONSES = { oui: 'a dit oui', non: 'a dit non', temps: 'demande du temps' };
+export function etatsProfil(m) {
+  const p = [];
+  if (m.enMatch || m.placesPleines) p.push(`<span class="lamia-etat is-match">💞 Déjà en match${m.enMatch > 1 ? ` (${m.enMatch})` : ''}${m.placesPleines ? ' · plus de place' : ''}</span>`);
+  if (m.proposition) p.push(`<span class="lamia-etat is-propose">✉️ Déjà proposé le ${esc(jourCourt(m.proposition.le))}${m.proposition.reponse ? ` · ${esc(REPONSES[m.proposition.reponse] || m.proposition.reponse)}` : ' · sans réponse'}</span>`);
+  else if (m.deja && m.deja !== 'propose') p.push(`<span class="lamia-etat is-propose">${esc(DEJA[m.deja] || 'déjà vu')}</span>`);
+  if (m.enAttente) p.push(`<span class="lamia-etat">📨 ${m.enAttente} proposition${m.enAttente > 1 ? 's' : ''} en attente</span>`);
+  return p.length ? `<span class="lamia-etats">${p.join('')}</span>` : '';
+}
 export function rendrePropositionsAlgo(r, photos = {}) {
   const img = (ref, alt) => photos[ref] ? `<img src="${esc(photos[ref])}" alt="${esc(alt)}" width="64" height="64" loading="lazy">` : `<span class="lamia-algo-sans" aria-hidden="true">?</span>`;
   const moi = r.cible || {};
@@ -98,7 +109,7 @@ export function rendrePropositionsAlgo(r, photos = {}) {
     <span class="lamia-algo-duo">${img(moi.ref, moi.prenom || 'Photo')}<b aria-hidden="true">💞</b>${img(m.ref, m.prenom || 'Photo')}</span>
     <span class="lamia-algo-qui"><strong>${esc(m.prenom || 'Profil')} · ${esc(m.age ?? '?')} ans</strong> <small>n° ${esc(m.ref)} · ${esc([m.ville, m.pays].filter(Boolean).join(', '))}</small>
       <small>${unCritere ? `<em>Bloque sur : ${esc(exigenceDe(m.blocages?.[0]).nom)}${exigenceDe(m.blocages?.[0]).chezLautre ? ' (exigence de l’autre personne)' : ''}</em>` : `Compatibilité ${esc(m.score)}/100${m.raisons?.length ? ` · ${esc(m.raisons.slice(0, 2).join(' · '))}` : ''}`}</small>
-      ${m.deja ? `<small class="lamia-algo-deja">${esc(DEJA[m.deja] || 'déjà vu')}</small>` : ''}${m.placesPleines ? '<small class="lamia-algo-deja">formule pleine</small>' : ''}</span>
+      ${etatsProfil(m)}</span>
     <span class="lamia-algo-actions"><button type="button" class="btn ${unCritere ? 'btn-line' : 'btn-ink'}" data-lamia-algo-proposer="${esc(m.ref)}"${m.deja ? ' disabled' : ''}>${unCritere ? 'Proposer quand même' : '💞 Proposer ce match'}</button><button type="button" class="link-button" data-lamia-algo-fiche="${esc(m.ref)}">Voir</button></span>
   </li>`;
   const compat = r.compatibles || [], proches = r.unCritere || [];
@@ -106,7 +117,7 @@ export function rendrePropositionsAlgo(r, photos = {}) {
   // Les exigences qui bloquent le plus souvent : ce qu'il faudrait alléger pour avoir plus de choix.
   const compte = new Map(); for (const m of proches) { const x = exigenceDe(m.blocages?.[0]); const k = `${x.nom}|${x.chezLautre}`; compte.set(k, (compte.get(k) || 0) + 1); }
   const alleger = [...compte.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => { const [nom, autre] = k.split('|'); return `<li>${autre === 'true' ? `L’exigence des autres sur ${esc(nom)}` : `Son exigence sur <b>${esc(nom)}</b>`} : ${n} profil${n > 1 ? 's' : ''} en plus</li>`; }).join('');
-  return `${moi.manques?.length ? `<p class="aide">Infos manquantes chez ${esc(moi.prenom || 'cette personne')} (l’algorithme les ignore) : ${esc(moi.manques.join(', '))}.</p>` : ''}
+  return `${moi.enMatch ? `<p class="lamia-etat is-match">💞 ${esc(moi.prenom || 'Cette personne')} est déjà en match${moi.enMatch > 1 ? ` (${moi.enMatch})` : ''}.</p>` : ''}${moi.manques?.length ? `<p class="aide">Infos manquantes chez ${esc(moi.prenom || 'cette personne')} (l’algorithme les ignore) : ${esc(moi.manques.join(', '))}.</p>` : ''}
     <p class="lamia-algo-titre">${libres.length ? `${libres.length} profil${libres.length > 1 ? 's' : ''} compatible${libres.length > 1 ? 's' : ''}, du plus au moins compatible` : 'Aucun nouveau profil compatible pour le moment.'}</p>
     ${compat.length ? `<ul class="lamia-algo-liste">${compat.map((m) => ligne(m)).join('')}</ul>` : ''}
     ${libres.length < 3 && proches.length ? `<div class="lamia-algo-alleger"><p><strong>Pour avoir plus de choix</strong>, il faudrait alléger :</p><ul>${alleger}</ul><p class="aide">Tu peux le lui proposer dans sa discussion, ou proposer dès maintenant un profil à un critère près :</p>

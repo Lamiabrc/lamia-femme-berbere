@@ -954,3 +954,8 @@ body.tdb .creation-mode input[type="radio"] { width: 20px !important; height: 20
 .lamia-badge-payant { background: #fff3d6; color: #6b4a00; }
 .lamia-badge-live { background: #ffe3e6; color: #9b1c2e; }
 .lamia-badge-match { background: #e6f5ec; color: #1d6b3a; }
+/* États d'un profil proposé, lisibles sur téléphone (30 déc. 2026) */
+.lamia-etats { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.lamia-etat { display: inline-block; padding: .2rem .55rem; border-radius: 999px; background: #F3EEF6; color: #3B2A44; font: 600 .82rem/1.3 Inter, system-ui, sans-serif; }
+.lamia-etat.is-match { background: #FDE6EC; color: #8B1A3A; }
+.lamia-etat.is-propose { background: #FFF1D6; color: #7A4B00; }
