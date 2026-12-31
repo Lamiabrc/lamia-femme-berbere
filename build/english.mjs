@@ -19,7 +19,7 @@ export const STRINGS = { ...lire('content/en/app-strings.json'), ...lire('conten
 export const PRODUCTS = lire('content/en/products.json');
 
 // Pages qui restent uniquement en français (outils privés de Lamia).
-export const FR_ONLY = /^\/(admin|pilotage|tableau-de-bord|confidences-lamia)/;
+export const FR_ONLY = /^\/(admin|pilotage|tableau-de-bord|confidences-lamia|quiz)/;
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

@@ -306,7 +306,7 @@ function footer() {
   </div>
   <nav aria-label="Rencontres">
     <p class="footer-title">Rencontres</p>
-    <ul><li><a href="/rencontres/">Rencontres kabyles sérieuses</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live, généralement le soir</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul>
+    <ul><li><a href="/rencontres/">Rencontres kabyles sérieuses</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live, généralement le soir</a></li><li><a href="/confidences/">Écrire à Lamia</a></li><li><a href="/quiz/">Quiz : quel·le futur·e marié·e es-tu ?</a></li></ul>
     <p class="footer-title">Guides</p>
     <ul>${GUIDES.map((g) => `<li><a href="${g.path}">${esc(g.lien[0])}</a></li>`).join('')}</ul>
     <p class="footer-title">Boutique</p>
@@ -783,6 +783,19 @@ for (const g of GUIDES) {
 </article>`,
   }));
 }
+
+// Quiz viral (31 déc. 2026) : partagé sur WhatsApp, il fait découvrir TAYRI.
+page('/quiz/', layout({
+  title: 'Quiz : quel·le futur·e marié·e kabyle es-tu ? · TAYRI',
+  description: 'Six questions pour découvrir ton profil de futur·e marié·e kabyle : tradition, deux rives, romantique ou bâtisseur. Partage ton résultat !',
+  path: '/quiz/', room: roomBySlug.patio, scripts: ['/assets/quiz.js'],
+  body: `<article class="article quiz">
+  <p class="room-name"><span class="pip" aria-hidden="true"></span>Le quiz de TAYRI</p>
+  <h1>Quel·le futur·e marié·e kabyle es-tu ?</h1>
+  <p class="prose-lead">Six questions, une minute, et un résultat à partager avec tes amis. Réponds avec ton cœur !</p>
+  <div class="quiz-boite" data-quiz><noscript>Active JavaScript pour faire le quiz.</noscript></div>
+</article>`,
+}));
 
 // Notre couple : espace à deux, à part des rencontres (Lamia, 16 nov. 2026)
 page(
@@ -2389,7 +2402,7 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), remplacerVisuelsLamiaRetires(JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS })));
-for (const f of ['video-accueil.js', 'lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'parcours.js', 'apercus-profils.mjs', 'abonnement-merci.js', 'couple.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await writeFile(join(DIST,'assets',f),remplacerVisuelsLamiaRetires(await readFile(join(ROOT,'src',f),'utf8')));
+for (const f of ['video-accueil.js', 'lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'parcours.js', 'apercus-profils.mjs', 'abonnement-merci.js', 'couple.js', 'quiz.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await writeFile(join(DIST,'assets',f),remplacerVisuelsLamiaRetires(await readFile(join(ROOT,'src',f),'utf8')));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));
