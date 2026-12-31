@@ -994,7 +994,7 @@ async function suivi(el, p, session) {
     : `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> ${cp.nombre} personne${cp.nombre > 1 ? 's t’ont' : ' t’a'} choisi·e</h3>${p.essai_passion && !window.LFB_PLAY ? `<p>${boutonEssai('Découvre qui : 7 jours de Passion offerts')}</p>` : ''}<p>Découvre qui avec la formule <a class="text-link" href="/abonnement/?formule=passion">Passion</a>${peutPayer ? ', ou pour 2 € pendant 24 heures' : ''}.</p>${peutPayer ? boutonService('qui_choisi', 'Voir qui t’a choisi·e pendant 24 heures', '2 €', 'Voir qui · 2 €') : ''}`;
   const finAvant = p.en_avant_jusqu_a ? new Date(p.en_avant_jusqu_a).toLocaleDateString(({ en: 'en-GB', ar: 'ar-DZ' }[document.documentElement.lang] || 'fr-FR'), { day: 'numeric', month: 'long' }) : '';
   const blocAvant = finAvant ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Ton profil est mis en avant</h3><p>En tête du swipe jusqu’au ${esc(finAvant)}.</p>` : peutPayer ? `<h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg> Mets ton profil en avant</h3><p>7 jours en tête du swipe.</p>${boutonService('profil_avant', 'Profil mis en avant pendant 7 jours', '5 €', 'Mettre en avant · 5 €')}` : '';
-  el.innerHTML = `<h3>Mon suivi</h3>${badgeFormule}<ul>${lignes}</ul>${blocChoisi}${blocAvant}${blocPhoto}${vitrinePrivileges(cle, { play: Boolean(window.LFB_PLAY), algerie: Boolean(p.algerie) })}${p.essai_passion && !window.LFB_PLAY && !cp.nombre ? `<p class="privileges-essai">${boutonEssai()}</p>` : ''}${window.LFB_PLAY ? '<div data-play-offres></div>' : ''}
+  el.innerHTML = `<h3>Mon suivi</h3>${badgeFormule}<ul>${lignes}</ul>${blocChoisi}${blocAvant}${blocPhoto}${vitrinePrivileges(cle, { play: Boolean(window.LFB_PLAY), algerie: Boolean(p.algerie) })}${p.essai_passion && !window.LFB_PLAY && !cp.nombre ? `<p class="privileges-essai">${boutonEssai()}</p>` : ''}${window.LFB_PLAY ? '<div data-play-offres></div>' : ''}${blocParrainage(p.parrainage)}
     <p><a class="po-btn" href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Swiper les profils</a></p>
     <h3>Mes cœurs</h3>${demandes}`;
   if (window.LFB_PLAY) offresPlay().then((l) => { const z = el.querySelector('[data-play-offres]'); const h = offresPlayHtml(l, cle); if (z && h) z.innerHTML = vitrinePrivileges(cle, { algerie: true }) + h; });
@@ -1839,3 +1839,19 @@ function avisContactMasque(libre) {
   d.addEventListener('close', () => d.remove());
   try { d.showModal(); } catch { d.setAttribute('open', ''); }
 }
+
+// Parrainage pour tous (31 déc. 2026) : 7 jours de « Découvre ton match » offerts tous les 2 amis inscrits avec le lien.
+function blocParrainage(pr) {
+  if (!pr?.code) return '';
+  try { localStorage.setItem('lfb-mon-code', String(pr.code)); } catch { /* */ }
+  const n = Number(pr.filleuls) || 0, par = Number(pr.par_recompense) || 2, reste = par - (n % par);
+  return `<div class="parrainage-carte"><h3><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg> Invite tes amis, gagne 7 jours offerts</h3><p>Tous les ${par} amis qui s’inscrivent avec ton lien, tu reçois 7 jours pour voir la photo de ton match et échanger vos numéros, sans payer.</p><p class="parrainage-compte">${n} ami${n > 1 ? 's' : ''} inscrit${n > 1 ? 's' : ''} · encore ${reste} pour tes prochains 7 jours</p><button type="button" class="btn btn-privilege" data-inviter-ami="${esc(String(pr.code))}">Inviter mes amis sur WhatsApp</button></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-inviter-ami]');
+  if (!b) return;
+  const lien = `${location.origin}/?invite=${encodeURIComponent(b.dataset.inviterAmi)}`;
+  const texte = `Azul ! Je suis sur TAYRI, l’appli de rencontre kabyle sérieuse pour se marier, sans photo affichée. Inscris-toi gratuitement avec mon lien : ${lien}`;
+  try { if (navigator.share) { await navigator.share({ title: 'TAYRI', text: texte }); return; } } catch { return; }
+  location.href = `https://wa.me/?text=${encodeURIComponent(texte)}`;
+});

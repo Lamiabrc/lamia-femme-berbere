@@ -320,3 +320,20 @@ test('mois sans soirée : les abonnés reçoivent 1 cœur et 3 jours de mise en 
   assert.equal((await cron('2026-12-03T12:00:00Z')).rien, 'deja_fait');
   assert.equal(be.db.achats_unite.length, 2);
 });
+
+test('parrainage : 2 amis inscrits donnent 7 jours de « Découvre ton match » au parrain, une seule fois', async () => {
+  const t = new Date().toISOString();
+  const parrain = { id: 'parrain', email: 'p@exemple.fr', email_confirmed_at: '2026', created_at: '2026-01-01T00:00:00Z', app_metadata: {} };
+  const a = { id: 'fa', email: 'a@exemple.fr', email_confirmed_at: '2026', created_at: t, app_metadata: {} };
+  const b = { id: 'fb', email: 'b@exemple.fr', email_confirmed_at: '2026', created_at: t, app_metadata: {} };
+  const be = backend({ users: { P: parrain, A: a, B: b } });
+  be.db.annonces.push({ ref: 42, user_id: 'parrain', email: 'p@exemple.fr' });
+  await call(be, { action: 'parrainage_noter', code: '42' }, 'A');
+  assert.equal(be.db.achats_unite.length, 0);
+  await call(be, { action: 'parrainage_noter', code: '42' }, 'B');
+  await call(be, { action: 'parrainage_noter', code: '42' }, 'B');
+  const r = be.db.achats_unite.filter((x) => x.cible === 'parrainage');
+  assert.equal(r.length, 1);
+  assert.equal(r[0].type, 'mini');
+  assert.equal(r[0].email, 'p@exemple.fr');
+});

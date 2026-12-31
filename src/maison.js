@@ -1083,3 +1083,13 @@ renderSocials();
     placer(); addEventListener('resize', placer); addEventListener('load', placer); setTimeout(placer, 800);
   } catch { /* */ }
 })();
+
+// Partager TAYRI (31 déc. 2026) : WhatsApp en priorité, jamais de profil. Avec le lien d'invitation si le membre en a un.
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-partager-tayri]')) return;
+  let lien = location.origin + '/';
+  try { const c = localStorage.getItem('lfb-mon-code'); if (c && /^\d{1,7}$/.test(c)) lien += `?invite=${c}`; } catch { /* */ }
+  const texte = `Azul ! Je te conseille TAYRI, l’appli de rencontre kabyle sérieuse pour se marier, sans photo affichée. C’est gratuit pour commencer : ${lien}`;
+  try { if (navigator.share) { await navigator.share({ title: 'TAYRI', text: texte }); return; } } catch { return; }
+  location.href = `https://wa.me/?text=${encodeURIComponent(texte)}`;
+});

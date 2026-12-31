@@ -302,6 +302,7 @@ function footer() {
   <div class="footer-house">
     <p class="footer-sign">TAYRI</p>
     <p>Des rencontres sérieuses, des échanges privés et un accompagnement humain pour avancer à ton rythme.</p>
+    <p><button type="button" class="btn btn-line" data-partager-tayri>Partager TAYRI à un ami</button></p>
   </div>
   <nav aria-label="Rencontres">
     <p class="footer-title">Rencontres</p>
