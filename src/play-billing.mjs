@@ -12,6 +12,8 @@ export async function offresPlay() {
   produits = (async () => {
     if (typeof window === 'undefined' || !window.LFB_PLAY || !('getDigitalGoodsService' in window)) return [];
     try {
+      const st = await fetch('/api/preorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'abonnement_play_statut' }) }).then((r) => r.json()).catch(() => null);
+      if (!st?.actif) return [];
       const service = await window.getDigitalGoodsService(MAGASIN);
       if (!service) return [];
       const details = await service.getDetails(SKUS);
