@@ -1,3 +1,5 @@
+import { VILLES } from './villes.mjs';
+
 // Pages par pays et guides. Chaque page existe en français et en anglais, champ par champ.
 // Les chiffres de profils sont datés : à mettre à jour quand ils changent.
 const S = {
@@ -83,11 +85,18 @@ export const GUIDES = [
       [['Un bijou qui se transmet', 'A jewel passed down'], [['Ces bijoux accompagnent la robe kabyle et les jours de fête. Ils passent souvent de mère en fille, et la mariée les porte le jour de ses noces.', 'These pieces go with the Kabyle dress and with festive days. They are often passed from mother to daughter, and the bride wears them on her wedding day.']]],
       [['Avant d’acheter', 'Before you buy'], [['Un bijou fait main présente de légères différences de couleur et de détail : ce n’est pas un défaut. Demande où et par qui il a été fait. Ceux de l’Écrin sont fabriqués à Ath Yenni par les artisans bijoutiers du village.', 'A handmade piece shows slight differences in colour and detail: that isn’t a flaw. Ask where and by whom it was made. The pieces in the Jewel Box are made in Ath Yenni by the village’s jewellers.']]],
     ], liens: [['Voir les bijoux de l’Écrin', '/ecrin/', 'See the Jewel Box jewellery'], ['La Galerie', '/galerie/', 'The Gallery']], sources: ['bij1', 'bij2'] },
+  ...VILLES,
 ].map((g) => ({ ...g, sourcesLiens: g.sources.map((k) => S[k]) }));
+
+// Maillage entre villes : chaque page renvoie vers ses voisines.
+const cheminVille = (slug) => (slug === 'france' ? '/rencontre-kabyle-france/' : slug.startsWith('/') ? slug : `/rencontre-kabyle/${slug}/`);
+for (const g of GUIDES) {
+  g.voisinsLiens = (g.voisins || []).map(cheminVille).map((p) => GUIDES.find((x) => x.path === p)).filter(Boolean).map((x) => [x.lien[0], x.path]);
+}
 
 // Dictionnaire français → anglais de ces pages.
 export const PAIRES_GUIDES = Object.fromEntries([
-  ['Guides', 'Guides'], ['Sources', 'Sources'],
+  ['Guides', 'Guides'], ['Sources', 'Sources'], ['Ailleurs sur TAYRI', 'Elsewhere on TAYRI'],
   ...Object.keys(S).map((k) => [S[k][0], SEN[k]]),
   ...GUIDES.flatMap((g) => [g.lien, g.title, g.description, g.kicker, g.h1, g.lead,
     ...g.sections.flatMap(([h, ps]) => [h, ...ps]), ...g.liens.map((l) => [l[0], l[2]])]),

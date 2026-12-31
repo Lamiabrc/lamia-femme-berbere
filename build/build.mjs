@@ -777,6 +777,7 @@ for (const g of GUIDES) {
   <p class="prose-lead">${esc(g.lead[0])}</p>
   ${g.sections.map(([h, ps]) => `<h2>${esc(h[0])}</h2>${ps.map((p) => `<p>${esc(p[0])}</p>`).join('')}`).join('\n  ')}
   <p class="article-links">${g.liens.map((l, i) => `<a class="btn ${i ? 'btn-line' : 'btn-ink'}" href="${esc(l[1])}">${esc(l[0])}</a>`).join('')}</p>
+  ${g.voisinsLiens?.length ? `<h2>Ailleurs sur TAYRI</h2><ul>${g.voisinsLiens.map(([t, u]) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`).join('')}</ul>` : ''}
   ${g.sourcesLiens.length ? `<h2>Sources</h2><ul>${g.sourcesLiens.map(([t, u]) => `<li><a href="${esc(u)}" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>` : ''}
 </article>`,
   }));
@@ -1626,7 +1627,7 @@ ${SWIPE_INVITE}
       <li><strong>La pièce d’identité est-elle obligatoire ?</strong><span>Non, elle est facultative. Le badge « Identité vérifiée » apparaît uniquement après son contrôle spécifique, jamais au simple dépôt du fichier.</span></li>
       <li><strong>Que se passe-t-il quand nous sommes d’accord tous les deux ?</strong><span>C’est un match : une discussion privée de 14 jours s’ouvre dans votre espace. Vous échangez vos numéros ensuite.</span></li>
       <li><strong>Le site est-il réservé aux Kabyles ?</strong><span>Non. Lamia est marieuse kabyle, et les rencontres sont aussi ouvertes aux Chaouis, aux Touaregs, aux autres Amazighs et aux personnes d’autres origines. Chacun indique son origine sur son profil.</span></li>
-      <li><strong>D’où viennent les profils ?</strong><span>De France, d’Algérie, du Canada, d’Europe et d’ailleurs. <a class="text-link" href="/rencontre-kabyle-canada/">Canada</a> · <a class="text-link" href="/rencontre-kabyle-algerie/">Algérie</a> · <a class="text-link" href="/rencontre-kabyle-europe/">Belgique et Europe</a></span></li>
+      <li><strong>D’où viennent les profils ?</strong><span>De France, d’Algérie, du Canada, d’Europe et d’ailleurs. <a class="text-link" href="/rencontre-kabyle-france/">France</a> · <a class="text-link" href="/rencontre-kabyle/paris/">Paris</a> · <a class="text-link" href="/rencontre-kabyle-canada/">Canada</a> · <a class="text-link" href="/rencontre-kabyle-algerie/">Algérie</a> · <a class="text-link" href="/rencontre-kabyle/tizi-ouzou/">Tizi Ouzou</a> · <a class="text-link" href="/rencontre-kabyle-europe/">Belgique et Europe</a></span></li>
       <li><strong>Combien ça coûte ?</strong><span>Rien : ton profil et tes matchs sont gratuits, 1 match à la fois. Pour aller plus vite, <a class="text-link" href="/abonnement/">prends une formule</a>.</span></li>
       <li><strong>Comment soutenir Lamia ?</strong><span><a class="text-link" href="/salon/">Viens au live</a>, partage-le, et abonne-toi si tu peux. Depuis l’Algérie, le paiement en ligne n’est pas possible : ta présence au live compte autant.</span></li>
     </ol>
