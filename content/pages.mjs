@@ -3,8 +3,8 @@
 
 // Positionnement de la page d’accueil TAYRI.
 export const tayriCommunaute = {
-  titre: 'Le mariage kabyle sérieux, dans la pudeur et la discrétion totale.',
-  sousTitre: 'Zéro photo publique. Chaque nouveau profil est examiné personnellement par Lamia. Disponible sur iPhone, Android et ordinateur.',
+  titre: 'Rencontres kabyles sérieuses et pudiques',
+  sousTitre: 'Photos privées',
   intro: 'TAYRI réunit les rencontres sérieuses, les échanges en direct et l’accompagnement humain dans un même espace.',
   description: 'TAYRI réunit les rencontres sérieuses, les échanges en direct et l’accompagnement humain dans un même espace.',
   signature: 'Lamia · Fondatrice de TAYRI',

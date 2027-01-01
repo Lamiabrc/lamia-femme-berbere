@@ -102,7 +102,7 @@ function ouvrir(tab) {
   if (tab === 'comptes' && !comptes) chargerComptes();
   if (tab === 'fiches') fichesAdmin.ouvrir();
   if (tab === 'creer-profil') { fermerCompte(); void fichesAdmin.ouvrirCreation(); }
-  if (tab === 'match-direct') { monLive(); prestigeLive(); }
+  if (tab === 'match-direct') { monLive(); prestigeLive(); debatSoir(); }
   if (tab === 'match-direct') { matchDirect.ouvrir(aller); aller = ''; }
   if (tab === 'rencontres') { const f = $('[data-rencontres]'); if (f && !f.src) f.src = `/confidences-lamia/?integre=1#${aller || 'annonces'}`; aller = ''; }
   scrollTo({ top: 0 });
@@ -2254,6 +2254,31 @@ $('[data-mon-live-form]')?.addEventListener('submit', async (e) => {
 $('[data-mon-live-fin]')?.addEventListener('click', async () => {
   try { await conf({ action: 'live_outil_fermer' }); $('[data-mon-live-statut]').textContent = 'Live fermé dans l’appli.'; monLive(); } catch { $('[data-mon-live-statut]').textContent = 'Ça n’a pas marché, réessaie.'; }
 });
+
+// ---------------------------------------------------------------- Le débat de ce soir (1er janv. 2027)
+const ERR_DEBAT = { question_requise: 'Écris une question d’au moins 10 caractères.', code_invalide: 'Ce numéro de profil n’est pas valide.', code_indisponible: 'Ce profil ne peut pas être montré à l’écran (en pause, bloqué, ou sans accord d’affichage).' };
+const idees = { tous: 0, diaspora: 0 };
+async function debatSoir() {
+  const st = $('[data-debat-statut]');
+  try {
+    const d = await conf({ action: 'debat_admin_lire' }), f = $('[data-debat-form]');
+    $('[data-debat-fermer]').hidden = !d.debat;
+    if (d.debat && !f.contains(document.activeElement)) { f.question.value = d.debat.question; f.code.value = d.debat.code || ''; }
+    const NOMS = { oui: 'Oui', non: 'Non', nuance: 'Nuancé' };
+    $('[data-debat-resultats]').innerHTML = d.debat ? `<p><strong>${d.resultats.total} vote${d.resultats.total > 1 ? 's' : ''}</strong>${d.resultats.total ? ` : ${d.resultats.parts.map((p) => `${NOMS[p.choix]} ${p.pct} %`).join(' · ')}` : ''}</p>${d.avis.length ? `<ul class="tdb-retraits">${d.avis.map((a) => `<li>« ${esc(a.texte)} »</li>`).join('')}</ul>` : ''}` : '';
+  } catch { st.textContent = 'Le débat ne se charge pas. Réessaie.'; }
+}
+document.querySelectorAll('[data-debat-idees]').forEach((b) => b.addEventListener('click', async () => {
+  const { tirerThemes } = await import('/assets/debats.mjs'), g = b.dataset.debatIdees;
+  $('[data-debat-liste]').innerHTML = tirerThemes(g, idees[g]).map((q) => `<button type="button" class="btn btn-line" data-debat-theme>${esc(q)}</button>`).join(''); idees[g] += 3;
+}));
+$('[data-debat-liste]')?.addEventListener('click', (e) => { const b = e.target.closest('[data-debat-theme]'); if (b) { const f = $('[data-debat-form]'); f.question.value = b.textContent; f.question.focus(); } });
+$('[data-debat-form]')?.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, st = $('[data-debat-statut]');
+  try { await conf({ action: 'debat_admin_publier', question: f.question.value, code: f.code.value.trim() }); st.textContent = 'Débat publié ✓ Il arrive sur l’écran du live en moins d’une minute.'; document.activeElement?.blur(); debatSoir(); }
+  catch (err) { st.textContent = ERR_DEBAT[err.code] || 'Le débat n’a pas été publié. Réessaie.'; }
+});
+$('[data-debat-fermer]')?.addEventListener('click', async () => { try { await conf({ action: 'debat_admin_fermer' }); $('[data-debat-form]').reset(); $('[data-debat-statut]').textContent = 'Débat retiré.'; debatSoir(); } catch { $('[data-debat-statut]').textContent = 'Ça n’a pas marché, réessaie.'; } });
 
 // ---------------------------------------------------------------- Prestige : une présentation en live par mois (8 déc. 2026)
 async function prestigeLive() {

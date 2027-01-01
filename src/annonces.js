@@ -55,6 +55,7 @@ const ERR = {
   quota_matchs: 'Tu as utilisé tes matchs disponibles. Prends une place de match en plus à 5 €, ou choisis une formule pour avoir plus de matchs en cours.',
   en_match: 'Tu as atteint le nombre de matchs en cours de ta formule : mets fin à l’un d’eux dans « Mon espace » pour en découvrir d’autres.',
 };
+const VIP_APRES_INSCRIPTION = '<aside class="vip-accueil"><h3>Matching VIP</h3><p>Tu n’as pas le temps de chercher ? Lamia cherche pour toi, avec un accompagnement personnalisé. Premier rendez-vous offert.</p><a class="btn btn-line" href="/agence-matrimoniale/">Découvrir Matching VIP</a></aside>';
 export function resultatInscriptionHtml(fin = {}, { prenom = '', session = null } = {}) {
   const manques = Array.isArray(fin.a_completer) ? [...new Set(fin.a_completer.filter((m) => typeof m === 'string' && m.trim()))] : [];
   let suite;
@@ -457,6 +458,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     // Région et origines : demandées juste après la création du compte (1er janv. 2027).
     if (!live && f.ville.value.trim().length < 2) manque('Ta ville', f.ville);
     if (!live && !f.pays.value) manque('Ton pays', f.pays);
+    if (!live && !f.zoneGeo.closest('[hidden]') && !f.zoneGeo.value) manque('Où doit vivre la personne que tu cherches', f.zoneGeo);
     if (f.recherche.value.trim() && f.recherche.value.trim().length < 20) manque('Ta phrase sur la personne recherchée : 20 caractères au moins, ou laisse vide', f.recherche);
     if (live && !f.tiktok_live.value.trim()) manque('Ton pseudo ou lien TikTok du live', f.tiktok_live);
     if (!live) {
@@ -613,7 +615,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       try { localStorage.removeItem(BROUILLON); } catch { /* */ }
       await brouillonLocal(scope,null).catch(()=>{});
       box.classList.add('inscription-resultat');
-      box.innerHTML = resultatInscriptionHtml(fin, { prenom: f.prenom.value.trim(), session });
+      box.innerHTML = resultatInscriptionHtml(fin, { prenom: f.prenom.value.trim(), session }) + (f.pays.value === "Algerie" ? "" : VIP_APRES_INSCRIPTION);
     } catch (err) {
       btn.disabled = false;
       if (err.data?.brouillon_id) { const ancien=scope;scope=err.data.brouillon_id;if(await sauverCourt())await brouillonLocal(ancien,null).catch(()=>{});else scope=ancien; }

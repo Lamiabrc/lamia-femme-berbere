@@ -279,7 +279,7 @@ function header(room, path) {
     <details class="maison-menu" data-maison-menu>
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
-        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Accompagnement</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
+        <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Accompagnement</strong></a></li><li><a href="/salon/#debat"><strong>Le débat de Lamia ce soir</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Matching VIP</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
@@ -419,13 +419,15 @@ ${RUBRIQUES}
   <details class="lfb-valeurs-plus"><summary>Un parcours qui suit l’éducation et les valeurs kabyles</summary><p class="lfb-valeurs-texte">On n’affiche pas les femmes, et on ne les cache pas non plus : on les respecte. On valorise thirougza et irgazen, avec le même respect. Chaque religion et chaque valeur a sa place, sans renier les nôtres.</p></details>
 </aside>
 <script>try { if (localStorage.getItem('lfb-charte')) document.currentScript.previousElementSibling.hidden = true; } catch {}</script>`;
+const DEBAT_ACCUEIL = `<section class="debat-soir" id="debat" data-debat hidden aria-labelledby="debat-titre"><h2 id="debat-titre">Le débat de Lamia ce soir</h2><div data-debat-corps></div></section>`;
+const VIP_ACCUEIL = `<section class="vip-accueil" aria-labelledby="vip-titre"><h2 id="vip-titre">Matching VIP</h2><p class="vip-accroche">Un accompagnement personnalisé par Lamia</p><p>Tu n’as pas le temps de chercher ? Lamia t’écoute, choisit elle-même les personnes qu’elle te présente et t’accompagne jusqu’aux familles. En France, en Europe, au Canada, aux États-Unis, dans le Golfe et en Algérie.</p><a class="po-btn" href="/agence-matrimoniale/">Prendre rendez-vous, c’est offert</a><small>Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rien à payer avant la fin de ton délai de rétractation.</small></section>`;
 const APERCU_ACCUEIL = `<section class="app-apercus vitrine" id="profils-anonymes" data-swipe-accueil data-vitrine aria-labelledby="vitrine-titre">
   <h2 id="vitrine-titre">Ils cherchent, comme toi</h2>
   <form class="vitrine-cherche" data-cherche-profil role="search"><label for="vitrine-code">Tu as vu un profil dans une vidéo ? Tape son numéro.</label><div><span aria-hidden="true">#</span><input id="vitrine-code" name="ref" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="402"><button type="submit">Trouver</button></div><p role="status" data-cherche-statut></p></form>
   <fieldset class="apercu-choix" data-apercu-choix><legend class="sr-only">Qui souhaites-tu rencontrer ?</legend><button type="button" class="po-btn-verre" data-apercu-genre="femme" aria-pressed="false">Je cherche une femme</button><button type="button" class="po-btn-verre" data-apercu-genre="homme" aria-pressed="false">Je cherche un homme</button></fieldset>
   <p class="apercu-compte" role="status" data-apercu-compte></p><p class="apercu-statut" role="status" data-apercu-statut></p>
   <div class="apercus-grille vitrine-grille" data-inv-pile><p class="apercu-vide">Chargement des profils…</p></div>
-  <p class="app-apercus-prive">De vrais profils, affichés avec leur accord. Jamais de nom, de photo ni de contact.</p>
+  <p class="app-apercus-prive">De vrais profils, affichés avec leur accord. Jamais de nom, de photo, de ville ni de contact.</p>
 </section>`;
 page(
   '/',
@@ -434,9 +436,9 @@ page(
     description: TAYRI_DESCRIPTION,
     path: '/',
     room: roomBySlug.hall,
-    scripts: ['/assets/swipe-accueil.js', '/assets/video-accueil.js', '/assets/bandeau-appli.js'],
+    scripts: ['/assets/swipe-accueil.js', '/assets/video-accueil.js', '/assets/bandeau-appli.js', '/assets/debat.js'],
     body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', '@id': SITE_URL + '/#organisation', name: 'Lamia Femme Berbère', url: SITE_URL + '/', logo: SITE_URL + '/images/lamia/lamia-portrait-tatouages-rond-480.webp', founder: { '@type': 'Person', name: 'Lamia Bréchet Ighil', url: SITE_URL + '/lamia-brechet/' }, sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere'] }, { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: 'Lamia Femme Berbère', alternateName: 'TAYRI', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organisation' }, inLanguage: ['fr', 'en'] }, TAYRI_LD] })}</script>
-${accueilTayri({ apercus: APERCU_ACCUEIL })}`,
+${accueilTayri({ apercus: APERCU_ACCUEIL, debat: DEBAT_ACCUEIL, vip: VIP_ACCUEIL })}`,
   })
 );
 
@@ -448,8 +450,9 @@ page(
     description: 'Les lives de Lamia Femme Berbère : couple, célibat, engagement, humour et culture kabyle, généralement le soir sur toutes les plateformes.',
     path: '/salon/',
     room: roomBySlug.salon,
-    scripts: ['/assets/live.js'],
+    scripts: ['/assets/live.js', '/assets/debat.js'],
     body: `${roomHead(roomBySlug.salon, '<p class="patio-actions"><a class="ame-soeur-btn" href="#ce-soir">Retrouver le live</a><a class="salon-ancre" href="#coeur-direct">Les débats</a><a class="salon-ancre" href="#outil-live">Le matching en live</a><a class="salon-ancre" href="#replays">Les replays</a></p>')}
+${DEBAT_ACCUEIL}
 <section class="live-direct" id="en-direct" data-live-direct hidden aria-labelledby="live-direct-titre">
   <p class="live-badge"><span aria-hidden="true"></span> En direct</p>
   <h2 id="live-direct-titre">Lamia est en live<span data-live-titre></span></h2>
@@ -2405,8 +2408,9 @@ for (const file of ['admin.html', 'admin-bal.html', 'admin-soirees.html', 'pilot
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await mkdir(join(DIST, 'assets'), { recursive: true });
 await writeFile(join(DIST, 'assets', 'editable.json'), remplacerVisuelsLamiaRetires(JSON.stringify({ fields: [...EDITABLE, ...REGISTRE], defaults: DEFAULTS })));
-for (const f of ['bandeau-appli.js', 'video-accueil.js', 'lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'parcours.js', 'apercus-profils.mjs', 'abonnement-merci.js', 'couple.js', 'quiz.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await writeFile(join(DIST,'assets',f),remplacerVisuelsLamiaRetires(await readFile(join(ROOT,'src',f),'utf8')));
+for (const f of ['bandeau-appli.js', 'debat.js', 'video-accueil.js', 'lien-mot-de-passe.js', 'version-play.js', 'erreurs.js', 'abonnement.js', 'parcours.js', 'apercus-profils.mjs', 'abonnement-merci.js', 'couple.js', 'quiz.js', 'couple-synchronisation.mjs', 'couple-images.js', 'couple-demo.js', 'couple-soirees-demo.js', 'swipe.js', 'swipe-accueil.js', 'sincerite.js', 'signaler.js', 'nouveautes.js', 'live.js', 'confirmer.js', 'agence.js', 'visio-invite.js', 'accompagnement.js', 'maison.css', 'coeur-anime.css', 'maison.js', 'membre.js', 'antichambre.js', 'soirees.js', 'bal.js', 'espace.js', 'coeurs-envoyes.mjs', 'confidences.js', 'confidences-commun.js', 'connexion-sociale.mjs', 'annonces.js', 'enregistreur.js', 'confidences-lamia.js', 'confidences-lamia.css']) await writeFile(join(DIST,'assets',f),remplacerVisuelsLamiaRetires(await readFile(join(ROOT,'src',f),'utf8')));
 await cp(join(ROOT, 'content', 'shipping.mjs'), join(DIST, 'assets', 'shipping.mjs'));
+await cp(join(ROOT, 'content', 'debats.mjs'), join(DIST, 'assets', 'debats.mjs'));
 await cp(join(ROOT, 'content', 'rubriques.mjs'), join(DIST, 'assets', 'rubriques.mjs'));
 await cp(join(ROOT, 'content', 'matching-options.mjs'), join(DIST, 'assets', 'matching-options.mjs'));
 await cp(join(ROOT, 'content', 'etat-matchs.mjs'), join(DIST, 'assets', 'etat-matchs.mjs'));
@@ -2415,7 +2419,7 @@ await cp(join(ROOT, 'content', 'liens-reseaux.mjs'), join(DIST, 'assets', 'liens
 await cp(join(ROOT, 'content', 'signalement.mjs'), join(DIST, 'assets', 'signalement.mjs'));
 await cp(join(ROOT, 'content', 'mots-amour.mjs'), join(DIST, 'assets', 'mots-amour.mjs'));
 await cp(join(ROOT, 'src', 'i18n.js'), join(DIST, 'assets', 'i18n.js'));
-await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-conversion.css','accueil-immersif.css','charte-lamia.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
+await writeFile(join(DIST, 'assets', 'tayri.css'), remplacerVisuelsLamiaRetires((await Promise.all(['tayri.css','tayri-phase1.css','parcours.css','realisme.css','realisme-membre.css','app-interface.css','app-accueil.css','lamia-communaute.css','chaines-lamia.css','ambiance-douce.css','identite-bleu-argent.css','accueil-conversion.css','diaspora.css','accueil-immersif.css','charte-lamia.css'].map(f=>readFile(join(ROOT,'src',f),'utf8')))).join('\n')));
 await cp(join(ROOT, 'src', 'inscription-courte.mjs'), join(DIST, 'assets', 'inscription-courte.mjs'));
 await cp(join(ROOT, 'src', 'lieux-obligatoires.mjs'), join(DIST, 'assets', 'lieux-obligatoires.mjs'));
 await cp(join(ROOT, 'src', 'privileges.mjs'), join(DIST, 'assets', 'privileges.mjs'));

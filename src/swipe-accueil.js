@@ -1,7 +1,7 @@
 // Aperçus publics : choix explicite, cartes minimales et aucun intérêt envoyé sans compte.
 import { api, PUBLIC_KEY } from './confidences-commun.js';
 import { createClient } from '/vendor/supabase.mjs';
-import { CLE_RECHERCHE, CLE_INTENTION, REASSURANCE_INTERET, selectionApercus, selectionVitrine, carteApercu, carteVitrine, compteApercus, numeroProfil } from './apercus-profils.mjs';
+import { CLE_RECHERCHE, CLE_INTENTION, REASSURANCE_INTERET, selectionApercus, selectionVitrine, carteApercu, carteVitrine, compteApercus, numeroProfil, dansZone, ongletsZones } from './apercus-profils.mjs';
 
 const preference = () => { try { const g = localStorage.getItem(CLE_RECHERCHE); return ['femme', 'homme'].includes(g) ? g : null; } catch { return null; } };
 const retenir = (g) => { try { localStorage.setItem(CLE_RECHERCHE, g); } catch { /* Stockage facultatif. */ } };
@@ -38,7 +38,7 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
   if (!bloc || bloc.dataset.apercuMonte) return;
   bloc.dataset.apercuMonte = '1';
   const vitrine = bloc.dataset.vitrine !== undefined, depart = vitrine ? 3 : 6;
-  let genre = preference(), annonces = [], limite = depart, charge = false, echec = false, version = 0;
+  let genre = preference(), zone = 'tous', annonces = [], limite = depart, charge = false, echec = false, version = 0;
   const passes = new Set();
   const pile = bloc.querySelector('[data-inv-pile]');
   if (!pile) return;
@@ -49,21 +49,25 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
   if (!bloc.querySelector('[data-apercu-compte]')) pile.insertAdjacentHTML('beforebegin', '<p class="apercu-compte" role="status" data-apercu-compte></p>');
   if (!bloc.querySelector('[data-apercu-statut]')) pile.insertAdjacentHTML('beforebegin', '<p class="apercu-statut" role="status" data-apercu-statut></p>');
   if (!bloc.querySelector('[data-apercu-plus]')) pile.insertAdjacentHTML('afterend', '<p class="apercu-suite"><button type="button" class="po-btn-verre" data-apercu-plus hidden>Voir plus d’annonces</button></p>');
+  if (!bloc.querySelector('.zones-onglets')) (bloc.querySelector('[data-apercu-choix]') || pile).insertAdjacentHTML('beforebegin', ongletsZones());
   const compte = bloc.querySelector('[data-apercu-compte]'), statut = bloc.querySelector('[data-apercu-statut]');
   const changer = bloc.querySelector('[data-inv-changer]'); if (changer) changer.hidden = true;
   const formulaire = bloc.querySelector('[data-cherche-profil]');
 
   function afficher() {
     bloc.querySelectorAll('[data-apercu-genre]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.apercuGenre === genre)));
-    compte.textContent = vitrine ? '' : echec ? 'Nombre d’annonces indisponible pour le moment.' : !charge && genre ? 'Chargement des profils…' : compteApercus(annonces, genre);
-    const selection = (vus, n) => (vitrine && !genre ? selectionVitrine(annonces, vus, n) : selectionApercus(annonces, genre, vus, n));
+    bloc.querySelectorAll('[data-zone]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zone === zone)));
+    const visibles = annonces.filter((a) => dansZone(a.pays, zone));
+    compte.textContent = vitrine ? '' : echec ? 'Nombre d’annonces indisponible pour le moment.' : !charge && genre ? 'Chargement des profils…' : compteApercus(visibles, genre);
+    const selection = (vus, n) => (vitrine && !genre ? selectionVitrine(visibles, vus, n) : selectionApercus(visibles, genre, vus, n));
     const cartes = selection(passes, limite);
-    const dejaParcouru = !cartes.length && selectionApercus(annonces, genre, new Set(), Infinity).length > 0;
+    const dejaParcouru = !cartes.length && selectionApercus(visibles, genre, new Set(), Infinity).length > 0;
     if (echec) pile.innerHTML = '<p class="apercu-vide">Les annonces n’ont pas pu être chargées. Réessaie dans un instant.</p>';
     else if (!genre && !vitrine) pile.innerHTML = '<p class="apercu-vide">Choisis « Je cherche une femme » ou « Je cherche un homme ». Aucun compte n’est nécessaire pour regarder.</p>';
     else if (!charge) pile.innerHTML = '<p class="apercu-vide">Chargement des profils…</p>';
     else if (!cartes.length) pile.innerHTML = dejaParcouru
       ? '<p class="apercu-vide">Tu as parcouru les annonces disponibles.</p><p><button type="button" class="po-btn-verre" data-apercu-revoir>Revoir les annonces</button></p>'
+      : zone !== 'tous' ? `<p class="apercu-vide">Ici, personne n’est affiché en public pour le moment. Les membres voient plus de profils dans l’appli.</p><p><a class="po-btn" href="${membre ? '/rencontres/swipe/' : '/rencontres/#confier'}">${membre ? 'Découvrir les profils' : 'Créer ma fiche gratuite'}</a></p>`
       : '<p class="apercu-vide">Aucune annonce publique autorisée ne correspond à ce choix pour le moment.</p>';
     else pile.innerHTML = cartes.map(vitrine ? carteVitrine : carteApercu).join('');
     bloc.querySelector('[data-apercu-plus]').hidden = echec || !charge || (!genre && !vitrine) || selection(passes, Infinity).length <= limite;
@@ -81,11 +85,12 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
       return;
     }
     if (st) st.textContent = '';
-    annonces = [a, ...annonces.filter((p) => p !== a)]; passes.delete(ref); choisirGenre(a.genre);
+    annonces = [a, ...annonces.filter((p) => p !== a)]; passes.delete(ref); zone = 'tous'; choisirGenre(a.genre);
     pile.querySelector(`[data-apercu-ref="${ref}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   formulaire?.addEventListener('submit', (e) => { e.preventDefault(); chercher(formulaire.elements.ref.value); });
   bloc.addEventListener('click', (e) => {
+    const z = e.target.closest('[data-zone]'); if (z) { zone = z.dataset.zone; limite = depart; afficher(); return; }
     const choix = e.target.closest('[data-apercu-genre]'); if (choix) return choisirGenre(choix.dataset.apercuGenre);
     const passer = e.target.closest('[data-apercu-passer]'); if (passer) { passes.add(Number(passer.dataset.apercuPasser)); afficher(); return; }
     if (e.target.closest('[data-apercu-revoir]')) {

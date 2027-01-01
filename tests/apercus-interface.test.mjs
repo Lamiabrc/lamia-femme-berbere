@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { selectionApercus, carteApercu, compteApercus } from '../src/apercus-profils.mjs';
+import { selectionApercus, carteApercu, compteApercus, dansZone, ongletsZones } from '../src/apercus-profils.mjs';
 
 const source = (await readFile(new URL('../src/swipe-accueil.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const debut = source.indexOf('export async function monterApercuPublic(');
@@ -18,13 +18,13 @@ async function page(annonces, { membre = false } = {}) {
   const pile = { innerHTML: '', classList: classe, querySelector: () => null, insertAdjacentHTML() {} };
   const elements = new Map([
     ['[data-inv-pile]', pile], ['[data-inv-boutons]', { hidden: false }], ['[data-inv-titre]', { textContent: '' }],
-    ['[data-apercu-choix]', {}], ['[data-apercu-compte]', { textContent: '' }], ['[data-apercu-statut]', { textContent: '', innerHTML: '' }],
+    ['[data-apercu-choix]', {}], ['.zones-onglets', {}], ['[data-apercu-compte]', { textContent: '' }], ['[data-apercu-statut]', { textContent: '', innerHTML: '' }],
     ['[data-apercu-plus]', { hidden: true }], ['[data-inv-changer]', { hidden: false }],
   ]);
   const choix = ['femme', 'homme'].map(g => ({ dataset: { apercuGenre: g }, setAttribute() {} }));
   const bloc = { dataset: {}, querySelector: s => elements.get(s) || null, querySelectorAll: () => choix, addEventListener: (nom, fn) => ecouteurs.set(nom, fn) };
   const contexte = vm.createContext({
-    selectionApercus, carteApercu, compteApercus,
+    selectionApercus, carteApercu, compteApercus, dansZone, ongletsZones,
     preference: () => preference, retenir: g => { preference = g; },
     api: async b => { appels.push(b.action); assert.equal(b.action, 'annonces_apercus'); return { ok: true, annonces, quota: { limite: 1, restants: 0 } }; },
     inviter: (ref) => invitations.push(ref),
