@@ -18,7 +18,7 @@ import { pageAnglaise, pageFrancaise, produitAnglais, enPath, FR_ONLY, STRINGS, 
 import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLangues } from './langues.mjs';
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, FORMULES_COUPLE, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
-import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat } from '../content/agence.mjs';
+import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat, GARANTIE_VIP } from '../content/agence.mjs';
 import { compteUniqueHtml, confidentialiteHtml, tarifsParcoursHtml } from '../content/parcours.mjs';
 import { FORMULES_TITRE, FORMULES_INTRO, tableauFormules, accompagnementFormules, faqFormules, OPTIONS_FORMULES_VISIBLES } from './formules.mjs';
 import { applyShareMetadata, SHARE_TEMPLATES } from '../lib/partage.mjs';
@@ -280,7 +280,7 @@ function header(room, path) {
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
         <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Accompagnement</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
-        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Agence matrimoniale</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
+        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Matching VIP</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
         <div class="maison-menu-etage maison-menu-application"><a href="/application/">Installer TAYRI</a></div>
@@ -395,7 +395,7 @@ const RUBRIQUES = `<nav class="lfb-rubriques" aria-label="Tout ce que Lamia prop
   <a href="/rencontres/swipe/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#coeur"/></svg><strong>Matchs</strong></a>
   <a href="/abonnement/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#star"/></svg><strong>Mon offre</strong><small>Tous les tarifs</small></a>
   <a href="/abonnement/#unites"><svg class="ico" aria-hidden="true"><use href="/icones.svg#handshake"/></svg><strong>Coaching</strong></a>
-  <a href="/agence-matrimoniale/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg><strong>Agence matrimoniale</strong><small>Lamia cherche pour toi</small></a>
+  <a href="/agence-matrimoniale/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#heart"/></svg><strong>Matching VIP</strong><small>Lamia cherche pour toi</small></a>
   <a href="/speed-dating/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#theater"/></svg><strong>Speed dating</strong></a>
   <a href="/boutique/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#gem"/></svg><strong>Boutique</strong></a>
   <a href="/salon/"><svg class="ico" aria-hidden="true"><use href="/icones.svg#live"/></svg><strong>Live</strong></a>
@@ -1716,7 +1716,7 @@ page(
   <p class="abo-intro">Votre espace <a class="text-link" href="/espace-couple/">Notre couple</a> est gratuit. Pour tout débloquer, un seul abonnement pour vous deux.</p>
   <div class="abo-grille abo-grille-v2 abo-grille-couple">${FORMULES_COUPLE.map((f) => carteFormule({ ...f, couple: true, forts: null })).join('')}</div>
   <h2 class="annonces-titre" id="agence">Être accompagné·e jusqu’au mariage</h2>
-  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>L’agence matrimoniale de Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente et t’accompagne à chaque rencontre. Rendez-vous découverte offert : 20 minutes en visio avec Lamia, sans engagement.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
+  <div class="abo-unites"><article class="abo-carte abo-unite" id="unite-agence"><h3>Matching VIP, par Lamia</h3><p class="abo-prix">dès ${eurosAgence(FORMULES_AGENCE[0].prix)}<small> · ${FORMULES_AGENCE[0].mois} mois</small></p><p>Lamia choisit elle-même les personnes qu’elle te présente et t’accompagne à chaque rencontre. Rendez-vous découverte offert : 20 minutes en visio avec Lamia, sans engagement.</p><a class="po-btn-verre" href="/agence-matrimoniale/">Découvrir l’agence</a></article></div>
   <form class="abo-form annonce-form" data-abo-form hidden>
     <h2 data-abo-titre>Ta formule</h2>
     <p class="annonce-aide" data-abo-resume></p>
@@ -2099,14 +2099,14 @@ page(
 const carteAgence = (f) => `<article class="abo-carte${f.id === 'engagement' ? ' is-vedette' : ''}" id="agence-${f.id}">
   ${f.id === 'engagement' ? '<p class="abo-ruban">Conseillé par Lamia</p>' : ''}<h3>${esc(f.nom)}</h3>
   <p class="abo-prix">${eurosAgence(f.prix)}<small> · ${f.mois} mois</small></p>
-  <ul>${f.inclus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  <ul>${f.inclus.map((x) => `<li>${esc(x)}</li>`).join('')}<li><strong>${esc(GARANTIE_VIP)}</strong></li></ul>
   <button type="button" class="po-btn" data-agence-choisir="${f.id}">Prendre rendez-vous</button>
 </article>`;
 page(
   '/agence-matrimoniale/',
   layout({
-    title: 'Agence matrimoniale kabyle · Lamia, marieuse',
-    description: `L’agence matrimoniale de Lamia pour la diaspora kabyle : présentations choisies à la main, profils examinés par Lamia, coaching. Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rendez-vous découverte offert.`,
+    title: 'Matching VIP · Lamia, marieuse kabyle',
+    description: `Matching VIP, l’agence matrimoniale de Lamia pour la diaspora kabyle : Lamia cherche ta moitié et, si tu n’as pas trouvé à la fin, continue gratuitement. Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rendez-vous découverte offert.`,
     path: '/agence-matrimoniale/',
     room: roomBySlug.patio,
     scripts: ['/assets/agence.js'],
@@ -2116,8 +2116,8 @@ page(
   <div class="po-hero-grid">
     <div class="po-hero-texte">
       <p class="po-eyebrow">Par Lamia, marieuse kabyle</p>
-      <h1 id="agence-titre">L’agence matrimoniale de Lamia</h1>
-      <p class="po-sub">Tu ne swipes plus : c’est Lamia qui cherche pour toi.</p>
+      <h1 id="agence-titre">Matching VIP</h1>
+      <p class="po-sub">Je cherche ta moitié. Si tu n’as pas trouvé à la fin, je continue gratuitement.</p>
       <p class="po-lead">Elle t’écoute, choisit elle-même les personnes qu’elle te présente, vérifie leur sérieux et t’accompagne jusqu’à la rencontre des familles. En France, en Algérie, au Canada, partout où vit la diaspora.</p>
     </div>
     <figure class="po-lamia"><img src="/images/lamia/lamia-tatouages-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure>
@@ -2125,6 +2125,7 @@ page(
 </section>
 <section class="po-corps abo-corps">
   <p class="parcours-compte">Rendez-vous découverte offert : 20 minutes en visio avec Lamia, sans engagement.</p>
+  <p class="parcours-compte"><strong>La garantie Matching VIP</strong> : si tu n’as pas trouvé la personne avec qui construire ta vie à la fin de ton contrat, Lamia continue de chercher pour toi gratuitement, pendant la même durée.</p>
   <div class="abo-grille">${FORMULES_AGENCE.map(carteAgence).join('')}</div>
   <p class="annonce-aide">Paiement en une fois ou en 3 fois sans frais. Aucun renouvellement automatique.</p>
   <form class="abo-form annonce-form" data-agence-form hidden>
@@ -2161,7 +2162,7 @@ ${confidentialiteHtml()}
       <li><strong>Mes photos et mes informations sont-elles publiées ?</strong><span>Jamais. Lamia ne les montre qu’aux personnes qu’elle te présente, avec ton accord.</span></li>
       <li><strong>Le contrat se renouvelle-t-il tout seul ?</strong><span>Non, jamais. Il dure ${FORMULES_AGENCE[0].mois} ou ${FORMULES_AGENCE[1].mois} mois au plus. Pour continuer, il faut un nouveau contrat signé.</span></li>
       <li><strong>Je suis en Algérie, je peux payer ?</strong><span>Pas encore : le paiement en ligne n’y est pas possible. Un proche en France peut payer pour toi, ou viens au <a class="text-link" href="/salon/">live</a>, ta présence compte autant.</span></li>
-      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut le promettre. Lamia s’engage à tout mettre en œuvre : profils examinés par Lamia, présentations choisies à la main, un vrai suivi.</span></li>
+      <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut promettre un mariage. Lamia s’engage à tout mettre en œuvre, et te garantit de ne pas te lâcher : si tu n’as pas trouvé à la fin de ton contrat, elle continue gratuitement pendant la même durée, par un nouveau contrat gratuit que tu signes si tu le veux.</span></li>
     </ol>
   </div>
 </section></div>`,
@@ -2171,12 +2172,12 @@ ${confidentialiteHtml()}
 page(
   '/agence-matrimoniale/contrat-type/',
   layout({
-    title: 'Modèle de contrat · Agence matrimoniale de Lamia',
+    title: 'Modèle de contrat · Matching VIP by Lamia',
     description: 'Le modèle du contrat écrit de l’agence matrimoniale de Lamia : prestations, durée, prix, rétractation, consentement libre et refus de toute contrainte.',
     path: '/agence-matrimoniale/contrat-type/',
     room: roomBySlug.patio,
     body: `<div class="po-app"><section class="po-hero"><div class="po-fond" aria-hidden="true"></div>
-  <p class="po-eyebrow">L’agence matrimoniale de Lamia</p><h1>Modèle de contrat</h1>
+  <p class="po-eyebrow">Matching VIP by Lamia</p><h1>Modèle de contrat</h1>
   <p class="po-lead">Voici le contrat que chaque client·e signe en ligne après le rendez-vous découverte. Exemple pour la formule Engagement ; le nom, l’adresse et la personne recherchée sont ceux du client ou de la cliente.</p>
 </section>
 <section class="confirmer-app"><article class="confirmer-fiche agence-contrat">${texteContrat({ formule: 'engagement', prix_centimes: 129000, paiement: '1x', prenom: 'Prénom', nom: 'Prénom Nom', email: 'client@exemple.fr', recherche: 'Description, par le client ou la cliente, de la personne recherchée (âge, région, valeurs, projet de vie).', signe_at: '2027-01-15T10:00:00Z' }, { adresse: '[adresse postale de Lamia]' }).map(([t, ps]) => `<h3>${esc(t)}</h3>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}</article></section></div>`,
@@ -2185,14 +2186,14 @@ page(
 page(
   '/agence-matrimoniale/contrat/',
   layout({
-    title: 'Ton contrat · Agence matrimoniale de Lamia',
+    title: 'Ton contrat · Matching VIP by Lamia',
     description: 'Ton contrat avec l’agence matrimoniale de Lamia : lecture, signature, rétractation et paiement.',
     path: '/agence-matrimoniale/contrat/',
     room: roomBySlug.patio,
     noindex: true,
     scripts: ['/assets/agence.js'],
     body: `<div class="po-app"><section class="po-hero"><div class="po-fond" aria-hidden="true"></div>
-  <p class="po-eyebrow">L’agence matrimoniale de Lamia</p><h1>Ton contrat</h1>
+  <p class="po-eyebrow">Matching VIP by Lamia</p><h1>Ton contrat</h1>
   <p class="po-lead">Lis-le tranquillement. Rien n’est à payer pendant ${RETRACTATION_JOURS} jours après ta signature.</p>
 </section>
 <section class="confirmer-app" data-agence-contrat><p class="annonce-vide">Ton contrat arrive…</p></section></div>`,

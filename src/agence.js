@@ -71,7 +71,7 @@ if (zone) {
   }
 
   function afficher(c) {
-    zone.innerHTML = `<p class="confirmer-intro">Salam ${esc(c.prenom)} ! Voici ton contrat avec l’agence matrimoniale de Lamia.</p>${q.get('paye') ? '<p class="confirmer-intro"><strong>Merci, ton paiement est bien parti.</strong> Il apparaît ici dans quelques instants.</p>' : ''}${etape(c)}${c.sections.length ? `<details class="agence-details"${c.peut_signer ? ' open' : ''}><summary>Lire mon contrat</summary>${texte(c.sections)}</details>` : ''}`;
+    zone.innerHTML = `<p class="confirmer-intro">Salam ${esc(c.prenom)} ! Voici ton contrat Matching VIP avec Lamia.</p>${q.get('paye') ? '<p class="confirmer-intro"><strong>Merci, ton paiement est bien parti.</strong> Il apparaît ici dans quelques instants.</p>' : ''}${etape(c)}${c.sections.length ? `<details class="agence-details"${c.peut_signer ? ' open' : ''}><summary>Lire mon contrat</summary>${texte(c.sections)}</details>` : ''}`;
     const statut = zone.querySelector('[data-statut]');
     zone.querySelector('[data-signer]')?.addEventListener('submit', async (e) => {
       e.preventDefault();
