@@ -34,3 +34,10 @@ html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immers
   html body.tayri-shell #contenu .lamia-communaute-hero-immersive [data-accueil-connexion] { display: none !important; }
   html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-actions .lamia-communaute-decouvrir { inline-size: 100%; border: 2px solid #8a1638; border-radius: 999px; background: #fff !important; color: #8a1638 !important; -webkit-text-fill-color: #8a1638 !important; text-shadow: none !important; font-weight: 700; }
 }
+html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-repere { font-size: 16px !important; font-weight: 600; margin-block-end: 6px !important; }
+html body.tayri-shell #contenu .accueil-regions { margin: 0 0 16px !important; color: #f6e3b0 !important; -webkit-text-fill-color: #f6e3b0; font-size: 14px; font-weight: 700; line-height: 1.4; text-shadow: 0 2px 14px rgb(0 0 0 / 45%); text-wrap: balance; }
+@media (max-width: 1100px) and (orientation: portrait) { html body.tayri-shell #contenu .accueil-regions { text-align: center; } }
+@media (max-width: 700px) and (orientation: portrait) {
+  html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-texte { padding-block-start: calc(var(--imm-entete) + 34px); }
+  html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive h1 { margin-block-end: 14px !important; font-size: clamp(27px, 8.4vw, 36px) !important; }
+}

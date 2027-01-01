@@ -90,13 +90,13 @@ export function accueilTayri({ apercus = '', debat = '', dossier = '' } = {}) {
     <div class="lamia-communaute-hero lamia-communaute-hero-immersive">
       <figure class="lamia-communaute-portrait lamia-communaute-film" data-video-accueil><video id="lamia-video-accueil" autoplay muted loop playsinline preload="none" poster="/videos/tayri-terrasse-paris-v4-poster.jpg" width="1344" height="768" aria-label="Un homme et une femme kabyles d’une trentaine d’années échangent à une terrasse parisienne. Elle porte des bijoux kabyles argentés et lui une chaîne au symbole amazigh. Animation sans son." tabindex="-1"><source data-src="/videos/tayri-terrasse-paris-v4.mp4" type="video/mp4"><img src="/videos/tayri-terrasse-paris-v4-poster.jpg" alt="Deux adultes à une terrasse parisienne, avec des bijoux kabyles et une chaîne au symbole amazigh" width="1344" height="768"></video><button class="lamia-video-pause" type="button" data-video-pause aria-controls="lamia-video-accueil" aria-label="Mettre l’animation d’accueil en pause" hidden>Pause</button><figcaption>Scène de démonstration · TAYRI</figcaption></figure>
       <div class="lamia-communaute-texte">
-        <p class="accueil-badge"><span data-badge-inscrits hidden><b data-badge-nombre></b> <span>profils inscrits</span> <span aria-hidden="true">•</span> </span><span>France, Europe, Canada, États-Unis, Golfe, Algérie</span></p>
         <h1 id="tayri-titre">${texte(tayriCommunaute.titre)}</h1>
         <p class="lamia-communaute-repere">${texte(tayriCommunaute.sousTitre)}</p>
+        <p class="accueil-regions">France, Europe, Canada, États-Unis, Golfe, Algérie</p>
         <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer ma fiche gratuite (2 min)</a><a class="tayri-action tayri-action-connexion" href="/mon-espace/" data-accueil-connexion>Se connecter</a><a class="lamia-communaute-decouvrir" href="/dossier-diaspora/">Découvrir le Dossier Diaspora <span aria-hidden="true">›</span></a></div>
       </div>
     </div>
-    <ul class="accueil-confiance" aria-label="Nos engagements"><li>Zéro photo publique</li><li>Anonyme jusqu’au match</li><li>Examiné par Lamia</li></ul>
+    <ul class="accueil-confiance" aria-label="Nos engagements"><li data-badge-inscrits hidden><b data-badge-nombre></b> <span>profils inscrits</span></li><li>Zéro photo publique</li><li>Anonyme jusqu’au match</li><li>Examiné par Lamia</li></ul>
     ${debat}
     <section class="lamia-communaute-apercus" aria-label="Les annonces anonymes de TAYRI">${apercus || '<p><a href="/rencontres/#profils-anonymes">Voir les annonces anonymes</a></p>'}</section>
     ${dossier}

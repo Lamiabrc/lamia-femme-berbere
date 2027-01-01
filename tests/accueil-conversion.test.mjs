@@ -32,7 +32,7 @@ test('badge : nombre réel de profils publiés, et un échec ne cache pas les ap
 
 test('accueil : promesse, bouton, vitrine juste sous l’ouverture, aucun chiffre écrit en dur', () => {
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  assert.match(html, /L’alliance kabyle sérieuse entre la France, le Canada et l’Algérie, dans la discrétion totale\./);
+  assert.match(html, /Rencontres kabyles sérieuses et pudiques/);
   assert.match(html, /Créer ma fiche gratuite \(2 min\)/);
   assert.ok(html.indexOf('data-vitrine') < html.indexOf('lamia-communaute-origine'));
   assert.match(html, /data-badge-inscrits hidden><b data-badge-nombre><\/b>/);
