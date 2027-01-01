@@ -9,6 +9,34 @@ export function selectionApercus(annonces, genre, passes = new Set(), limite = 6
   return (Array.isArray(annonces) ? annonces : []).filter((a) => a.genre === genre && a.examine === true && !passes.has(a.ref)).slice(0, limite);
 }
 
+// « #402 », « TAYRI-402 », « n° 402 » ou « 402 » : le même profil.
+export function numeroProfil(valeur) {
+  const m = /^(?:#|n[°o]?\s*)?\s*(?:tayri[\s-]*)?#?\s*(\d{1,10})$/i.exec(String(valeur ?? '').trim());
+  return m && Number(m[1]) > 0 ? Number(m[1]) : null;
+}
+
+// Accueil, avant tout choix : femmes et hommes en alternance, pays variés d'abord. Uniquement de vrais profils examinés.
+export function selectionVitrine(annonces, passes = new Set(), limite = 3) {
+  const reste = (Array.isArray(annonces) ? annonces : []).filter((a) => a.examine === true && !passes.has(a.ref));
+  const choix = [], pays = new Set();
+  while (choix.length < limite && reste.length) {
+    const genre = choix.length % 2 ? 'homme' : 'femme';
+    let i = reste.findIndex((a) => a.genre === genre && !pays.has(a.pays));
+    if (i < 0) i = reste.findIndex((a) => a.genre === genre);
+    if (i < 0) i = 0;
+    const [a] = reste.splice(i, 1); pays.add(a.pays); choix.push(a);
+  }
+  return choix;
+}
+
+export function carteVitrine(a) {
+  return `<article class="apercu-carte vitrine-carte" data-apercu-ref="${esc(a.ref)}">
+    <img class="apercu-avatar" src="/images/outil/avatar-anonyme.svg" alt="" width="52" height="52" loading="lazy">
+    <div><h3>#TAYRI-${esc(a.ref)}</h3><p><span class="vitrine-bloc"><span>${a.genre === 'femme' ? 'Femme' : 'Homme'}</span>, ${esc(a.age)} <span>ans</span></span> <span class="vitrine-bloc">• <span>${esc(a.pays)}</span></span></p><p class="vitrine-examen">Profil examiné par Lamia</p></div>
+    <button type="button" class="po-btn" data-apercu-interet="${esc(a.ref)}" aria-describedby="vitrine-titre">Dire Oui</button>
+  </article>`;
+}
+
 export function carteApercu(a) {
   const femme = a.genre === 'femme';
   return `<article class="apercu-carte" data-apercu-ref="${esc(a.ref)}">

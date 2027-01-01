@@ -7,7 +7,8 @@ export function composerInscription(form, { optionsOrigine, esc, libelle = v => 
   form.classList.add('inscription-courte');
   const reste=document.createElement('div');reste.hidden=true;reste.dataset.inscriptionReste='';
   [...form.children].forEach(el=>reste.append(el));form.append(reste);
-  // Inscription courte (Lamia, 29 déc. 2026) : 2 étapes seulement. Toi (prénom, naissance, genre, origine), puis tes 2 photos
+  // Inscription courte (Lamia, 1er janv. 2027) : étape 1 réduite à l'essentiel (pseudo, genre, naissance, ville et pays, situation,
+  // personne recherchée). Région et origines se complètent juste après la création du compte. Étape 2 : tes 2 photos
   // avec le choix de partage juste après, ton e-mail, ton mot de passe et les deux accords obligatoires. Le reste se fait
   // ensuite avec « Compléter mon profil » dans Mon espace.
   const cartes=['Toi','Tes photos et ton compte'].map((titre,i)=>{
@@ -16,19 +17,23 @@ export function composerInscription(form, { optionsOrigine, esc, libelle = v => 
   });
   const f=form.elements, grille=i=>cartes[i].querySelector('.inscription-champs');
   const prendre=(nom,i,selector='label')=>{const el=form.querySelector(`[name=${nom}]`)?.closest(selector);if(el){el.hidden=false;el.removeAttribute('data-plus-tard');grille(i).append(el);}return el;};
-  const pseudo=prendre('prenom',0);pseudo.childNodes[0].textContent='Ton prénom ou ton pseudo ';pseudo.querySelector('small')?.remove();prendre('birth_date',0);prendre('genre',0,'fieldset');prendre('ville',0);prendre('regionResidence',0);
-  const origine=document.createElement('label');origine.className='inscription-large';origine.innerHTML=`Ton origine<select name="origineCourte"><option value="">Choisis…</option>${optionsOrigine.map(v=>`<option value="${esc(v)}">${esc(libelle(v))}</option>`).join('')}</select>`;grille(0).append(origine);
+  const pseudo=prendre('prenom',0);pseudo.childNodes[0].textContent='Ton prénom ou ton pseudo ';pseudo.querySelector('small')?.remove();prendre('genre',0,'fieldset');
+  const naissance=prendre('birth_date',0);naissance.classList.add('inscription-large');const prive=naissance.querySelector('small');if(prive)prive.textContent='(privée : seul ton âge s’affiche)';
+  pseudo.classList.add('inscription-large');prendre('ville',0);prendre('pays',0);prendre('situation',0).classList.add('inscription-large');
+  const cherche=document.createElement('p');cherche.className='annonce-sous inscription-large';cherche.textContent='Ce que je recherche';grille(0).append(cherche);prendre('age_min',0,'.annonce-ages');
+  const mots=prendre('recherche',0);mots.classList.add('inscription-large');mots.childNodes[0].textContent='En une phrase ';mots.querySelector('small').textContent='(facultatif)';f.recherche.rows=2;f.recherche.placeholder='Mariage, valeurs, région…';
+  const origine=document.createElement('label');origine.className='inscription-large';origine.innerHTML=`Ton origine<select name="origineCourte"><option value="">Choisis…</option>${optionsOrigine.map(v=>`<option value="${esc(v)}">${esc(libelle(v))}</option>`).join('')}</select>`;reste.append(origine);
   origine.addEventListener('change',()=>{form.querySelectorAll('[name=origineTags]').forEach(x=>x.checked=x.value===f.origineCourte.value);});
-  prendre('villageOrigine',0).classList.add('inscription-large');
   const media=form.querySelector('[data-etape-medias]');[...media.children].filter(x=>x.tagName!=='H3').forEach(x=>grille(1).append(x));
-  grille(1).querySelector('.annonce-aide').textContent='Deux photos récentes de toi, visage visible. Lamia les examine avant de proposer ton profil. Elles restent privées.';
+  grille(1).querySelector('.annonce-aide').textContent='Deux photos récentes de toi, visage visible. Lamia les examine pour écarter les faux profils.';
+  const cadenas=document.createElement('p');cadenas.className='inscription-large inscription-cadenas';cadenas.innerHTML='<svg class="ico" aria-hidden="true"><use href="/icones.svg#lock"/></svg><span>Jamais publiées. Visibles uniquement après votre accord mutuel.</span>';grille(1).prepend(cadenas);
   const partage=prendre('photo_partage',1);partage.classList.add('inscription-large','inscription-partage');
   partage.querySelector('span').innerHTML='Facultatif : quand j’ai un match, j’accepte que <strong>ma photo</strong> soit montrée à cette personne, et à elle seule. Jamais sur le site. Je peux changer d’avis dans Mon espace.';
   prendre('email',1).classList.add('inscription-large');const mdp=document.createElement('label');mdp.dataset.inscriptionMdp='';mdp.className='inscription-large';mdp.innerHTML='Ton mot de passe <small>8 caractères minimum</small><input name="inscription_password" type="password" minlength="8" maxlength="72" autocomplete="new-password">';grille(1).append(mdp);
   const connecte=form.querySelector('[data-connecte]');connecte.classList.add('inscription-large');grille(1).append(connecte);
   prendre('majeur',1).querySelector('span').innerHTML='J’ai 18 ans ou plus et j’accepte les <a href="/conditions-utilisation/" target="_blank" rel="noopener">Conditions d’utilisation</a>. J’ai pris connaissance de la <a href="/confidentialite/" target="_blank" rel="noopener">Politique de confidentialité</a>.';
   prendre('publication',1).querySelector('span').innerHTML='Je confie mon profil à Lamia pour examen et mise en relation. <a href="/confidentialite/" target="_blank" rel="noopener">Confidentialité</a>';
-  const suite=document.createElement('p');suite.className='parcours-ensuite inscription-large';suite.textContent='Ensuite, tu complètes ton profil depuis Mon espace (environ 5 minutes) : c’est ce qui permet à Lamia de te proposer des matchs.';cartes[1].append(suite);
+  const suite=document.createElement('p');suite.className='parcours-ensuite inscription-large';suite.textContent='Ensuite, tu complètes ton profil (origine, religion, famille, projet de vie) : c’est ce qui permet d’avoir des matchs.';cartes[1].append(suite);
   const btn=form.querySelector('.annonce-envoyer');btn.textContent='Créer mon profil';cartes[1].append(btn);
   form.append(form.querySelector('[data-annonce-statut]'));
   const note=document.createElement('details');note.className='inscription-confiance parcours-confiance';note.innerHTML='<summary>🔒 Tes informations sont protégées</summary>'+garantiesInscriptionHtml();form.prepend(note);

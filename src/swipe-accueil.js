@@ -1,10 +1,22 @@
 // Aperçus publics : choix explicite, cartes minimales et aucun intérêt envoyé sans compte.
 import { api, PUBLIC_KEY } from './confidences-commun.js';
 import { createClient } from '/vendor/supabase.mjs';
-import { CLE_RECHERCHE, CLE_INTENTION, REASSURANCE_INTERET, selectionApercus, carteApercu, compteApercus } from './apercus-profils.mjs';
+import { CLE_RECHERCHE, CLE_INTENTION, REASSURANCE_INTERET, selectionApercus, selectionVitrine, carteApercu, carteVitrine, compteApercus, numeroProfil } from './apercus-profils.mjs';
 
 const preference = () => { try { const g = localStorage.getItem(CLE_RECHERCHE); return ['femme', 'homme'].includes(g) ? g : null; } catch { return null; } };
 const retenir = (g) => { try { localStorage.setItem(CLE_RECHERCHE, g); } catch { /* Stockage facultatif. */ } };
+
+// Accueil : « Dire Oui » mène droit à l'inscription gratuite. Rien n'est envoyé ; le profil sera remis devant dans Découvrir.
+function versInscription(ref) {
+  try { localStorage.setItem(CLE_INTENTION, String(ref)); } catch { /* Intention facultative, aucun envoi. */ }
+  location.assign(`/rencontres/?interet=${ref}#confier`);
+}
+function afficherInscrits(n) {
+  const bloc = document.querySelector('[data-badge-inscrits]');
+  if (!bloc || !(n >= 100)) return;
+  bloc.querySelector('[data-badge-nombre]').textContent = `+${Math.floor(n / 10) * 10}`;
+  bloc.hidden = false;
+}
 
 function inviter(ref, retourFocus) {
   try { localStorage.setItem(CLE_INTENTION, String(ref)); } catch { /* Intention facultative, aucun envoi. */ }
@@ -25,7 +37,8 @@ function inviter(ref, retourFocus) {
 export async function monterApercuPublic(bloc, { membre = false } = {}) {
   if (!bloc || bloc.dataset.apercuMonte) return;
   bloc.dataset.apercuMonte = '1';
-  let genre = preference(), annonces = [], limite = 6, charge = false, echec = false, version = 0;
+  const vitrine = bloc.dataset.vitrine !== undefined, depart = vitrine ? 3 : 6;
+  let genre = preference(), annonces = [], limite = depart, charge = false, echec = false, version = 0;
   const passes = new Set();
   const pile = bloc.querySelector('[data-inv-pile]');
   if (!pile) return;
@@ -42,24 +55,31 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
 
   function afficher() {
     bloc.querySelectorAll('[data-apercu-genre]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.apercuGenre === genre)));
-    compte.textContent = echec ? 'Nombre d’annonces indisponible pour le moment.' : !charge && genre ? 'Chargement des profils…' : compteApercus(annonces, genre);
-    const cartes = selectionApercus(annonces, genre, passes, limite);
+    compte.textContent = vitrine ? '' : echec ? 'Nombre d’annonces indisponible pour le moment.' : !charge && genre ? 'Chargement des profils…' : compteApercus(annonces, genre);
+    const selection = (vus, n) => (vitrine && !genre ? selectionVitrine(annonces, vus, n) : selectionApercus(annonces, genre, vus, n));
+    const cartes = selection(passes, limite);
     const dejaParcouru = !cartes.length && selectionApercus(annonces, genre, new Set(), Infinity).length > 0;
     if (echec) pile.innerHTML = '<p class="apercu-vide">Les annonces n’ont pas pu être chargées. Réessaie dans un instant.</p>';
-    else if (!genre) pile.innerHTML = '<p class="apercu-vide">Choisis « Je cherche une femme » ou « Je cherche un homme ». Aucun compte n’est nécessaire pour regarder.</p>';
+    else if (!genre && !vitrine) pile.innerHTML = '<p class="apercu-vide">Choisis « Je cherche une femme » ou « Je cherche un homme ». Aucun compte n’est nécessaire pour regarder.</p>';
     else if (!charge) pile.innerHTML = '<p class="apercu-vide">Chargement des profils…</p>';
     else if (!cartes.length) pile.innerHTML = dejaParcouru
       ? '<p class="apercu-vide">Tu as parcouru les annonces disponibles.</p><p><button type="button" class="po-btn-verre" data-apercu-revoir>Revoir les annonces</button></p>'
       : '<p class="apercu-vide">Aucune annonce publique autorisée ne correspond à ce choix pour le moment.</p>';
-    else pile.innerHTML = cartes.map(carteApercu).join('');
-    bloc.querySelector('[data-apercu-plus]').hidden = echec || !charge || !genre || selectionApercus(annonces, genre, passes, Infinity).length <= limite;
+    else pile.innerHTML = cartes.map(vitrine ? carteVitrine : carteApercu).join('');
+    bloc.querySelector('[data-apercu-plus]').hidden = echec || !charge || (!genre && !vitrine) || selection(passes, Infinity).length <= limite;
   }
-  const choisirGenre = (g) => { if (!['femme', 'homme'].includes(g)) return; genre = g; retenir(g); limite = 6; afficher(); };
+  const choisirGenre = (g) => { if (!['femme', 'homme'].includes(g)) return; genre = g; retenir(g); limite = depart; afficher(); };
   function chercher(valeur) {
     const st = formulaire?.querySelector('[data-cherche-statut]');
-    if (!/^\d{1,10}$/.test(String(valeur || '').trim())) { if (st) st.textContent = 'Écris le numéro du profil.'; return; }
-    const ref = Number(valeur), a = annonces.find((p) => p.ref === ref);
-    if (!a) { if (st) st.textContent = `Le profil n° ${ref} n’est pas visible dans cet aperçu public.`; return; }
+    const ref = numeroProfil(valeur);
+    if (!ref) { if (st) st.textContent = 'Écris le numéro du profil.'; return; }
+    window.lfbEvent?.('recherche_profil');
+    const a = annonces.find((p) => p.ref === ref);
+    if (!a) {
+      if (membre) { location.assign(`/rencontres/swipe/?profil=${ref}`); return; }
+      if (st) st.innerHTML = `<span>Ce profil n’est pas affiché en public. S’il est toujours disponible, il t’attendra en premier dans Découvrir.</span> <a class="po-btn" href="/rencontres/?interet=${ref}#confier" data-vers-inscription="${ref}">Créer ma fiche gratuite</a>`;
+      return;
+    }
     if (st) st.textContent = '';
     annonces = [a, ...annonces.filter((p) => p !== a)]; passes.delete(ref); choisirGenre(a.genre);
     pile.querySelector(`[data-apercu-ref="${ref}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -70,13 +90,15 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
     const passer = e.target.closest('[data-apercu-passer]'); if (passer) { passes.add(Number(passer.dataset.apercuPasser)); afficher(); return; }
     if (e.target.closest('[data-apercu-revoir]')) {
       for (const a of annonces) if (a.genre === genre) passes.delete(a.ref);
-      limite = 6; afficher(); return;
+      limite = depart; afficher(); return;
     }
     const interet = e.target.closest('[data-apercu-interet]'); if (interet) {
       const ref = Number(interet.dataset.apercuInteret);
       if (membre) { location.assign(`/rencontres/swipe/?profil=${ref}`); return; }
+      if (vitrine) { versInscription(ref); return; }
       inviter(ref, interet); return;
     }
+    const inscrire = e.target.closest('[data-vers-inscription]'); if (inscrire) { e.preventDefault(); versInscription(Number(inscrire.dataset.versInscription)); return; }
     if (e.target.closest('[data-apercu-plus]')) { limite += 6; afficher(); }
     if (e.target.closest('[data-apercu-reessayer]')) charger();
   });
@@ -88,6 +110,7 @@ export async function monterApercuPublic(bloc, { membre = false } = {}) {
       const r = await Promise.race([api({ action: 'annonces_apercus' }), new Promise((_, rejeter) => { minuteur = setTimeout(() => rejeter(new Error('delai')), 15000); })]);
       if (requete !== version) return;
       if (!Array.isArray(r.annonces)) throw new Error('reponse_apercus_invalide');
+      if (vitrine) afficherInscrits(Number(r.inscrits));
       annonces = r.annonces; charge = true; statut.textContent = ''; afficher();
       const ref = new URLSearchParams(location.search).get('profil'); if (ref) chercher(ref);
     } catch {

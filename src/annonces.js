@@ -368,6 +368,7 @@ function appliquerInteret(box) {
   form.prepend(info);
   info.hidden = false;
   info.textContent = `Le profil n° ${ref} t’intéresse. Aucun intérêt n’a été envoyé. Crée ton profil ci-dessous ; tu pourras confirmer ton choix après son examen par Lamia.`;
+  const compte = document.createElement('a'); compte.className = 'text-link'; compte.href = `/mon-espace/?retour=${encodeURIComponent(`/rencontres/swipe/?profil=${ref}`)}`; compte.textContent = 'J’ai déjà un compte'; info.append(' ', compte);
 }
 
 async function monterFormulaireConnecte(box, { existant = null, token = null } = {}) {
@@ -453,11 +454,10 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     if (!form.querySelector('[name=genre]:checked')) manque('Femme ou homme', form.querySelector('[name=genre]')?.closest('label'));
     const naissance = verifierNaissance(f.birth_date.value);
     if (!naissance.ok) manque(naissance.error === 'mineur' ? 'Tu dois avoir 18 ans ou plus pour t’inscrire.' : 'Ta date de naissance : indique une date valide.', f.birth_date);
-    if (!f.origineCourte.value) manque('Ton origine', f.origineCourte);
-    // Ville, région et région d'origine obligatoires (29 déc. 2026).
+    // Région et origines : demandées juste après la création du compte (1er janv. 2027).
     if (!live && f.ville.value.trim().length < 2) manque('Ta ville', f.ville);
-    if (!live && f.regionResidence.value.trim().length < 2) manque('Ta région', f.regionResidence);
-    if (!live && f.villageOrigine.value.trim().length < 2) manque('Ta région ou ton village d’origine', f.villageOrigine);
+    if (!live && !f.pays.value) manque('Ton pays', f.pays);
+    if (f.recherche.value.trim() && f.recherche.value.trim().length < 20) manque('Ta phrase sur la personne recherchée : 20 caractères au moins, ou laisse vide', f.recherche);
     if (live && !f.tiktok_live.value.trim()) manque('Ton pseudo ou lien TikTok du live', f.tiktok_live);
     if (!live) {
       if (medias.length < 2) manque('2 photos de toi', $('[data-medias]', form).closest('label'));
@@ -583,7 +583,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
         live, tiktok_live: f.tiktok_live.value,
         action: 'annonce_deposer', prenom: f.prenom.value, genre: form.querySelector('[name=genre]:checked').value, birth_date: f.birth_date.value,
         ville: f.ville.value, pays: f.pays.value, profil: historique?.profil || f.profil.value, recherche: f.recherche.value,
-        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.[0]===f.origineCourte.value?historique.matching.origineTags:[f.origineCourte.value],zoneGeo:f.zoneGeo.value,regionResidence:f.regionResidence.value.trim(),villageOrigine:f.villageOrigine.value.trim()}, inscription_version: 2,
+        matching: {...(historique?.matching||{}),origineTags:historique?.matching?.origineTags?.length?historique.matching.origineTags:[f.origineCourte.value].filter(Boolean),situation:f.situation.value,...Object.fromEntries(['zoneGeo','regionResidence','villageOrigine'].map(k=>[k,f[k].value.trim()]).filter(([,v])=>v))}, inscription_version: 3,
         age_min: f.age_min.value, age_max: f.age_max.value, email: session.user.email, sans_reseau: sansReseau(), telephone: sansReseau() ? f.telephone.value : '',
         majeur: true, publication: true, identite_ok: Boolean(identite.length && f.identite_ok.checked), website: f.zz_site.value, anonyme_ok: f.anonyme_ok.checked, photo_partage: f.photo_partage.checked, interet_ref: f.interet_ref.value,
         medias: fichiers.map((x) => ({ role: x.role, type: typeDe(x.blob), size: x.blob.size })),
@@ -899,7 +899,7 @@ async function ouvrirFormulaire(ref) {
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 document.querySelectorAll('[data-annonce-ouvrir]').forEach((b) => b.addEventListener('click', () => ouvrirFormulaire()));
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-interet]'); if (b) interesse(b.dataset.interet); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-interet]'); /* la boîte du formulaire porte aussi data-interet : un clic dedans ne doit pas le recharger */ if (b && !b.matches('[data-annonce-box]')) interesse(b.dataset.interet); });
 // Bloquer ou signaler un profil depuis la liste (il faut être connecté).
 document.addEventListener('click', async (e) => {
   const bouton = e.target.closest('[data-liste-bloquer]');
@@ -919,7 +919,17 @@ document.addEventListener('click', async (e) => {
 const liste = document.querySelector('[data-annonces-liste]');
 if (liste) monterListe(liste);
 // « Créer mon profil » (bouton du haut, liens #confier) : le formulaire s'ouvre directement.
-const viaAncre = () => { if (location.hash === '#confier' && document.querySelector('[data-annonce-box]')) ouvrirFormulaire(); };
+const viaAncre = async () => {
+  const box = document.querySelector('[data-annonce-box]');
+  if (location.hash !== '#confier' || !box) return;
+  const voulu = new URLSearchParams(location.search).get('interet'); // « Dire Oui » depuis l'accueil
+  if (!/^[1-9]\d{0,9}$/.test(voulu || '')) return ouvrirFormulaire();
+  // Ce module peut être chargé deux fois (avec et sans version) : ne monter le formulaire qu'une fois par profil voulu.
+  if (box.dataset.interetOuvert === voulu) return;
+  box.dataset.interetOuvert = voulu;
+  if (await aDejaUnProfil()) return location.replace(`/rencontres/swipe/?profil=${voulu}`);
+  ouvrirFormulaire(voulu);
+};
 viaAncre();
 addEventListener('hashchange', viaAncre);
 
