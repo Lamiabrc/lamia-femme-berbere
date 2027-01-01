@@ -249,13 +249,17 @@ test('callback réel après remplacement photo : aucune écriture du statut A ap
   for (const changer of [false, true]) {
     const attente = differer(), statut = { textContent: 'statut actuel' }; let lecturesStatut = 0;
     const lectures = creerLecturesEspace({ direct: () => ({}), actionsGroupees: [] }); lectures.synchroniser(A);
-    const c = vm.createContext({ session: A, lecturesEspace: lectures, monProfil: () => attente.promise,
+    let courante = A;
+    const c = vm.createContext({ session: A, lecturesEspace: lectures, monProfil: () => attente.promise, render() {},
+      supabase: { auth: { getSession: async () => ({ data: { session: courante } }) } }, synchroniserSessionEspace: s => lectures.synchroniser(s),
       box: { querySelector: () => { lecturesStatut++; return statut; } },
     });
+    vm.runInContext('let choixPhotoJusqua = 0, renduDiffere = false, compteAffiche = session.user.id;' + entre('const sessionFraiche =', 'const jetonFrais =') + entre('async function profilApresPhoto(', 'const reprendreRendu ='), c);
     vm.runInContext(`globalThis.apres = ${callback};`, c);
     const p = c.apres();
-    if (changer) lectures.synchroniser(B);
+    if (changer) { courante = B; vm.runInContext(`compteAffiche = ${JSON.stringify(B.user.id)}`, c); lectures.synchroniser(B); }
     attente.resolve(); await p;
+    if (changer) assert.equal(lectures.capturer(B).courante(), true);
     assert.equal(lecturesStatut, changer ? 0 : 1);
     assert.equal(statut.textContent, changer ? 'statut actuel' : '✓ Ta photo a été remplacée.');
   }

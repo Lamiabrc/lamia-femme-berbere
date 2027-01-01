@@ -120,6 +120,33 @@ let minuterieDiscussions = null;
 // Photos des matchs (Passion, ou achetées), par numéro : affichées aussi en tête de la discussion (17 nov. 2026).
 const photosMatch = new Map();
 
+// Choix d'une photo en cours (1er janv. 2027). Sur Android, la galerie ou l'appareil photo passe l'appli en arrière-plan ;
+// au retour, Supabase renvoie SIGNED_IN et render() redessinait le profil : les photos choisies disparaissaient avant l'envoi.
+// Tant que la personne choisit, prépare ou envoie ses photos, on attend pour redessiner.
+let choixPhotoJusqua = 0, renduDiffere = false;
+const CHAMP_PHOTO = '[data-ajout-medias], [data-remplacement-fichier]';
+const photoEnCours = () => {
+  const box = $('[data-espace-profil]');
+  if (!box?.querySelector(CHAMP_PHOTO)) return false;
+  return Date.now() < choixPhotoJusqua || Boolean(box.querySelector('[data-ajout-medias]:disabled, [data-ajout-liste] li, [data-remplacement-fichier]'));
+};
+// Jamais la session d'un autre compte : si le compte a changé entre-temps, on s'arrête.
+const sessionFraiche = async (ouverte) => { const { data } = await supabase.auth.getSession(); return data?.session?.user?.id === ouverte.user.id ? data.session : null; };
+const jetonFrais = (session) => async () => { const s = await sessionFraiche(session); if (!s) throw Object.assign(new Error('login_required'), { code: 'login_required' }); return s.access_token; };
+async function profilApresPhoto(session) {
+  const s = await sessionFraiche(session);
+  if (!s || s.user.id !== compteAffiche) return false;
+  renduDiffere = false; choixPhotoJusqua = 0;
+  if (synchroniserSessionEspace(s)) render();
+  await monProfil(s);
+  return lecturesEspace.capturer(s).courante();
+}
+const reprendreRendu = () => { if (renduDiffere && !photoEnCours()) { renduDiffere = false; render(); } };
+document.addEventListener('click', (e) => { if (e.target.matches?.(CHAMP_PHOTO)) choixPhotoJusqua = Date.now() + 10 * 60e3; }, true);
+// Après le choix, on laisse le temps de lire un éventuel refus (« format non accepté ») avant de redessiner.
+document.addEventListener('change', (e) => { if (e.target.matches?.(CHAMP_PHOTO)) choixPhotoJusqua = Date.now() + 8000; }, true);
+document.addEventListener('cancel', (e) => { if (e.target.matches?.(CHAMP_PHOTO)) { choixPhotoJusqua = 0; reprendreRendu(); } }, true);
+
 // Revenir là où on allait après la connexion (ex. l'invitation dans l'espace couple), même après le lien reçu par email.
 try { const r = retourCompte(new URLSearchParams(location.search).get('retour')); if (r) localStorage.setItem('lfb-retour', r); } catch { /* */ }
 async function render() {
@@ -393,7 +420,7 @@ const ETAT_PROFIL = { a_verifier: 'En cours de vérification', publiee: 'Profil 
 const LECTURES_GROUPEES = new Set(['annonce_coaching', 'annonce_beta_moi', 'annonce_mes_blocages', 'annonce_mes_fiches_outil', 'annonce_propositions', 'annonce_avis_lamia', 'annonce_interets_recus', 'annonce_discussions', 'annonce_mes_photos']);
 const lecturesEspace = creerLecturesEspace({ direct: appelProfilDirect, actionsGroupees: LECTURES_GROUPEES });
 function synchroniserSessionEspace(session, options) {
-  if (!lecturesEspace.synchroniser(session, options)) return;
+  if (!lecturesEspace.synchroniser(session, options)) return false;
   generationRenduEspace++;
   reinitialiserAbonnement();
   clearInterval(minuterieDiscussions); minuterieDiscussions = null;
@@ -411,6 +438,7 @@ function synchroniserSessionEspace(session, options) {
   }
   for (const selecteur of ['[data-espace-discussion-bloc]', '[data-espace-blocages]', '[data-espace-beta]', '[data-espace-moderateur]', '[data-incomplet-bloc]', '[data-sincerite-bloc]']) { const box = $(selecteur); if (box) box.hidden = true; }
   for (const selecteur of ['[data-espace-email]', '[data-espace-nom]']) { const e = $(selecteur); if (e) e.textContent = ''; }
+  return true;
 }
 function appelProfil(body, session, options) { return lecturesEspace.lire(body, session, options); }
 async function appelProfilDirect(body, session) {
@@ -663,9 +691,9 @@ async function monProfil(session, { forcer = true } = {}) {
         try {
           const { monterRemplacementPhoto } = await import('/assets/annonces.js');
           if (!lecture.courante()) return;
-          await monterRemplacementPhoto(zone, { token: session.access_token, photoId: changer.dataset.photoChanger || changer.dataset.photoRemplacer,
-            apres: async () => { await monProfil(session); if (!lecturesEspace.capturer(session).courante()) return; const st = box.querySelector('[data-profil-statut]'); if (st) st.textContent = '✓ Ta photo a été remplacée.'; },
-            annuler: () => { zone.hidden = true; changer.focus(); } });
+          await monterRemplacementPhoto(zone, { token: jetonFrais(session), photoId: changer.dataset.photoChanger || changer.dataset.photoRemplacer,
+            apres: async () => { if (!await profilApresPhoto(session)) return; const st = box.querySelector('[data-profil-statut]'); if (st) st.textContent = '✓ Ta photo a été remplacée.'; },
+            annuler: () => { zone.hidden = true; changer.focus(); choixPhotoJusqua = 0; reprendreRendu(); } });
           zone.scrollIntoView({ behavior:'smooth', block:'center' });
         } catch { zone.textContent = 'Le choix de la nouvelle photo ne s’ouvre pas. Réessaie dans un instant.'; }
         return;
@@ -700,7 +728,7 @@ async function monProfil(session, { forcer = true } = {}) {
       if (location.hash === '#photos') box.querySelector('#photos')?.scrollIntoView({block:'start'});
     }
     { const zm = box.querySelector('[data-profil-medias]');
-      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); if (!lecture.courante()) return; await monterAjoutMedias(zm, { token: session.access_token, deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: async (v) => { await monProfil(session); if (!lecturesEspace.capturer(session).courante()) return; const st = box.querySelector('[data-ajout-statut]') || box.querySelector('[data-profil-statut]'); if (st) st.textContent = v.erreur || (v.photos < 2 ? '✓ Ta première photo est reçue. Ajoute la seconde quand tu veux.' : '✓ Tes photos sont enregistrées.'); } }); if (!lecture.courante()) return; if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
+      if (zm) { const { monterAjoutMedias } = await import('/assets/annonces.js'); if (!lecture.courante()) return; await monterAjoutMedias(zm, { token: jetonFrais(session), deja: p.photos || 0, remplacement: Boolean(p.photos_moderation), apres: async (v) => { if (!await profilApresPhoto(session)) return; const st = box.querySelector('[data-ajout-statut]') || box.querySelector('[data-profil-statut]'); if (st) st.textContent = v.erreur || (v.photos < 2 ? '✓ Ta première photo est reçue. Ajoute la seconde quand tu veux.' : '✓ Tes photos sont enregistrées.'); } }); if (!lecture.courante()) return; if (location.hash === '#photos') zm.closest('section').scrollIntoView({ block: 'center' }); } }
     box.querySelector('[data-affichage]')?.addEventListener('click', async (e) => {
       const oui = e.target.closest('[data-affichage-oui]'), non = e.target.closest('[data-affichage-non]');
       if (!oui && !non) return;
@@ -1144,7 +1172,15 @@ if (/[#&]error_code=otp_expired\b/.test(location.hash)) {
   st?.closest('form')?.scrollIntoView({ block: 'center' });
   history.replaceState(null, '', location.pathname);
 }
-supabase.auth.onAuthStateChange((event, session) => { synchroniserSessionEspace(session); if (event === 'PASSWORD_RECOVERY') recovering = true; if (!session) effacerCouple(); else lireCouple(session.user?.id); render(); });
+let compteAffiche = null;
+supabase.auth.onAuthStateChange((event, session) => {
+  if (session && session.user?.id === compteAffiche && event !== 'PASSWORD_RECOVERY' && photoEnCours()) { renduDiffere = true; return; }
+  compteAffiche = session?.user?.id || null;
+  synchroniserSessionEspace(session);
+  if (event === 'PASSWORD_RECOVERY') recovering = true;
+  if (!session) effacerCouple(); else lireCouple(session.user?.id);
+  render();
+});
 render();
 
 // Fiche créée en live avec Lamia, reliée à ce compte depuis le lien personnel.

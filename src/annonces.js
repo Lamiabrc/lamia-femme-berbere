@@ -256,7 +256,8 @@ export function formulaireHtml() {
 // qui peut disparaître pendant qu'on remplit le formulaire (l'envoi échouait alors sans bruit). Les photos sont aussi réduites.
 async function enMemoire(f, max = 1600) {
   const type = typeDe(f), nom = f.name || 'fichier';
-  if (type.startsWith('image/') && !/gif/.test(type)) {
+  // Certaines galeries Android donnent la photo sans format ni extension : si le téléphone sait la lire, c'est une photo.
+  if ((type.startsWith('image/') && !/gif/.test(type)) || type === 'application/octet-stream') {
     try {
       const img = await createImageBitmap(f);
       const k = Math.min(1, max / Math.max(img.width, img.height));
@@ -399,10 +400,12 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
     if(envoi)return say(st,'Termine l’envoi en cours avant de modifier tes photos.');
     const choisis = [...e.target.files]; e.target.value = '';
     if (!choisis.length) return;
-    if(choisis.some(f=>!PHOTOS_OK.includes(typeDe(f))))return say(st,'Choisis une photo JPG, PNG, WebP ou HEIC. Ce fichier n’est pas une photo acceptée.',true);
     say(st, 'Préparation de tes photos…');
     let nouveaux;
     try { nouveaux = await copier(choisis, 1600); } catch { return say(st, 'Cette photo ne peut pas être lue par ton téléphone. Choisis-la à nouveau, ou prends une autre photo.', true); }
+    // Le format se juge après conversion en JPG, pas sur le nom donné par la galerie.
+    const refus = nouveaux.map(problemePhoto).find(Boolean);
+    if (refus) return say(st, refus, true);
     const tous = [...medias, ...nouveaux].filter((f) => !typeDe(f).startsWith('video/'));
     if (tous.length < medias.length + nouveaux.length) say(st, 'Les vidéos ne sont pas acceptées : choisis 2 photos de toi.', true);
     else if (tous.length > 2) say(st, 'Deux photos au maximum : j’ai gardé les deux dernières.');
@@ -1087,7 +1090,9 @@ async function envoyerFichierPhoto(up, blob) {
   throw Object.assign(new Error(code), { code });
 }
 // Ajouter ses photos (espace membre, fiche du live) : 2 photos de soi. Elles restent privées.
-export async function monterAjoutMedias(box, { token, deja = 0, remplacement = false, apres = () => {} }) {
+// Le jeton peut être une fonction : si la connexion se renouvelle pendant que la galerie est ouverte, l'envoi prend le nouveau.
+const jetonActuel = async (token) => (typeof token === 'function' ? token() : token);
+export async function monterAjoutMedias(box, { token: source, deja = 0, remplacement = false, apres = () => {} }) {
   const manque = Math.max(1, 2 - deja);
   box.innerHTML = `<label class="annonce-depot">＋ ${remplacement ? (deja ? 'Choisir la photo de remplacement' : 'Choisir une ou deux photos de remplacement') : deja ? 'Ajouter ma 2e photo' : 'Choisir une ou deux photos'}<input type="file" accept="image/*" multiple data-ajout-medias></label>
     <ul class="annonce-apercu" data-ajout-liste></ul>
@@ -1115,7 +1120,9 @@ export async function monterAjoutMedias(box, { token, deja = 0, remplacement = f
   bouton.addEventListener('click', async () => {
     if (enCours || !pret()) return;
     bloquer(true); say(st, 'Envoi en cours…');
+    let token;
     try {
+      token = await jetonActuel(source);
       const r = await api({ action: 'annonce_ajouter_medias', medias: choix.map((f) => ({ role: 'media', type: typeDe(f), size: f.size })) }, token);
       for (const [i, up] of (r.uploads || []).entries()) {
         await envoyerFichierPhoto(up, choix[i]);
@@ -1133,7 +1140,7 @@ export async function monterAjoutMedias(box, { token, deja = 0, remplacement = f
   });
 }
 
-export async function monterRemplacementPhoto(box, { token, photoId, apres = () => {}, annuler = () => {} }) {
+export async function monterRemplacementPhoto(box, { token: source, photoId, apres = () => {}, annuler = () => {} }) {
   box.dataset.envoi = 'non';
   box.innerHTML = `<h3>Remplacer cette photo</h3><p>Choisis une nouvelle photo de toi, visage visible. Ta photo actuelle reste en place pendant l’envoi.</p><label class="annonce-depot">＋ Choisir la nouvelle photo<input type="file" accept="image/*" data-remplacement-fichier></label><ul class="annonce-apercu" data-remplacement-apercu></ul><button class="btn btn-ink" type="button" data-remplacement-envoyer disabled>Enregistrer la nouvelle photo</button><button class="link-button" type="button" data-remplacement-annuler>Annuler</button><p class="form-status" role="status" aria-live="polite" data-remplacement-statut></p>`;
   const input = $('[data-remplacement-fichier]', box), bouton = $('[data-remplacement-envoyer]', box), retour = $('[data-remplacement-annuler]', box), st = $('[data-remplacement-statut]', box);
@@ -1150,7 +1157,9 @@ export async function monterRemplacementPhoto(box, { token, photoId, apres = () 
   bouton.addEventListener('click', async () => {
     if (!photo || box.dataset.envoi === 'oui') return;
     box.dataset.envoi = 'oui'; box.querySelectorAll('button,input').forEach(el => { el.disabled = true; }); say(st, 'Envoi de la nouvelle photo…');
+    let token;
     try {
+      token = await jetonActuel(source);
       if (!envoi) envoi = { ...await api({ action: 'annonce_remplacer_photo', photo_id: photoId, type: typeDe(photo), size: photo.size }, token), envoye: false };
       if (!envoi.envoye) { await envoyerFichierPhoto(envoi.upload, photo); envoi.envoye = true; }
       const resultat = await api({ action: 'annonce_remplacer_photo_finir', remplacement: envoi.remplacement }, token);
