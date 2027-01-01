@@ -29,7 +29,7 @@ test('l’onglet Ventes additionne abonnements, unité et soirées payantes', as
   assert.deepEqual(v.formules.map((f) => [f.nom, f.abonnes]), [['Passion', 1], ['Prestige', 1]]);
   assert.equal(v.lignes[0].service, 'Abonnement Prestige');
   assert.equal(v.lignes.length, 5); // la soirée gratuite ne compte pas
-  assert.equal(v.services.find((s) => s.service === 'Passage en priorité en live').montant, 500); // prix du catalogue si le montant manque
+  assert.equal(v.services.find((s) => s.service === 'Présenté·e dans le live, sans photo').montant, 500); // prix du catalogue si le montant manque
   assert.deepEqual(v.a_livrer.map((x) => x.id), ['u2']);
 });
 

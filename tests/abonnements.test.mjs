@@ -240,7 +240,8 @@ test('Prestige : -20 % sur le love coaching ; le passage en priorité en live ne
   assert.equal(prixCoaching(unite('sauver_couple'), formule('prestige')), 7120);
   assert.equal(prixCoaching(unite('sauver_couple'), formule('passion')), 8900);
   assert.equal(prixCoaching(unite('speed_dating'), formule('prestige')), 1200);
-  assert.equal(unite('live_priorite').horsVente, true);
+  assert.equal(unite('live_priorite').horsVente, undefined);
+  assert.deepEqual([unite('live_priorite').prix, unite('live_photo').prix, unite('live_photo').depuisEspace], [500, 900, true]);
 });
 
 test('Passion → abonnement Couple : seulement avec l’accord, prix Couple à la prochaine échéance, pas pour l’annuel', async () => {

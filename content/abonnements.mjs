@@ -35,8 +35,10 @@ export const UNITES = [
   // Soirée à deux à distance (Lamia, 17 nov. 2026) : incluse dans les abonnements Couple, ou vendue seule.
   // 6 € la soirée (grille couples du 28 nov. 2026) : l'abonnement Amour à 9,90 € les inclut sans limite.
   { id: 'soiree_distance', nom: 'Une soirée à deux à distance', prix: 600, couple: true, texte: 'Votre salle virtuelle rien qu’à vous deux, pendant 2 heures, avec le fond de soirée que vous choisissez et le programme d’amour pour vous guider. Incluse avec l’abonnement Couple. Vous réservez dans Notre couple, onglet Moments.' },
-  // Plus vendu depuis le 15 nov. 2026 (Lamia ne vend rien en live) ; gardé pour lire d'anciens achats.
-  { id: 'live_priorite', nom: 'Passage en priorité en live', prix: 500, horsVente: true, texte: 'Lamia présente ton annonce en priorité à son prochain live.' },
+  // Remis en vente le 1er janv. 2027 (Lamia) : visible dans l'appli à côté de la mise en avant, même si elle présente
+  // encore gratuitement en live tant que la demande est faible. Sans photo, ou avec photo (consentement dans le texte).
+  { id: 'live_priorite', nom: 'Présenté·e dans le live, sans photo', prix: 500, depuisEspace: true, court: 'Lamia présente ton profil à son prochain live, sans photo, sans prénom ni contact.', texte: 'Lamia présente ton profil en priorité à son prochain live, anonymement : sans photo, sans prénom ni contact, seulement ton numéro de profil et ce que tu cherches.' },
+  { id: 'live_photo', nom: 'Présenté·e dans le live avec ta photo', prix: 900, depuisEspace: true, court: 'Lamia présente ton profil à son prochain live avec ta photo, sans prénom ni contact.', texte: 'Lamia présente ton profil en priorité à son prochain live avec une de tes photos, à l’écran, sans prénom ni contact. En achetant, tu acceptes que cette photo soit montrée pendant le live ; tu peux écrire à Lamia pour annuler avant le passage.' },
   // S'achètent seulement depuis Mon espace : ils concernent un compte, un match ou une discussion.
   // Plus vendu depuis le 28 nov. 2026 : on ne fait pas payer pour prolonger une conversation.
   { id: 'prolonger_discussion', nom: 'Prolonger la discussion', prix: 300, jours: 7, horsVente: true, depuisEspace: true, texte: '7 jours de plus avec ton match, pour vous deux. Depuis ta discussion, dans Mon espace.' },
