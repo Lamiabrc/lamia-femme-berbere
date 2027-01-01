@@ -311,3 +311,13 @@ test('mesure du vrai parcours : enums seuls, étapes réussies et activation con
     assert.ok(mesures.every((args) => args.length === 1)); assert.doesNotMatch(JSON.stringify(mesures), /5020|adresse|example|mot-de-passe|jeton|birth_date/);
   } finally { delete contexte.window; }
 });
+
+test('photos : avertit dans le navigateur de TikTok ou Instagram, pas dans Chrome', () => {
+  contexte.URL = URL; const { avisNavigateurIntegre } = contexte;
+  const url = 'https://lamia-femme-berbere.com/rencontres/confirmer/?n=1&t=x';
+  const a = avisNavigateurIntegre('Mozilla/5.0 (Linux; Android 13) musical_ly_2023', url);
+  assert.match(a, /navigateur de TikTok/);
+  assert.match(a, /intent:\/\/lamia-femme-berbere\.com\/rencontres\/confirmer\/\?n=1&t=x#Intent/);
+  assert.match(avisNavigateurIntegre('Mozilla/5.0 (iPhone) Instagram 300', url), /Safari/);
+  assert.equal(avisNavigateurIntegre('Mozilla/5.0 (Linux; Android 13) Chrome/120', url), '');
+});

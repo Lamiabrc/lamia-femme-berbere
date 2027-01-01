@@ -218,6 +218,18 @@ function afficherFiche(d) {
   monterSimple(d);
 }
 
+// Navigateur de TikTok, Instagram, Facebook… : l'ajout de photos y est souvent bloqué (1er janv. 2027, membre bloquée
+// depuis un lien TikTok). On le dit avant le choix des photos, avec un lien à ouvrir dans Chrome ou Safari.
+const APPLI_INTEGREE = [[/musical_ly|BytedanceWebview|TikTok|trill/i, 'TikTok'], [/Instagram/i, 'Instagram'], [/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i, 'Facebook'], [/Snapchat/i, 'Snapchat']];
+export function avisNavigateurIntegre(ua = globalThis.navigator?.userAgent || '', url = globalThis.location?.href || '') {
+  const app = APPLI_INTEGREE.find(([re]) => re.test(ua));
+  if (!app) return '';
+  const android = /Android/i.test(ua);
+  let chrome = '';
+  try { const u = new URL(url); chrome = android ? `<a class="po-btn" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end">Ouvrir dans Chrome</a>` : ''; } catch { /* */ }
+  const consigne = android ? 'touche ⋮ en haut à droite, puis « Ouvrir dans le navigateur »' : 'touche … ou l’icône de partage, puis « Ouvrir dans Safari »';
+  return `<div class="confirmer-erreur" role="alert" data-appli-photos><p><strong>Tu es dans le navigateur de ${app[1]} : il bloque souvent l’ajout de photos.</strong></p><p>Pour ajouter tes photos, ouvre cette page dans ${android ? 'Chrome' : 'Safari'} : ${consigne}. Ta fiche et ton compte sont gardés.</p><p class="confirmer-actions">${chrome}<button type="button" class="po-btn-verre" data-copier-lien>Copier le lien</button></p></div>`;
+}
 const htmlChoixPhotos = `<p>Ajoute <strong>2 photos réelles de toi, avec ton visage visible</strong>. Elles restent privées et ne sont pas publiées dans les profils. Lamia examine ton profil avant sa publication.</p><label class="annonce-depot">＋ Choisir mes 2 photos<input type="file" accept="image/*" multiple hidden data-e3-fichiers></label><ul class="annonce-apercu" data-e3-liste></ul><p class="confirmer-note" role="status" data-e3-msg></p>`;
 async function installerChoixPhotos(z, etat, { minimum = 2, bouton, suite, chargerOutils = () => import('/assets/annonces.js') }) {
   const ul = z.querySelector('[data-e3-liste]'), msg = z.querySelector('[data-e3-msg]'), input = z.querySelector('[data-e3-fichiers]');
@@ -349,7 +361,7 @@ function parcours(z, finir, annuler = () => {}, chargerOutils = () => import('/a
       if (!etat.session || !verifierNaissance(etat.birth_date).ok) { aller(2); return; }
       noter('fiche_photos_ouvertes');
       const minimum = Math.max(0, 2 - (options.photosNombre || 0)), r = revision;
-      z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Lamia les examine avant la publication de ton profil.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos pour examen' : 'Envoyer mon profil pour examen'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
+      z.innerHTML = `${entete(4, 'Tes 2 photos réelles')}${minimum ? avisNavigateurIntegre() : ''}${etat.session.user.email ? `<p>Compte connecté : <strong>${esc(etat.session.user.email)}</strong>.</p>` : ''}${minimum ? htmlChoixPhotos : '<p>Tes 2 photos sont déjà reçues. Lamia les examine avant la publication de ton profil.</p>'}<p class="confirmer-actions"><button type="button" class="po-btn" data-photos-ok${minimum && etat.photos.length < minimum ? ' disabled' : ''}>${minimum ? 'Envoyer mes photos pour examen' : 'Envoyer mon profil pour examen'}</button></p><p class="confirmer-note" role="status" data-final-msg></p><p><a class="confirmer-lien" href="/mon-espace/?retour=${encodeURIComponent(location.pathname + location.search)}">Changer de compte / me reconnecter</a></p>`;
       const bouton = z.querySelector('[data-photos-ok]'), msg = z.querySelector('[data-final-msg]');
       bouton.addEventListener('click', async () => {
         if (bouton.disabled) return;
@@ -391,3 +403,14 @@ zone.addEventListener('submit', (e) => {
 
 if (!n || !t) zone.innerHTML = `<p class="confirmer-erreur">${esc(ERREURS.lien_invalide)}</p>`;
 else agir('annonce_fiche_outil');
+
+globalThis.document?.addEventListener?.('click', async (e) => {
+  const b = e.target.closest?.('[data-copier-lien]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(location.href); } catch {
+    const t = document.createElement('textarea'); t.value = location.href; document.body.append(t); t.select();
+    try { document.execCommand('copy'); } catch { /* */ }
+    t.remove();
+  }
+  b.textContent = 'Lien copié : colle-le dans ' + (/Android/i.test(navigator.userAgent) ? 'Chrome' : 'Safari');
+});
