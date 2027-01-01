@@ -46,6 +46,7 @@ test('toutes les pages HTML partagent le socle TAYRI, y compris produits et outi
   for (const f of files(DIST).filter((x) => x.endsWith('.html'))) {
     const html = readFileSync(f, 'utf8');
     if (!/<html\b/i.test(html)) continue; // fichier de vérification Google, pas un écran
+    if (f.endsWith('ecran-debat.html')) continue; // écran capturé pendant le live : volontairement sans menu
     assert.match(html, /class="[^"]*\btayri-shell\b/, `cadre absent : ${f}`);
     assert.match(html, /href="\/assets\/tayri\.css(?:\?[^\"]*)?"/, `style absent : ${f}`);
     assert.match(html, /data-tayri-univers="[a-z]+"/, `univers absent : ${f}`);

@@ -528,6 +528,14 @@
       <p class="aide">Chaque abonné Prestige est présenté une fois par mois en live. « Montrer à l’écran » l’affiche dans ta console et le compte comme présenté.</p>
       <ul class="tdb-retraits" data-prestige-liste></ul>
     </div>
+    <div class="tdb-carte" data-debat-admin>
+      <div class="tdb-entete"><h2 style="margin-top:0">Le débat de ce soir</h2><a class="btn btn-line" href="/ecran-debat/" target="_blank" rel="noopener">Mode Live Écran</a></div>
+      <p class="aide">Écris ou colle ta question, ou choisis une idée. Elle s’affiche sur TAYRI et sur l’écran du live.</p>
+      <p class="tdb-raccourcis"><button type="button" class="btn btn-line" data-debat-idees="tous">Générer des thèmes</button><button type="button" class="btn btn-line" data-debat-idees="diaspora">Générer des thèmes spéciaux Diaspora</button></p>
+      <div class="tdb-raccourcis" data-debat-liste></div>
+      <form data-debat-form class="tdb-coaching-form"><label>La question<input name="question" maxlength="180" minlength="10" required></label><label>Profil du soir <small>(facultatif)</small><input name="code" maxlength="14" placeholder="402"></label><button class="btn btn-ink" type="submit">Publier le débat</button><button class="btn btn-line" type="button" data-debat-fermer hidden>Retirer</button></form>
+      <p class="aide" role="status" data-debat-statut></p><div data-debat-resultats></div>
+    </div>
     <details class="tdb-carte tdb-bilan-pli tdb-mon-live" data-mon-live>
       <summary><h2>Mon live dans l’appli</h2> <span class="aide" data-mon-live-etat>…</span></summary>
       <p class="aide">Colle le lien de ton live Facebook : les membres le regardent dans la rubrique Live de l’appli et t’envoient leurs questions (elles arrivent dans ta console). YouTube s’affiche tout seul.</p>

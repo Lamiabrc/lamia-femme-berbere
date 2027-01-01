@@ -1,0 +1,18 @@
+/* Mode Live Écran : capture Streamlabs en 1920x1080 ou 1080x1920. Aucun bouton, aucune donnée privée. */
+@font-face { font-family: Ecran; src: url("/fonts/nunito-700-normal.woff2") format("woff2"); font-weight: 400 700; }
+@font-face { font-family: Ecran; src: url("/fonts/nunito-800-normal.woff2") format("woff2"); font-weight: 800 900; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { display: grid; grid-template-rows: 1fr auto; background: radial-gradient(circle at 50% 30%, #17295c, #071435 75%); color: #fff; font-family: Ecran, system-ui, sans-serif; text-align: center; }
+main { display: grid; align-content: center; justify-items: center; gap: 4vmin; padding: 5vmin 6vmin; min-height: 0; }
+.marque { padding: 1.2vmin 4vmin; border: .3vmin solid #d9b765; border-radius: 99vmin; color: #f6e3b0; font-size: 4vmin; font-weight: 700; }
+h1 { max-width: 24ch; font-size: 9vmin; font-weight: 800; line-height: 1.14; text-wrap: balance; }
+h1.long { font-size: 7.4vmin; max-width: 30ch; }
+.votes { display: flex; gap: 2.5vmin; }
+.votes span { padding: 1.4vmin 4.5vmin; border-radius: 99vmin; background: #8a1638; font-size: 4.4vmin; font-weight: 800; }
+footer { display: grid; gap: 1vmin; padding: 3vmin 4vmin; border-top: .5vmin solid #d9b765; background: #fffaf0; color: #2f2b3d; }
+.accroche { font-size: 4.6vmin; font-weight: 800; } .accroche strong { color: #8a1638; }
+.pays { font-size: 3.1vmin; font-weight: 700; }
+.bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vmin 4vmin; font-size: 3.6vmin; font-weight: 700; }
+.bas b { color: #8a1638; font-size: 4.6vmin; }
+[hidden] { display: none !important; }

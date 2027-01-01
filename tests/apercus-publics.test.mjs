@@ -10,7 +10,7 @@ const ligne = (overrides = {}) => ({ ref: 42, genre: 'femme', birth_date: '1994-
 test('aperçu public : liste blanche sans nom, ville, coordonnées, fichier ni texte libre', () => {
   const perso = { prenom: 'Prénom Privé', nom: 'Nom Privé', ville: 'Ville Privée', email: 'adresse@example.test', phone: '+33123456789', profil: 'Je suis Prénom Privé, adresse@example.test, du village Privé', recherche: 'Joignez-moi au +33123456789', medias: [{ url: '/photo-privee.jpg' }], matching: { profession: 'Métier précis', villageOrigine: 'Village Privé' } };
   const p = apercuPublic(ligne(perso), date);
-  assert.deepEqual(Object.keys(p).sort(), ['age', 'examine', 'genre', 'identite_verifiee', 'pays', 'presentation', 'ref']);
+  assert.deepEqual(Object.keys(p).sort(), ['age', 'examine', 'genre', 'identite_verifiee', 'pays', 'presentation', 'projet', 'ref']);
   assert.equal(p.pays, 'Algérie'); assert.equal(p.age, 32); assert.equal(p.identite_verifiee, false);
   const json = JSON.stringify(p), html = carteApercu({ ...p, ...perso });
   for (const secret of ['Privé', 'example.test', '+33123456789', '/photo-privee', 'Métier précis']) { assert.ok(!json.includes(secret)); assert.ok(!html.includes(secret)); }

@@ -4,7 +4,7 @@ export const EVENEMENTS_MESURE = Object.freeze([
   'clic_boutique', 'clic_produit', 'entree_bal', 'test_camera', 'clic_payer', 'payer_sans_cgv',
   'payer_contact_invalide', 'paiement_erreur', 'inscription_etape_1', 'inscription_etape_2',
   'inscription_etape_3', 'annonce_deposee', 'inscription_engagement', 'interet_profil',
-  'recherche_profil', 'swipe_invite_coeur', 'swipe_interesse', 'abonnement',
+  'recherche_profil', 'debat_vote', 'swipe_invite_coeur', 'swipe_interesse', 'abonnement',
   'fiche_parcours_ouvert', 'fiche_infos_confirmees', 'fiche_email_valide', 'fiche_acces_confirme',
   'fiche_photos_ouvertes', 'fiche_activation_confirmee', 'parcours_libre_choisi', 'parcours_lamia_choisi',
 ]);
