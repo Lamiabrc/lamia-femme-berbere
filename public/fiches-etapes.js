@@ -44,6 +44,18 @@ export function etapesFiche(form) {
     return champ.closest('fieldset') || champ.closest('label') || champ.closest('.cp-cases');
   };
   for (const nom of RETIRES) bloc(nom)?.remove();
+  // « Niveau universitaire » doublait « Études », qui propose déjà Bac+1… Doctorat (Lamia, 1er janv. 2027) :
+  // caché, il suit « Études » pour que la valeur enregistrée reste juste.
+  const detail = form.elements.m_niveauEtudeDetail, etudes = form.elements.etudes;
+  if (detail && etudes) {
+    const b = bloc('m_niveauEtudeDetail'); if (b) { b.hidden = true; b.dataset.feCache = '1'; }
+    const suivre = () => {
+      const v = UNIV.includes(etudes.value) && etudes.value !== 'Universitaire' ? etudes.value : '';
+      if ([...(detail.options || [])].some((o) => o.value === v) || detail.tagName !== 'SELECT') detail.value = v;
+    };
+    if (etudes.value) suivre();
+    etudes.addEventListener('change', suivre);
+  }
   const conditions = () => { for (const [nom, ok] of Object.entries(SI)) { const b = bloc(nom); if (b) b.hidden = !ok(form.elements); } };
   for (const [nom, texte] of Object.entries(LIBELLES)) {
     const b = bloc(nom); if (!b) continue;
