@@ -1307,7 +1307,7 @@ function profilComplet(a) {
   const reponses = Object.entries(m).filter(([k]) => !CACHES.has(k)).map(([k, v]) => [LIBELLES[k] || k, v]);
   const badges = [a.identite_verifiee_at ? 'pièce d’identité validée' : '', a.recommande_at ? 'recommandé' : '',  a.visible_anonyme === false ? 'masqué dans les profils' : '', a.outil_id || a.exportee_at ? 'importé dans l’outil' : 'pas encore importé dans l’outil'].filter(Boolean).join(' · ');
   return `<article class="profil-complet"><h4>Profil n° ${esc(a.ref)}${a.pause_at ? ' · rencontres en pause' : ''}</h4><p class="aide">${esc(badges)}</p>
-    ${rendreModerationPhotos(a)}
+    ${a.status !== 'retiree' && (a.medias || []).some((x) => x.kind === 'photo') ? '<p class="aide">Photos : à accepter ou refuser en haut de la fiche.</p>' : rendreModerationPhotos(a)}
     ${videos ? `<div class="profil-medias">${videos}</div>` : ''}
     ${a.profil ? `<h5>Qui je suis</h5><p>${esc(a.profil)}</p>` : ''}${a.recherche ? `<h5>Qui je cherche${a.age_min || a.age_max ? ` · ${esc(a.age_min || 18)} à ${esc(a.age_max || 99)} ans` : ''}</h5><p>${esc(a.recherche)}</p>` : ''}
     <dl class="profil-champs">${lignesProfil([['Prénom', a.prenom], ['Âge', a.age], ['Genre', a.genre], ['Ville', a.ville], ['Pays', a.pays], ['Situation', a.situation], ['Email', a.email], ['Téléphone', a.phone], ...reponses, ['Ma note', a.note_lamia]])}</dl></article>`;
@@ -1358,6 +1358,9 @@ function rendreDetail(d) {
   const photosHaut = (() => {
     const l = (d.annonces || []).flatMap((a) => (a.medias || []).filter((m) => m.kind === 'photo' && m.url).map((m) => ({ ...m, ref: a.ref, prenom: a.prenom })));
     if (!l.length) return (d.annonces || []).length ? '<div class="tdb-carte fiche-photos-haut"><p class="aide">Aucune photo sur ce profil.</p></div>' : '';
+    // Accepter ou refuser chaque photo directement en haut de la fiche (Lamia, 1er janv. 2027).
+    const aControler = (d.annonces || []).filter((a) => a.status !== 'retiree' && (a.medias || []).some((m) => m.kind === 'photo'));
+    if (aControler.length) return `<div class="tdb-carte fiche-photos-haut">${aControler.map((a) => rendreModerationPhotos(a)).join('')}</div>`;
     return `<div class="tdb-carte fiche-photos-haut"><div class="fiche-photos-bande">${l.map((m, i) => `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="Photo ${i + 1} de ${esc(m.prenom || 'ce profil')} · n° ${esc(m.ref)}" loading="${i < 3 ? 'eager' : 'lazy'}"></a>`).join('')}</div></div>`;
   })();
   const refMatch = (d.annonces || []).find((x) => ['publiee', 'a_verifier'].includes(x.status))?.ref || (d.fiches || [])[0]?.ref || (d.annonces || [])[0]?.ref;
