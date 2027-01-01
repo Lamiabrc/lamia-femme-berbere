@@ -18,7 +18,7 @@ export function rubriqueTayri(path) {
   const p = String(path || '/').replace(/^\/(en|ar|kab)(?=\/)/, '') || '/';
   if (p === '/') return 'accueil';
   if (/^\/(notre-couple|espace-couple)(\/|$)/.test(p)) return 'couple';
-  if (/^\/(agence-matrimoniale|dossier-diaspora)(\/|$)/.test(p)) return 'agence';
+  if (/^\/agence-matrimoniale(\/|$)/.test(p)) return 'agence';
   if (/^\/(boutique|ecrin|bibliotheque|grenier|produit|werdi-ouvre-les-yeux)(\/|$)/.test(p)) return 'boutique';
   if (/^\/(rencontres|speed-dating|salon|abonnement)(\/|$)/.test(p)) return 'rencontres';
   return /^\/mon-espace(\/|$)/.test(p) ? 'compte' : null;
@@ -35,7 +35,7 @@ export function universTayri(path, room) {
   if (/^\/(bibliotheque|werdi-ouvre-les-yeux)(\/|$)/.test(p)) return 'bibliotheque';
   if (/^\/(ecrin|galerie)(\/|$)/.test(p)) return 'ecrin';
   if (/^\/grenier(\/|$)/.test(p)) return 'grenier';
-  if (/^\/(agence-matrimoniale|dossier-diaspora)(\/|$)/.test(p)) return 'agence';
+  if (/^\/agence-matrimoniale(\/|$)/.test(p)) return 'agence';
   if (/^\/produit(\/|$)/.test(p)) return ({ bibliotheque: 'bibliotheque', ecrin: 'ecrin', grenier: 'grenier' })[room?.slug] || 'boutique';
   if (/^\/boutique(\/|$)/.test(p)) return 'boutique';
   if (/^\/(rencontres|abonnement|salon)(\/|$)/.test(p)) return 'rencontres';
@@ -83,7 +83,7 @@ export function navigationTayri(path, { mobile = false } = {}) {
   }).join('\n');
 }
 
-export function accueilTayri({ apercus = '', debat = '', dossier = '' } = {}) {
+export function accueilTayri({ apercus = '', debat = '', vip = '' } = {}) {
   const texte = valeur => String(valeur).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   return `<section class="tayri-accueil lamia-communaute" id="lamia-tayri" aria-labelledby="tayri-titre">
   <div class="tayri-accueil-contenu">
@@ -93,13 +93,13 @@ export function accueilTayri({ apercus = '', debat = '', dossier = '' } = {}) {
         <h1 id="tayri-titre">${texte(tayriCommunaute.titre)}</h1>
         <p class="lamia-communaute-repere">${texte(tayriCommunaute.sousTitre)}</p>
         <p class="accueil-regions">France, Europe, Canada, États-Unis, Golfe, Algérie</p>
-        <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer ma fiche gratuite (2 min)</a><a class="tayri-action tayri-action-connexion" href="/mon-espace/" data-accueil-connexion>Se connecter</a><a class="lamia-communaute-decouvrir" href="/dossier-diaspora/">Découvrir le Dossier Diaspora <span aria-hidden="true">›</span></a></div>
+        <div class="lamia-communaute-actions"><a class="tayri-action" href="/rencontres/#confier">Créer ma fiche gratuite (2 min)</a><a class="tayri-action tayri-action-connexion" href="/mon-espace/" data-accueil-connexion>Se connecter</a><a class="lamia-communaute-decouvrir" href="/agence-matrimoniale/">Matching VIP, par Lamia <span aria-hidden="true">›</span></a></div>
       </div>
     </div>
     <ul class="accueil-confiance" aria-label="Nos engagements"><li data-badge-inscrits hidden><b data-badge-nombre></b> <span>profils inscrits</span></li><li>Zéro photo publique</li><li>Anonyme jusqu’au match</li><li>Examiné par Lamia</li></ul>
     ${debat}
     <section class="lamia-communaute-apercus" aria-label="Les annonces anonymes de TAYRI">${apercus || '<p><a href="/rencontres/#profils-anonymes">Voir les annonces anonymes</a></p>'}</section>
-    ${dossier}
+    ${vip}
     <div class="lamia-communaute-origine">
       <p class="lamia-communaute-recit"><strong>Rencontre kabyle sérieuse, en vue du mariage.</strong> ${texte(tayriCommunaute.intro)}</p>
     </div>

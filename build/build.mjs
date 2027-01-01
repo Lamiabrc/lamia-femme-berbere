@@ -18,7 +18,7 @@ import { pageAnglaise, pageFrancaise, produitAnglais, enPath, FR_ONLY, STRINGS, 
 import { LANGUES, PAGES_RENCONTRES, dictionnaire, motifs, pageTraduite, liensLangues } from './langues.mjs';
 import { EDITABLE, defaults, applyOverrides } from '../content/editable.mjs';
 import { FORMULES, FORMULES_COUPLE, UNITES, FONDS_COACHING, prixAnnuel, prixMensuel, euros as eurosAbo } from '../content/abonnements.mjs';
-import { FORMULES_AGENCE, DOSSIER_DIASPORA, eurosAgence, RETRACTATION_JOURS, texteContrat, GARANTIE_VIP } from '../content/agence.mjs';
+import { FORMULES_AGENCE, eurosAgence, RETRACTATION_JOURS, texteContrat, GARANTIE_VIP } from '../content/agence.mjs';
 import { compteUniqueHtml, confidentialiteHtml, tarifsParcoursHtml } from '../content/parcours.mjs';
 import { FORMULES_TITRE, FORMULES_INTRO, tableauFormules, accompagnementFormules, faqFormules, OPTIONS_FORMULES_VISIBLES } from './formules.mjs';
 import { applyShareMetadata, SHARE_TEMPLATES } from '../lib/partage.mjs';
@@ -280,7 +280,7 @@ function header(room, path) {
       <summary>Menu <span aria-hidden="true">▾</span></summary>
       <div class="maison-menu-panneau">
         <div class="maison-menu-etage maison-menu-essentiel"><p>Au quotidien</p><ul><li><a href="/mon-espace/"><strong>Mon espace</strong></a></li><li><a href="/mon-espace/#discussion"><strong>Mes messages</strong></a></li><li><a href="/rencontres/swipe/"><strong>Découvrir les profils</strong></a></li><li><a href="/profils-par-lamia/"><strong>Accompagnement</strong></a></li><li><a href="/salon/#debat"><strong>Le débat de Lamia ce soir</strong></a></li><li data-menu-couple hidden><a href="/notre-couple/"><strong>Notre couple</strong></a></li><li><a href="/espace-couple/">Découvrir l’espace couple</a></li></ul></div>
-        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Matching VIP</a></li><li><a href="/dossier-diaspora/">Dossier Diaspora</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
+        <details class="maison-menu-etage maison-menu-secondaire"><summary>Rencontres et accompagnement</summary><ul><li><a href="/rencontres/#profils-anonymes">Annonces anonymes</a></li><li><a href="/rencontres/#confier">Créer mon profil</a></li><li><a href="/speed-dating/">Speed dating</a></li><li><a href="/agence-matrimoniale/">Matching VIP</a></li><li><a href="/abonnement/">Les formules</a></li><li><a href="/salon/">Le live</a></li><li><a href="/confidences/">Écrire à Lamia</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire"><summary>La boutique et la Maison</summary><ul><li><a href="/boutique/">Toute la boutique</a></li><li><a href="/ecrin/">L’Écrin · bijoux kabyles</a></li><li><a href="/bibliotheque/">La Bibliothèque</a></li><li><a href="/grenier/">Le Grenier</a></li><li><a href="/werdi-ouvre-les-yeux/">Le livre Werdi</a></li><li><a href="/lamia-brechet/">Qui est Lamia</a></li><li><a href="/galerie/">La galerie</a></li></ul></details>
         <details class="maison-menu-etage maison-menu-secondaire maison-menu-langues"><summary>Langue</summary><ul><li><a href="/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li><li><a href="/kab/" hreflang="kab" lang="kab">Taqbaylit</a></li></ul></details>
         <div class="maison-menu-etage maison-menu-application"><a href="/application/">Installer TAYRI</a></div>
@@ -420,7 +420,7 @@ ${RUBRIQUES}
 </aside>
 <script>try { if (localStorage.getItem('lfb-charte')) document.currentScript.previousElementSibling.hidden = true; } catch {}</script>`;
 const DEBAT_ACCUEIL = `<section class="debat-soir" id="debat" data-debat hidden aria-labelledby="debat-titre"><h2 id="debat-titre">Le débat de Lamia ce soir</h2><div data-debat-corps></div></section>`;
-const DOSSIER_ACCUEIL = `<section class="dossier-diaspora" aria-labelledby="dossier-titre"><h2 id="dossier-titre">Vous vivez en France ou au Canada et vous n’avez pas le temps de chercher ?</h2><p>Confiez votre recherche à Lamia : jusqu’à 5 profils examinés, d’abord dans votre pays, et l’organisation des mises en relation. Aussi pour l’Europe, les États-Unis et le Golfe. Places limitées.</p><a class="po-btn" href="/dossier-diaspora/">Réserver mon Dossier Diaspora (${eurosAgence(DOSSIER_DIASPORA.prix).replace(" ", "\u00a0")})</a><small>Rien à payer aujourd’hui : rendez-vous offert, contrat écrit, puis ${RETRACTATION_JOURS} jours pour changer d’avis.</small></section>`;
+const VIP_ACCUEIL = `<section class="vip-accueil" aria-labelledby="vip-titre"><h2 id="vip-titre">Matching VIP</h2><p class="vip-accroche">Un accompagnement personnalisé par Lamia</p><p>Tu n’as pas le temps de chercher ? Lamia t’écoute, choisit elle-même les personnes qu’elle te présente et t’accompagne jusqu’aux familles. En France, en Europe, au Canada, aux États-Unis, dans le Golfe et en Algérie.</p><a class="po-btn" href="/agence-matrimoniale/">Prendre rendez-vous, c’est offert</a><small>Dès ${eurosAgence(FORMULES_AGENCE[0].prix)}, rien à payer avant la fin de ton délai de rétractation.</small></section>`;
 const APERCU_ACCUEIL = `<section class="app-apercus vitrine" id="profils-anonymes" data-swipe-accueil data-vitrine aria-labelledby="vitrine-titre">
   <h2 id="vitrine-titre">Ils cherchent, comme toi</h2>
   <form class="vitrine-cherche" data-cherche-profil role="search"><label for="vitrine-code">Tu as vu un profil dans une vidéo ? Tape son numéro.</label><div><span aria-hidden="true">#</span><input id="vitrine-code" name="ref" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="402"><button type="submit">Trouver</button></div><p role="status" data-cherche-statut></p></form>
@@ -438,7 +438,7 @@ page(
     room: roomBySlug.hall,
     scripts: ['/assets/swipe-accueil.js', '/assets/video-accueil.js', '/assets/bandeau-appli.js', '/assets/debat.js'],
     body: `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', '@id': SITE_URL + '/#organisation', name: 'Lamia Femme Berbère', url: SITE_URL + '/', logo: SITE_URL + '/images/lamia/lamia-portrait-tatouages-rond-480.webp', founder: { '@type': 'Person', name: 'Lamia Bréchet Ighil', url: SITE_URL + '/lamia-brechet/' }, sameAs: ['https://www.tiktok.com/@lamiafemmeberbere', 'https://www.facebook.com/Lamiafemmeberbere'] }, { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: 'Lamia Femme Berbère', alternateName: 'TAYRI', url: SITE_URL + '/', publisher: { '@id': SITE_URL + '/#organisation' }, inLanguage: ['fr', 'en'] }, TAYRI_LD] })}</script>
-${accueilTayri({ apercus: APERCU_ACCUEIL, debat: DEBAT_ACCUEIL, dossier: DOSSIER_ACCUEIL })}`,
+${accueilTayri({ apercus: APERCU_ACCUEIL, debat: DEBAT_ACCUEIL, vip: VIP_ACCUEIL })}`,
   })
 );
 
@@ -2170,41 +2170,6 @@ ${confidentialiteHtml()}
       <li><strong>Lamia garantit-elle un mariage ?</strong><span>Personne ne peut promettre un mariage. Lamia s’engage à tout mettre en œuvre, et te garantit de ne pas te lâcher : si tu n’as pas trouvé à la fin de ton contrat, elle continue gratuitement pendant la même durée, par un nouveau contrat gratuit que tu signes si tu le veux.</span></li>
     </ol>
   </div>
-</section></div>`,
-  })
-);
-// Le Dossier Diaspora : la même demande de rendez-vous et le même contrat que l'agence (src/agence.js).
-page(
-  '/dossier-diaspora/',
-  layout({
-    title: 'Dossier Diaspora · Lamia cherche pour toi',
-    description: `Kabyle de France, d’Europe, du Canada, des États-Unis ou du Golfe : Lamia choisit pour toi jusqu’à 5 profils examinés et organise les mises en relation. ${eurosAgence(DOSSIER_DIASPORA.prix)}, rendez-vous découverte offert.`,
-    path: '/dossier-diaspora/',
-    room: roomBySlug.patio,
-    scripts: ['/assets/agence.js'],
-    body: `<div class="po-app">
-<section class="po-hero abo-hero" aria-labelledby="dossier-page-titre"><div class="po-fond" aria-hidden="true"></div><div class="po-hero-grid"><div class="po-hero-texte"><p class="po-eyebrow">France · Europe · Canada · États-Unis · Golfe</p><h1 id="dossier-page-titre">Dossier Diaspora</h1><p class="po-sub">Tu n’as pas le temps de chercher ? Lamia cherche pour toi.</p></div><figure class="po-lamia"><img src="/images/lamia/lamia-tatouages-480.webp" alt="Lamia Femme Berbère" width="200" height="200"><figcaption>Lamia · ta marieuse</figcaption></figure></div></section>
-<section class="po-corps abo-corps">
-  <div class="abo-grille"><article class="abo-carte is-vedette"><h2>Dossier Diaspora</h2><p class="abo-prix">${eurosAgence(DOSSIER_DIASPORA.prix)}<small> · ${DOSSIER_DIASPORA.mois} mois</small></p><ul>${DOSSIER_DIASPORA.inclus.map((x) => `<li>${esc(x)}</li>`).join('')}<li>D’abord dans ton pays, puis dans les pays que tu acceptes</li></ul><button type="button" class="po-btn" data-agence-choisir="diaspora">Réserver mon Dossier Diaspora</button></article></div>
-  <form class="abo-form annonce-form" data-agence-form hidden>
-    <h2>Ton rendez-vous découverte, offert</h2><p class="annonce-aide">20 minutes en visio avec Lamia. Rien à payer aujourd’hui.</p>
-    <input name="formule" type="hidden" value="diaspora">
-    <div class="annonce-grille"><label>Ton prénom<input name="prenom" autocomplete="given-name" required minlength="2"></label><label>Ton email<input name="email" type="email" autocomplete="email" required></label><label>Ton téléphone ou WhatsApp <small>(facultatif)</small><input name="telephone" type="tel" autocomplete="tel"></label></div>
-    <label>Où vis-tu, et qui cherches-tu ? <small>(facultatif)</small><textarea name="message" rows="4" maxlength="1500"></textarea></label>
-    <label>Mes disponibilités <small>(facultatif)</small><textarea name="disponibilites" rows="2" maxlength="300" placeholder="Tes jours, horaires et ton fuseau horaire"></textarea></label>
-    <label class="annonce-case"><input type="checkbox" name="majeur" required> <span>J’ai 18 ans ou plus et je cherche une union sérieuse et durable.</span></label>
-    <input name="website" tabindex="-1" autocomplete="off" hidden>
-    <p class="po-actions"><button class="po-btn" type="submit">Demander mon rendez-vous</button><button class="po-btn-verre" type="button" data-agence-annuler>Annuler</button></p>
-    <p class="form-status" role="status" data-agence-statut></p>
-    ${confidentialiteHtml()}
-  </form>
-  <div class="patio-etapes"><h2>Comment ça se passe</h2><ol>
-    <li><strong>On se parle</strong><span>20 minutes offertes. Lamia te dit franchement si elle a des profils pour toi.</span></li>
-    <li><strong>Tu signes en ligne</strong><span>Un contrat écrit de ${DOSSIER_DIASPORA.mois} mois, sans renouvellement automatique.</span></li>
-    <li><strong>${RETRACTATION_JOURS} jours pour changer d’avis</strong><span>Le paiement par carte s’ouvre seulement le ${RETRACTATION_JOURS + 1}e jour, en euros.</span></li>
-    <li><strong>Lamia te présente les profils</strong><span>Rien ne se fait sans l’accord des deux personnes.</span></li>
-  </ol></div>
-  <p class="annonce-aide">Un accompagnement plus long ? <a class="text-link" href="/agence-matrimoniale/">Voir Matching VIP</a>. Lamia ne promet pas de mariage.</p>
 </section></div>`,
   })
 );

@@ -2121,7 +2121,7 @@ document.addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- Agence matrimoniale (3 déc. 2026)
 // En haut, seulement ce qui attend Lamia (rendez-vous à fixer, contrat à envoyer) ; les accompagnements en cours dessous ; le reste replié.
-const FORMULES_AGENCE = { essentiel: 'Essentiel · 790 €', engagement: 'Engagement · 1 290 €', sur_mesure: 'Sur-mesure · 2 490 €', diaspora: 'Dossier Diaspora · 149 €' };
+const FORMULES_AGENCE = { essentiel: 'Essentiel · 790 €', engagement: 'Engagement · 1 290 €', sur_mesure: 'Sur-mesure · 2 490 €' };
 const ERR_AGENCE = { adresse_requise: 'Remplis d’abord ton adresse postale (en bas) : elle est obligatoire sur le contrat.', deja_signe: 'Ce contrat est déjà signé.', pas_en_cours: 'Les présentations se comptent une fois le premier paiement reçu.' };
 const contact = (c) => [c.telephone, c.email].filter(Boolean).map(esc).join(' · ');
 function ligneAgence(c) {

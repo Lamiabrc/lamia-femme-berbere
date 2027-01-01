@@ -55,7 +55,7 @@ const ERR = {
   quota_matchs: 'Tu as utilisé tes matchs disponibles. Prends une place de match en plus à 5 €, ou choisis une formule pour avoir plus de matchs en cours.',
   en_match: 'Tu as atteint le nombre de matchs en cours de ta formule : mets fin à l’un d’eux dans « Mon espace » pour en découvrir d’autres.',
 };
-const DOSSIER_APRES_INSCRIPTION = '<aside class="dossier-diaspora dossier-diaspora-court"><h3>Tu vis à l’étranger et tu n’as pas le temps de chercher ?</h3><p>Lamia choisit pour toi jusqu’à 5 profils examinés et organise les mises en relation. 149 €, rien à payer avant la fin de ton délai de rétractation.</p><a class="btn btn-line" href="/dossier-diaspora/">Découvrir le Dossier Diaspora</a></aside>';
+const VIP_APRES_INSCRIPTION = '<aside class="vip-accueil"><h3>Matching VIP</h3><p>Tu n’as pas le temps de chercher ? Lamia cherche pour toi, avec un accompagnement personnalisé. Premier rendez-vous offert.</p><a class="btn btn-line" href="/agence-matrimoniale/">Découvrir Matching VIP</a></aside>';
 export function resultatInscriptionHtml(fin = {}, { prenom = '', session = null } = {}) {
   const manques = Array.isArray(fin.a_completer) ? [...new Set(fin.a_completer.filter((m) => typeof m === 'string' && m.trim()))] : [];
   let suite;
@@ -615,7 +615,7 @@ async function monterFormulaireConnecte(box, { existant = null, token = null } =
       try { localStorage.removeItem(BROUILLON); } catch { /* */ }
       await brouillonLocal(scope,null).catch(()=>{});
       box.classList.add('inscription-resultat');
-      box.innerHTML = resultatInscriptionHtml(fin, { prenom: f.prenom.value.trim(), session }) + (f.pays.value === "Algerie" ? "" : DOSSIER_APRES_INSCRIPTION);
+      box.innerHTML = resultatInscriptionHtml(fin, { prenom: f.prenom.value.trim(), session }) + (f.pays.value === "Algerie" ? "" : VIP_APRES_INSCRIPTION);
     } catch (err) {
       btn.disabled = false;
       if (err.data?.brouillon_id) { const ancien=scope;scope=err.data.brouillon_id;if(await sauverCourt())await brouillonLocal(ancien,null).catch(()=>{});else scope=ancien; }

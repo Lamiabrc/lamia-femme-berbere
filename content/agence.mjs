@@ -22,18 +22,11 @@ export const FORMULES_AGENCE = [
     inclus: ['Rendez-vous découverte offert', 'Recherche active, y compris au bled et au Canada', 'Rencontre avec les familles', 'Coaching avec Lamia à volonté, sur rendez-vous', 'Accompagnement jusqu’aux fiançailles'],
   },
 ];
-// Le Dossier Diaspora (1er janv. 2027) : une offre courte, à part de la grille Matching VIP. Même contrat, même rétractation,
-// mais sans la garantie de poursuite gratuite, et toujours en un seul paiement.
-export const DOSSIER_DIASPORA = {
-  id: 'diaspora', nom: 'Dossier Diaspora', mois: 3, prix: 14900, sansGarantie: true,
-  presentations: 'Jusqu’à 5 profils choisis par Lamia sur la durée du contrat, d’abord dans ton pays ou ta région, puis dans les pays que tu acceptes',
-  inclus: ['Rendez-vous découverte offert', 'Jusqu’à 5 profils examinés et choisis par Lamia', 'Lamia organise chaque mise en relation, avec l’accord des deux'],
-};
 // Garantie Matching VIP (Lamia, 1er janv. 2027, « garantie 2 ») : pas de garantie de résultat (interdit de promettre un mariage),
 // mais une garantie tenable : si la personne n'a pas trouvé à la fin du contrat, Lamia continue gratuitement, même durée,
 // par un nouveau contrat écrit et gratuit (jamais de renouvellement automatique, art. L224-90 s. du Code de la consommation).
 export const GARANTIE_VIP = 'Pas trouvé à la fin ? Lamia continue de chercher gratuitement, pendant la même durée';
-export const formuleAgence = (id) => [...FORMULES_AGENCE, DOSSIER_DIASPORA].find((f) => f.id === id) || null;
+export const formuleAgence = (id) => FORMULES_AGENCE.find((f) => f.id === id) || null;
 export const eurosAgence = (c) => `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0 })} €`;
 export const nbEcheances = (paiement) => (paiement === '3x' ? 3 : 1);
 // Montants des échéances : le total exact, réparti en centimes (la dernière prend l'arrondi).
@@ -70,12 +63,12 @@ export function texteContrat(c, { adresse }) {
       'Lamia s’engage à mettre tous les moyens raisonnables en œuvre pour te présenter des personnes compatibles (obligation de moyens). Elle ne garantit pas de résultat, ni de mariage.',
       'Une présentation, c’est une personne dont Lamia a vérifié l’identité et le sérieux, qui a accepté de te rencontrer, avec qui Lamia organise le premier contact.',
     ]],
-    ...(f.sansGarantie ? [] : [['La garantie Matching VIP', [
+    ['La garantie Matching VIP', [
       `Si, à la fin de ce contrat, tu n’as pas trouvé la personne avec qui construire ta vie, Lamia continue de chercher pour toi gratuitement pendant ${f.mois} mois de plus, avec les mêmes prestations.`,
       'Cette poursuite se fait par un nouveau contrat écrit, entièrement gratuit, que tu signes seulement si tu le souhaites : rien ne se renouvelle automatiquement.',
       'Conditions : avoir réglé le prix du contrat, et avoir répondu aux présentations de Lamia (accepter ou refuser chaque personne présentée, et rencontrer celles que tu as acceptées). « Avoir trouvé », c’est t’être engagé·e dans une relation sérieuse avec une personne présentée par Lamia ou rencontrée pendant le contrat.',
       'Cette garantie ne change pas l’engagement de Lamia : une obligation de moyens, sans garantie de mariage.',
-    ]]]),
+    ]],
     ['La personne que tu recherches', [c.recherche || 'À préciser avec Lamia.']],
     ['Consentement libre et refus de toute contrainte', [
       'Chaque personne présentée, toi compris·e, doit être majeure et agir de sa propre volonté. Lamia vérifie l’identité et l’âge de chaque candidat·e, et s’assure lors d’un entretien individuel, sans la famille, que la démarche est personnelle et librement choisie.',

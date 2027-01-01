@@ -1,4 +1,4 @@
-/* Diaspora (1er janv. 2027) : onglets par zone, débat du soir, Dossier Diaspora. Couleurs de la charte existante. */
+/* Diaspora (1er janv. 2027) : onglets par zone, débat du soir, Matching VIP. Couleurs de la charte existante. */
 .zones-onglets { display: flex; gap: 8px; margin: 0 0 14px; padding: 4px 2px; overflow-x: auto; scrollbar-width: none; }
 .zones-onglets::-webkit-scrollbar { display: none; }
 html body.tayri-shell .zones-onglets button { flex: none; min-block-size: 44px; padding: 8px 16px; border: 1px solid #b9a3ae; border-radius: 999px; background: #fff; color: #4b3b45; font-size: 14px; font-weight: 700; }
@@ -8,7 +8,7 @@ html body.tayri-shell .zones-onglets button[aria-pressed=true] { border-color: #
 html body.tayri-shell .vitrine .vitrine-projet, .apercu-projet { color: #8a1638; font-size: 13px; font-weight: 700; }
 html body.tayri-shell #contenu .accueil-confiance { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 4px; padding: 0 12px; list-style: none; }
 html body.tayri-shell #contenu .accueil-confiance li { margin: 0; padding: 6px 14px; border: 1px solid #d9b765; border-radius: 999px; background: #fffaf0; color: #4b3320; font-size: 13px; font-weight: 700; }
-html body.tayri-shell #contenu :is(.debat-soir, .dossier-diaspora) { display: grid; justify-items: center; gap: 12px; max-inline-size: 680px; margin: 22px auto; padding: 22px 18px; border: 1px solid #d9b765; border-radius: 20px; text-align: center; }
+html body.tayri-shell #contenu :is(.debat-soir, .vip-accueil) { display: grid; justify-items: center; gap: 12px; max-inline-size: 680px; margin: 22px auto; padding: 22px 18px; border: 1px solid #d9b765; border-radius: 20px; text-align: center; }
 html body.tayri-shell #contenu .debat-soir[hidden] { display: none; }
 html body.tayri-shell #contenu .debat-soir { background: #fffaf0; scroll-margin-block-start: 84px; }
 html body.tayri-shell #contenu .debat-soir h2 { margin: 0 !important; color: #8a1638; font-size: 16px; }
@@ -22,15 +22,15 @@ html body.tayri-shell .debat-votes button[aria-pressed=true] { background: #8a16
 .debat-invite { display: grid; justify-items: center; gap: 10px; } .debat-invite p { margin: 0; color: #2f2b3d; }
 .debat-soir form { display: grid; gap: 10px; text-align: start; } .debat-soir textarea { inline-size: 100%; }
 .debat-soir .form-status:empty { display: none; }
-html body.tayri-shell #contenu .dossier-diaspora { background: #0c193c; }
-html body.tayri-shell #contenu .dossier-diaspora :is(h2, h3) { margin: 0 !important; color: #f6e3b0 !important; -webkit-text-fill-color: #f6e3b0 !important; font-size: 21px; line-height: 1.3; text-wrap: balance; }
-html body.tayri-shell #contenu .dossier-diaspora :is(p, small) { margin: 0; color: #fff !important; line-height: 1.5; }
-html body.tayri-shell #contenu .dossier-diaspora small { font-size: 13px; }
-html body.tayri-shell #contenu .dossier-diaspora .btn-line { background: #fff; color: #8a1638; }
+html body.tayri-shell #contenu .vip-accueil { background: #0c193c; }
+html body.tayri-shell #contenu .vip-accueil :is(h2, h3) { margin: 0 !important; color: #f6e3b0 !important; -webkit-text-fill-color: #f6e3b0 !important; font-size: 21px; line-height: 1.3; text-wrap: balance; }
+html body.tayri-shell #contenu .vip-accueil :is(p, small) { margin: 0; color: #fff !important; line-height: 1.5; }
+html body.tayri-shell #contenu .vip-accueil small { font-size: 13px; }
+html body.tayri-shell #contenu .vip-accueil .btn-line { background: #fff; color: #8a1638; }
 html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-actions .lamia-communaute-decouvrir { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; inline-size: auto; min-block-size: 46px; padding: 10px 20px !important; text-decoration: none; }
 @media (max-width: 700px) {
-  html body.tayri-shell #contenu :is(.debat-soir, .dossier-diaspora) { inline-size: calc(100% - 24px); }
-  /* « Connecte-toi » est déjà dans la barre du bas : la place va au Dossier Diaspora. */
+  html body.tayri-shell #contenu :is(.debat-soir, .vip-accueil) { inline-size: calc(100% - 24px); }
+  /* « Connecte-toi » est déjà dans la barre du bas : la place va à Matching VIP. */
   html body.tayri-shell #contenu .lamia-communaute-hero-immersive [data-accueil-connexion] { display: none !important; }
   html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-actions .lamia-communaute-decouvrir { inline-size: 100%; border: 2px solid #8a1638; border-radius: 999px; background: #fff !important; color: #8a1638 !important; -webkit-text-fill-color: #8a1638 !important; text-shadow: none !important; font-weight: 700; }
 }
@@ -41,3 +41,4 @@ html body.tayri-shell #contenu .accueil-regions { margin: 0 0 16px !important; c
   html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive .lamia-communaute-texte { padding-block-start: calc(var(--imm-entete) + 34px); }
   html body.tayri-shell[data-tayri-univers] #contenu .lamia-communaute-hero-immersive h1 { margin-block-end: 14px !important; font-size: clamp(27px, 8.4vw, 36px) !important; }
 }
+html body.tayri-shell #contenu .vip-accueil .vip-accroche { font-size: 17px; font-weight: 700; }

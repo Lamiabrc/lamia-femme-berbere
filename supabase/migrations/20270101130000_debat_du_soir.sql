@@ -1,4 +1,4 @@
--- Débat du soir (votes et avis) et formule « Dossier Diaspora » de l'agence. Ajouts seulement : aucune donnée modifiée.
+-- Débat du soir : votes et avis. Ajouts seulement, aucune donnée modifiée.
 begin;
 set local lock_timeout = '3s';
 
@@ -30,6 +30,4 @@ revoke all on public.debat_avis from anon, authenticated;
 grant all on public.debat_avis to service_role;
 comment on table public.debat_avis is 'Avis écrits par les membres pour le débat du soir. Lus par Lamia seulement, sans le nom.';
 
-alter table public.agence_contrats drop constraint if exists agence_contrats_formule_check;
-alter table public.agence_contrats add constraint agence_contrats_formule_check check (formule in ('essentiel', 'engagement', 'sur_mesure', 'diaspora'));
 commit;

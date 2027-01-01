@@ -7,8 +7,6 @@ import { THEMES, tirerThemes } from '../content/debats.mjs';
 import { apercuPublic } from '../lib/apercus-publics.mjs';
 import { zoneDuPays, dansZone, carteVitrine } from '../src/apercus-profils.mjs';
 import { O, lib } from '../content/matching-options.mjs';
-import { FORMULES_AGENCE, DOSSIER_DIASPORA, formuleAgence, texteContrat } from '../content/agence.mjs';
-import { etatContrat } from '../lib/agence.mjs';
 
 const ID = '11111111-1111-4111-8111-111111111111', A = '22222222-2222-4222-8222-222222222222', T = new Date('2027-01-01T19:00:00Z');
 function monde({ actif = true, profil = null } = {}) {
@@ -75,21 +73,13 @@ test('aperçu : le projet s’affiche, jamais la ville ni le métier', () => {
   assert.equal(a.projet, 'Cherche au Canada');
   assert.match(carteVitrine(a), /Cherche au Canada/); assert.doesNotMatch(JSON.stringify(a), /Montréal|Pharma/);
 });
-test('Dossier Diaspora : 149 €, contrat écrit, sans garantie, jamais payable avant le 15e jour', () => {
-  assert.equal(formuleAgence('diaspora').prix, 14900); assert.ok(!FORMULES_AGENCE.includes(DOSSIER_DIASPORA));
-  const c = { formule: 'diaspora', prix_centimes: 14900, paiement: '1x', prenom: 'A', nom: 'A B', email: 'a@b.fr', signe_at: '2027-01-01T10:00:00Z', statut: 'signe', echeances_payees: 0 };
-  const txt = JSON.stringify(texteContrat(c, { adresse: 'x' }));
-  assert.match(txt, /149 €/); assert.match(txt, /rétract/); assert.doesNotMatch(txt, /garantie Matching VIP/);
-  assert.equal(etatContrat(c, new Date('2027-01-14T10:00:00Z')).paiement.ouvert, false);
-  assert.equal(etatContrat(c, new Date('2027-01-16T11:00:00Z')).paiement.ouvert, true);
-  assert.match(JSON.stringify(texteContrat({ ...c, formule: 'engagement' }, { adresse: 'x' })), /garantie Matching VIP/);
+test('accueil : Matching VIP prime, plus aucune trace du Dossier Diaspora', () => {
+  const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  assert.match(html, /Matching VIP, par Lamia/); assert.match(html, /Un accompagnement personnalisé par Lamia/); assert.doesNotMatch(html, /Dossier Diaspora|149 €/);
 });
-test('migration : rejouable, et accepte le Dossier Diaspora', async () => {
+test('migration : rejouable, choix de vote contrôlés', async () => {
   const db = new PGlite(), lire = (f) => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8');
   await db.exec('create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key);');
-  await db.exec(lire('20261203090000_agence_contrats.sql'));
-  const m = lire('20270101130000_debat_et_dossier_diaspora.sql'); await db.exec(m); await db.exec(m);
-  await db.query("insert into agence_contrats(prenom,email,formule) values('A','a@b.fr','diaspora')");
-  await assert.rejects(db.query("insert into agence_contrats(prenom,email,formule) values('A','a@b.fr','autre')"));
+  const m = lire('20270101130000_debat_du_soir.sql'); await db.exec(m); await db.exec(m);
   await assert.rejects(db.query(`insert into debat_votes values('${ID}','v','r','peut-etre')`));
 });
